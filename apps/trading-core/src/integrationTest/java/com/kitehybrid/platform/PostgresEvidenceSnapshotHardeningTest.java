@@ -37,7 +37,10 @@ class PostgresEvidenceSnapshotHardeningTest {
         assertEquals("true", System.getProperty("evidence.integration.authorized"));
         String url = System.getProperty("evidence.integration.url", "");
         assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/evidence_fixture_[a-z0-9]+"));
-        source = new DriverManagerDataSource(url, "evidence_fixture_admin", "");
+        String password = System.getenv("EVIDENCE_FIXTURE_DB_PASSWORD");
+        if (password == null || password.isEmpty())
+            throw new IllegalStateException("EVIDENCE_FIXTURE_DB_PASSWORD must be set and non-empty");
+        source = new DriverManagerDataSource(url, "evidence_fixture_admin", password);
         db = new JdbcTemplate(source);
         assertEquals(0, db.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema')", Integer.class));
         flyway = Flyway.configure().dataSource(source).defaultSchema("public").schemas("public")

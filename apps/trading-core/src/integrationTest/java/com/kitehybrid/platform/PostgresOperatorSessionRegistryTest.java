@@ -27,7 +27,10 @@ class PostgresOperatorSessionRegistryTest {
         String url=System.getProperty("evidence.integration.url","");
         if(!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/evidence_fixture_[a-z0-9]+"))
             throw new IllegalStateException("Explicit disposable database required");
-        source=new DriverManagerDataSource(url,"evidence_fixture_admin","");sql=new JdbcTemplate(source);sql.setQueryTimeout(5);
+        String password = System.getenv("EVIDENCE_FIXTURE_DB_PASSWORD");
+        if (password == null || password.isEmpty())
+            throw new IllegalStateException("EVIDENCE_FIXTURE_DB_PASSWORD must be set and non-empty");
+        source = new DriverManagerDataSource(url, "evidence_fixture_admin", password);sql=new JdbcTemplate(source);sql.setQueryTimeout(5);
         assertEquals(0,sql.queryForObject("SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema')",Integer.class));
         flyway=Flyway.configure().dataSource(source).defaultSchema("public").schemas("public")
             .locations("classpath:db/migration","classpath:db/historical","classpath:db/evidence","classpath:db/operator")

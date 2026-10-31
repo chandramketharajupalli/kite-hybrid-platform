@@ -31,7 +31,10 @@ class PostgresEvidenceSnapshotTest {
         String url = System.getProperty("evidence.integration.url", "");
         if (!url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/evidence_fixture_[a-z0-9]+"))
             throw new IllegalStateException("Explicit loopback disposable database required");
-        source = new DriverManagerDataSource(url, "evidence_fixture_admin", "");
+        String password = System.getenv("EVIDENCE_FIXTURE_DB_PASSWORD");
+        if (password == null || password.isEmpty())
+            throw new IllegalStateException("EVIDENCE_FIXTURE_DB_PASSWORD must be set and non-empty");
+        source = new DriverManagerDataSource(url, "evidence_fixture_admin", password);
         admin = new JdbcTemplate(source);
         assertEquals(0, admin.queryForObject("""
                 SELECT count(*) FROM information_schema.tables
