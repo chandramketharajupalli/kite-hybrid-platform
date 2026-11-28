@@ -233,6 +233,9 @@
                             <reportsDirectory>${paperIntegrationReportsDirectory}</reportsDirectory>
                             <summaryFile>${paperIntegrationReportsDirectory}/failsafe-summary.xml</summaryFile>
                             <testClassesDirectory>${project.build.directory}/integration-test-classes</testClassesDirectory>
+                            <additionalClasspathElements>
+                                <additionalClasspathElement>${project.build.testOutputDirectory}</additionalClasspathElement>
+                            </additionalClasspathElements>
                             <classesDirectory>${project.build.outputDirectory}</classesDirectory>
                             <includes><include>**/*.class</include></includes>
                             <failIfNoTests>true</failIfNoTests>
