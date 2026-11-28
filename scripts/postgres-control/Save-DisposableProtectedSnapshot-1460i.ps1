@@ -34,6 +34,26 @@ function SaveProtectedSnapshot([string]$which,[string]$directory,[scriptblock]$c
         throw
     }
 }
+# The legacy collector includes the 5432 service and historical trees but not
+# these two later clusters. Capture every file and the fixed-port listener rows;
+# an unreadable tree is an error, never an empty successful observation.
+function CaptureAdditionalProtected([object[]]$clusters,[scriptblock]$validate,[scriptblock]$listeners) {
+    $result=@(foreach ($cluster in $clusters) {
+        $root=[string]$cluster.Path
+        & $validate $root
+        if (-not (Test-Path -LiteralPath $root -PathType Container)) { throw 'PROTECTED_CLUSTER_UNAVAILABLE' }
+        $files=@(Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction Stop |
+            Sort-Object FullName | ForEach-Object {
+                & $validate $_.FullName
+                [ordered]@{Path=$_.FullName;Bytes=$_.Length;Hash=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256 -ErrorAction Stop).Hash}
+            })
+        if (-not $files.Count) { throw 'PROTECTED_CLUSTER_EMPTY' }
+        $rows=@(& $listeners ([int]$cluster.Port) | Sort-Object LocalAddress,LocalPort,OwningProcess |
+            Select-Object LocalAddress,LocalPort,OwningProcess)
+        [ordered]@{Path=$root;Port=[int]$cluster.Port;Files=$files;Listeners=$rows}
+    })
+    return $result
+}
 if ($Approval -cne 'PHASE-14.60H-NATIVE-PAPER-DB-01') { throw 'EXACT_APPROVAL_REQUIRED' }
 $owner=[Security.Principal.SecurityIdentifier]::new('S-1-5-21-3594510421-3482233528-791799643-1001')
 $system=[Security.Principal.SecurityIdentifier]::new('S-1-5-18')
@@ -57,4 +77,14 @@ foreach ($name in @('NoReparse','PrivateAcl','NewPrivateFile','WritePrivate')) {
 $runnerAst=LoadPinnedAst $runner 'BE619378DA069D83FF59F4899834FA9DCBAA16315F7AEAE48D6E5712D42E0A65'
 foreach ($name in @('HashBytes','AssertPrivate','HistoricalState')) { . ([scriptblock]::Create((LoadFunction $runnerAst $name))) }
 $destination='C:\Users\Chandram K\AppData\Local\KitePaperIntegration-14.60h-01\evidence'
-SaveProtectedSnapshot $Stage $destination { HistoricalState } { param($path,$text) WritePrivate $path ($utf8.GetBytes($text)) } { param($path) AssertPrivate $path }
+$clusters=@(
+    @{Path='C:\Users\Chandram K\AppData\Local\KiteLocalDevelopment\postgres18-55434\data';Port=55434},
+    @{Path='C:\Users\Chandram K\AppData\Local\KitePaperIntegration-14.60e-01\data';Port=55436}
+)
+SaveProtectedSnapshot $Stage $destination {
+    $legacy=HistoricalState
+    $additional=CaptureAdditionalProtected $clusters { param($path) NoReparse $path } {
+        param($port) Get-NetTCPConnection -State Listen -ErrorAction Stop | Where-Object LocalPort -eq $port
+    }
+    [ordered]@{Legacy=($legacy | ConvertFrom-Json);Additional=$additional} | ConvertTo-Json -Depth 16 -Compress
+} { param($path,$text) WritePrivate $path ($utf8.GetBytes($text)) } { param($path) AssertPrivate $path }
