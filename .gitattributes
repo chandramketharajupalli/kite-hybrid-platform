@@ -2,3 +2,4 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.jar binary
+apps/trading-core/src/main/resources/paper/frozen-universe.csv -text

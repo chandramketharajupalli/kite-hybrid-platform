@@ -75,12 +75,20 @@ public final class PaperRiskAdmissionCoordinator {
     /** Warm-up proof is explicit and bound into the immutable request/evidence receipt. */
     public PaperRiskReceipt admit(PaperJournalCommand.SyntheticContext context, String key, PaperOrder order,
             BigDecimal cashBound, Map<InstrumentId, PaperAdmissionPolicy.Mark> marks, boolean indicatorWarmupComplete) {
+        return repository.inAccountTransaction(order.accountId(), locked ->
+                admitWithinAccountTransaction(locked, context, key, order, cashBound, marks, indicatorWarmupComplete));
+    }
+    /** Uses the caller's already-held account transaction; risk, reservation and outer receipts commit together. */
+    public PaperRiskReceipt admitWithinAccountTransaction(PaperLedgerRepository.LockedAccount locked,
+            PaperJournalCommand.SyntheticContext context, String key, PaperOrder order,
+            BigDecimal cashBound, Map<InstrumentId, PaperAdmissionPolicy.Mark> marks, boolean indicatorWarmupComplete) {
         var command = new PaperJournalCommand.Reserve(context, key, order, cashBound);
         var observations = Map.copyOf(marks);
         String commandHash = PaperLedgerFingerprint.hash("PaperRiskRequest.v1", command.payloadHash(), indicatorWarmupComplete);
         var evidence = observations.entrySet().stream().map(item -> new PaperRiskReceipt.Observation(item.getKey(), item.getValue())).toList();
         String evidenceHash = PaperRiskReceipt.evidenceOf(evidence, indicatorWarmupComplete);
-        return repository.inAccountTransaction(order.accountId(), locked -> {
+        if (!locked.snapshot().account().id().equals(order.accountId()))
+            throw new IllegalArgumentException("Paper account scope mismatch");
             var checked = reconcile(locked);
             var previous = locked.riskReceipt(key);
             if (previous.isPresent()) {
@@ -116,8 +124,8 @@ public final class PaperRiskAdmissionCoordinator {
                     indicatorWarmupComplete, control.map(PaperRiskControl::revision).orElse(-1L), locked.snapshot().account().revision(), reason,
                     clock.instant(), outcome);
             locked.appendRiskReceipt(receipt); return receipt;
-        });
     }
+    public boolean recovered(PaperRiskControl control) { return epoch.equals(Objects.requireNonNull(control).recoveryEpoch()); }
     PaperRiskControl requireRecovered(PaperLedgerRepository.LockedAccount locked) {
         var control = locked.riskControl().orElseThrow(() -> new IllegalStateException("PAPER_RISK_POLICY_REQUIRED"));
         if (!epoch.equals(control.recoveryEpoch())) throw new IllegalStateException("PAPER_RECOVERY_REQUIRED");

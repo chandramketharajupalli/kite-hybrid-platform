@@ -13,6 +13,7 @@ final class SyntheticPaperRiskRepository implements PaperLedgerRepository {
         final PaperLedger genesis;
         PaperLedger state; List<PaperJournalEntry> journal = List.of(); PaperRiskControl control;
         Map<String,PaperRiskReceipt> receipts = Map.of();
+        Map<String,PaperSignalReceipt> signals=Map.of();Map<java.time.LocalDate,PaperSessionClose> closes=Map.of();
         Cell(PaperLedger genesis) { this.genesis = genesis; state = genesis; }
     }
     private final PaperAccount.Id primary;
@@ -24,12 +25,14 @@ final class SyntheticPaperRiskRepository implements PaperLedgerRepository {
     PaperRiskControl control() { return inAccountTransaction(primary, locked -> locked.riskControl().orElseThrow()); }
     List<PaperJournalEntry> journal() { return inAccountTransaction(primary, LockedAccount::journal); }
     Map<String,PaperRiskReceipt> receipts() { var cell = cells.get(primary); synchronized (cell) { return Map.copyOf(cell.receipts); } }
+    Map<String,PaperSignalReceipt> signalReceipts(){var cell=cells.get(primary);synchronized(cell){return Map.copyOf(cell.signals);}}
     @Override public <T> T inAccountTransaction(PaperAccount.Id id, Function<LockedAccount,T> work) {
         var cell = Objects.requireNonNull(cells.get(id));
         synchronized (cell) {
             class Transaction implements LockedAccount {
                 PaperLedger staged = cell.state; List<PaperJournalEntry> events = new ArrayList<>(cell.journal);
                 PaperRiskControl risk = cell.control; Map<String,PaperRiskReceipt> receipts = new HashMap<>(cell.receipts);
+                Map<String,PaperSignalReceipt> signals=new HashMap<>(cell.signals);Map<java.time.LocalDate,PaperSessionClose> closes=new HashMap<>(cell.closes);
                 boolean changed;
                 public PaperLedger snapshot() { return staged; }
                 public PaperLedger genesis() { return cell.genesis; }
@@ -53,11 +56,17 @@ final class SyntheticPaperRiskRepository implements PaperLedgerRepository {
                         throw new IllegalStateException("Fixture risk receipt conflict");
                     changed = true;
                 }
+                public Optional<PaperSignalReceipt> signalReceipt(String key){return Optional.ofNullable(signals.get(key));}
+                public List<PaperSignalReceipt> signalReceipts(){return signals.values().stream().sorted(java.util.Comparator.comparing(PaperSignalReceipt::key)).toList();}
+                public void appendSignalReceipt(PaperSignalReceipt value){if(!id.equals(value.accountId())||signals.putIfAbsent(value.key(),value)!=null)throw new IllegalStateException("Fixture signal conflict");changed=true;}
+                public Optional<PaperSessionClose> sessionClose(java.time.LocalDate day){return Optional.ofNullable(closes.get(day));}
+                public void appendSessionClose(PaperSessionClose proof){var previous=closes.get(proof.sessionDay());if(!id.equals(proof.accountId())||proof.proofRevision()!=(previous==null?0:previous.proofRevision()+1))throw new IllegalStateException("Fixture close conflict");closes.put(proof.sessionDay(),proof);changed=true;}
             }
             var tx = new Transaction(); T result = work.apply(tx);
             if (tx.changed) {
                 if (failBeforeCommit) { failBeforeCommit = false; throw new IllegalStateException("Synthetic before commit"); }
                 cell.state = tx.staged; cell.journal = List.copyOf(tx.events); cell.control = tx.risk; cell.receipts = Map.copyOf(tx.receipts);
+                cell.signals=Map.copyOf(tx.signals);cell.closes=Map.copyOf(tx.closes);
             }
             return result;
         }

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kite-hybrid.local/contracts/v1/PaperSignalRequest.v1.schema.json",
+  "title": "Synthetic paper signal request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "event_type", "scope", "account_id", "scenario", "signal_event", "strategy_version", "strategy_fingerprint", "expires_at", "cash_bound", "indicator_warmup_complete", "research", "qualification_fingerprint"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "event_type": {"const": "PaperSignalRequest"},
+    "scope": {"const": "SYNTHETIC_ONLY"},
+    "account_id": {"$ref": "envelope.schema.json#/$defs/uuid"},
+    "scenario": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"},
+    "signal_event": {"$ref": "SignalEvent.v1.schema.json"},
+    "strategy_version": {"const": "1"},
+    "strategy_fingerprint": {"$ref": "#/$defs/hash"},
+    "qualification_fingerprint": {"$ref": "#/$defs/hash"},
+    "expires_at": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$"},
+    "cash_bound": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,11})(\\.[0-9]{1,8})?$"},
+    "indicator_warmup_complete": {"type": "boolean"},
+    "research": {
+      "type": "object", "additionalProperties": false,
+      "required": ["route_version", "execution_version", "universe_fingerprint", "policy_fingerprint", "hypothesis_family_size", "history_window_months"],
+      "properties": {
+        "route_version": {"const": "Phase1460BSyntheticCausalRoute.v1"},
+        "execution_version": {"const": "Phase1418BCausalExecution.v1"},
+        "universe_fingerprint": {"const": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"},
+        "policy_fingerprint": {"const": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde"},
+        "hypothesis_family_size": {"type": "integer", "const": 13380},
+        "history_window_months": {"type": "integer", "enum": [6, 12]}
+      }
+    }
+  },
+  "$defs": {"hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+}

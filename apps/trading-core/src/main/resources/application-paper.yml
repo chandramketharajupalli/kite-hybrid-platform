@@ -1,5 +1,27 @@
-# Profile does not weaken safety defaults.
+# Dedicated PaperRuntimeApplication only. Disabled by default; no DB connection/account/migration on startup.
 spring:
-  config:
-    activate:
-      on-profile: paper
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: never
+paper:
+  runtime:
+    enabled: ${PAPER_RUNTIME_ENABLED:false}
+    scheduler-enabled: ${PAPER_SCHEDULER_ENABLED:false}
+    deployment-approval: ${PAPER_DEPLOYMENT_APPROVAL:}
+    jdbc-url: ${PAPER_DB_URL:}
+    database-user: ${PAPER_DB_USER:}
+    database-password: ${PAPER_DB_PASSWORD:}
+    expected-system-identifier: ${PAPER_DB_SYSTEM_IDENTIFIER:}
+    account-id: ${PAPER_ACCOUNT_ID:}
+    calendar-path: ${PAPER_CALENDAR_PATH:}
+    calendar-sha256: ${PAPER_CALENDAR_SHA256:}
+    session-date: ${PAPER_SESSION_DATE:}
+    auto-initialize-account: false
+  monitoring:
+    enabled: ${PAPER_MONITORING_ENABLED:false}
+trading:
+  mode: PAPER
+  enable-live-trading: false
+  emergency-stop: true

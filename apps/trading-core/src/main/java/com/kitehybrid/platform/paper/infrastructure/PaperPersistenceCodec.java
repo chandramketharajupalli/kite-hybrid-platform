@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
 import com.kitehybrid.platform.paper.application.PaperJournalCommand;
 import com.kitehybrid.platform.paper.application.PaperJournalEntry;
 import com.kitehybrid.platform.paper.domain.PaperAccount;
@@ -15,7 +16,7 @@ import java.util.HexFormat;
 
 /** Internal versioned storage encoding, separate from domain types and transport contracts. */
 final class PaperPersistenceCodec {
-    private final ObjectMapper mapper = JsonMapper.builder().addModule(new JavaTimeModule()).build();
+    private final ObjectMapper mapper = JsonMapper.builder().addModule(new JavaTimeModule()).addModule(new Jdk8Module()).build();
     record StoredEvent(String encoding, String version, PaperAccount.Id accountId, long sequence,
             String previousHash, String beforeStateHash, String afterStateHash, String operation,
             String command, Instant recordedAt, String hash) { }

@@ -30,5 +30,10 @@ public interface PaperLedgerRepository {
         /** expectedRevision=-1 creates an absent control; all updates append immutable control history. */
         default void replaceRiskControl(long expectedRevision, PaperRiskControl control) { throw new UnsupportedOperationException("Durable paper risk support required"); }
         default void appendRiskReceipt(PaperRiskReceipt receipt) { throw new UnsupportedOperationException("Durable paper risk support required"); }
+        default java.util.Optional<PaperSessionClose> sessionClose(java.time.LocalDate day) { throw new UnsupportedOperationException("Durable paper session support required"); }
+        default void appendSessionClose(PaperSessionClose proof) { throw new UnsupportedOperationException("Durable paper session support required"); }
+        default java.util.Optional<PaperSignalReceipt> signalReceipt(String key) { throw new UnsupportedOperationException("Durable paper signal support required"); }
+        default void appendSignalReceipt(PaperSignalReceipt receipt) { throw new UnsupportedOperationException("Durable paper signal support required"); }
+        default java.util.List<PaperSignalReceipt> signalReceipts() { throw new UnsupportedOperationException("Durable paper signal support required"); }
     }
 }

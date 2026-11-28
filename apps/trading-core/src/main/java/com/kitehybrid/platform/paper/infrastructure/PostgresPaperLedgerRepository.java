@@ -227,6 +227,66 @@ public final class PostgresPaperLedgerRepository implements PaperLedgerRepositor
                         id.value(), receipt.commandKey(), receipt.commandHash(), codec.hash(receipt), codec.write(receipt));
             } catch (SQLException | RuntimeException failure) { poisoned = true; throw new IllegalStateException("PAPER_RISK_RECEIPT_WRITE_FAILED", failure); }
         }
+        @Override public Optional<PaperSignalReceipt> signalReceipt(String key) {
+            check();
+            try(var query=statement(connection,"SELECT signal_id,fingerprint,receipt_hash,payload FROM paper_signal_receipts WHERE account_id=? AND command_key=?",id.value(),key);
+                var rows=query.executeQuery()){
+                if(!rows.next())return Optional.empty();
+                var receipt=codec.read(rows.getString("payload"),PaperSignalReceipt.class);
+                if(!id.equals(receipt.accountId())||!key.equals(receipt.key())||!receipt.signalId().toString().equals(rows.getString("signal_id"))
+                        ||!receipt.fingerprint().equals(rows.getString("fingerprint"))||!codec.hash(receipt).equals(rows.getString("receipt_hash")))throw corrupt();
+                verifySignalReceipt(receipt);return Optional.of(receipt);
+            }catch(SQLException|RuntimeException failure){poisoned=true;throw new IllegalStateException("PAPER_SIGNAL_RECEIPT_STORAGE_FAILURE",failure);}
+        }
+        private void verifySignalReceipt(PaperSignalReceipt receipt){
+            if(!id.equals(receipt.accountId()))throw corrupt();
+            if(receipt.admission()!=null){
+                var original=riskReceipt(receipt.admission().commandKey()).orElseThrow(PostgresPaperLedgerRepository::corrupt);
+                if(!original.equals(receipt.admission()))throw corrupt();
+            }
+        }
+        @Override public List<PaperSignalReceipt> signalReceipts(){
+            check();var keys=new ArrayList<String>();
+            try(var query=statement(connection,"SELECT command_key FROM paper_signal_receipts WHERE account_id=? ORDER BY command_key LIMIT ?",id.value(),PaperJournalReplay.MAX_ENTRIES+1);
+                var rows=query.executeQuery()){
+                while(rows.next()){
+                    if(keys.size()>=PaperJournalReplay.MAX_ENTRIES)throw corrupt();keys.add(rows.getString("command_key"));
+                }
+                var receipts=new ArrayList<PaperSignalReceipt>();
+                for(var key:keys)receipts.add(signalReceipt(key).orElseThrow(PostgresPaperLedgerRepository::corrupt));
+                return List.copyOf(receipts);
+            }catch(SQLException|RuntimeException failure){poisoned=true;throw new IllegalStateException("PAPER_SIGNAL_RECEIPT_LIST_FAILURE",failure);}
+        }
+        @Override public void appendSignalReceipt(PaperSignalReceipt receipt){
+            try{
+                check();verifySignalReceipt(receipt);
+                execute(connection,"INSERT INTO paper_signal_receipts(account_id,signal_id,command_key,fingerprint,receipt_hash,payload) VALUES (?,?,?,?,?,?::jsonb)",
+                        id.value(),receipt.signalId(),receipt.key(),receipt.fingerprint(),codec.hash(receipt),codec.write(receipt));
+            }catch(SQLException|RuntimeException failure){poisoned=true;throw new IllegalStateException("PAPER_SIGNAL_RECEIPT_WRITE_FAILED",failure);}
+        }
+        @Override public Optional<PaperSessionClose> sessionClose(java.time.LocalDate day){
+            check();
+            try(var query=statement(connection,"SELECT proof_revision,ledger_revision,ledger_state_hash,proof_hash,payload FROM paper_session_close_proofs WHERE account_id=? AND session_day=? ORDER BY proof_revision DESC LIMIT 1",id.value(),day);
+                var rows=query.executeQuery()){
+                if(!rows.next())return Optional.empty();
+                var proof=codec.read(rows.getString("payload"),PaperSessionClose.class);
+                if(!id.equals(proof.accountId())||!day.equals(proof.sessionDay())||proof.proofRevision()!=rows.getLong("proof_revision")||proof.ledgerRevision()!=rows.getLong("ledger_revision")
+                        ||!proof.ledgerStateHash().equals(rows.getString("ledger_state_hash"))||!codec.hash(proof).equals(rows.getString("proof_hash")))throw corrupt();
+                return Optional.of(proof);
+            }catch(SQLException|RuntimeException failure){poisoned=true;throw new IllegalStateException("PAPER_SESSION_CLOSE_STORAGE_FAILURE",failure);}
+        }
+        @Override public void appendSessionClose(PaperSessionClose proof){
+            try{
+                check();
+                if(!id.equals(proof.accountId())||proof.ledgerRevision()!=state.account().revision()
+                        ||!proof.ledgerStateHash().equals(PaperLedgerFingerprint.of(state))||!state.reservations().isEmpty()
+                        ||state.positions().values().stream().anyMatch(position->position.quantity()!=0))throw corrupt();
+                var previous=sessionClose(proof.sessionDay());
+                if(proof.proofRevision()!=previous.map(value->Math.incrementExact(value.proofRevision())).orElse(0L))throw corrupt();
+                execute(connection,"INSERT INTO paper_session_close_proofs(account_id,session_day,proof_revision,ledger_revision,ledger_state_hash,proof_hash,payload) VALUES (?,?,?,?,?,?,?::jsonb)",
+                        id.value(),proof.sessionDay(),proof.proofRevision(),proof.ledgerRevision(),proof.ledgerStateHash(),codec.hash(proof),codec.write(proof));
+            }catch(SQLException|RuntimeException failure){poisoned=true;throw new IllegalStateException("PAPER_SESSION_CLOSE_WRITE_FAILED",failure);}
+        }
         @Override public void replace(long expectedRevision, PaperLedger replacement) {
             check(); throw new UnsupportedOperationException("Atomic paper journal required");
         }

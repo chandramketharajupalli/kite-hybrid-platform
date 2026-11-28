@@ -18,7 +18,13 @@ public final class PaperSyntheticExecutionService {
     }
     public PaperTransactionService.Outcome recordEvidence(PaperJournalCommand.SyntheticContext context,
             String admissionKey, String fillKey, PaperFill fill, PaperSessionSchedule schedule) {
-        return repository.inAccountTransaction(fill.accountId(),locked -> {
+        return repository.inAccountTransaction(fill.accountId(),locked ->
+                recordEvidenceWithinAccountTransaction(locked,context,admissionKey,fillKey,fill,schedule));
+    }
+    /** Allows an outer fixture-observation guard and the existing fill transition to share the account transaction. */
+    public PaperTransactionService.Outcome recordEvidenceWithinAccountTransaction(PaperLedgerRepository.LockedAccount locked,
+            PaperJournalCommand.SyntheticContext context, String admissionKey, String fillKey, PaperFill fill, PaperSessionSchedule schedule) {
+            if(!locked.snapshot().account().id().equals(fill.accountId())) throw new IllegalArgumentException("Paper fill account mismatch");
             PaperJournalReplay.reconcile(locked.genesis(),locked.journal(),locked.snapshot());
             var admission=locked.riskReceipt(admissionKey).orElseThrow(() -> new IllegalStateException("Admission evidence required"));
             var control=locked.riskControl().orElseThrow();
@@ -40,6 +46,5 @@ public final class PaperSyntheticExecutionService {
                     throw new IllegalStateException("Paper execution evidence outside authorized session");
             }
             return transactions.executeWithinAccountTransaction(locked,command);
-        });
     }
 }
