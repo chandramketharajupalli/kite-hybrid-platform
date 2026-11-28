@@ -6,10 +6,15 @@ import com.kitehybrid.platform.paper.infrastructure.PostgresPaperLedgerRepositor
 import com.kitehybrid.platform.order.domain.command.OrderSide;
 import com.kitehybrid.platform.shared.domain.Identifiers.*;
 import java.math.BigDecimal;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfo;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,6 +31,30 @@ class NativePostgresPaperLedgerHIntegrationTest {
     private static final String DATA_DIRECTORY =
             "C:/Users/Chandram K/AppData/Local/KitePaperIntegration-14.60h-01/data";
     private static boolean migrated;
+    // Ordered paths and UTF-8/LF source hashes from the reviewed V1–V13 paper manifest.
+    private static final String PAPER_MIGRATION_MANIFEST =
+            "ef9cdc04ee3c76f432f540835d45b92eecf178adcf0d44235529c6a2d96bc9bd";
+
+    private static void requirePaperMigrationSet(MigrationInfo[] migrations) throws IOException, NoSuchAlgorithmException {
+        assertEquals(13, migrations.length, "Expected exactly thirteen paper migrations");
+        var sha = MessageDigest.getInstance("SHA-256");
+        var rows = new ArrayList<String>();
+        var loader = NativePostgresPaperLedgerHIntegrationTest.class.getClassLoader();
+        for (int i = 0; i < migrations.length; i++) {
+            var migration = migrations[i];
+            assertEquals(Integer.toString(i + 1), migration.getVersion().toString());
+            var path = (i < 10 ? "migration/" : "paper/") + migration.getScript();
+            var resources = Collections.list(loader.getResources("db/" + path));
+            assertEquals(1, resources.size(), "Missing or ambiguous migration resource " + path);
+            try (var stream = resources.getFirst().openStream()) {
+                var sql = new String(stream.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
+                rows.add(path + "|" + HexFormat.of().formatHex(sha.digest(sql.getBytes(StandardCharsets.UTF_8))));
+            }
+        }
+        assertEquals(PAPER_MIGRATION_MANIFEST,
+                HexFormat.of().formatHex(sha.digest(String.join("\n", rows).getBytes(StandardCharsets.UTF_8))),
+                "Paper migration manifest mismatch");
+    }
 
     private static DriverManagerDataSource approvedSource() {
         return approvedSource("paper_fixture_1460h");
@@ -94,10 +123,17 @@ class NativePostgresPaperLedgerHIntegrationTest {
         setup.execute("COMMENT ON DATABASE paper_fixture_1460h IS 'DISPOSABLE-PAPER-14.60H-01'");
     }
     @AfterAll static void restoreZone() { TimeZone.setDefault(original); }
-    @BeforeEach void setup() {
+    @BeforeEach void setup() throws IOException, NoSuchAlgorithmException {
         source = approvedSource();
-        var flyway = Flyway.configure().dataSource(source).locations("classpath:db/migration", "classpath:db/paper").load();
-        flyway.migrate(); flyway.validate(); migrated = true;
+        var flyway = Flyway.configure().dataSource(source).locations("classpath:db/migration", "classpath:db/paper")
+                .skipDefaultCallbacks(true).load();
+        if (!migrated) {
+            requirePaperMigrationSet(flyway.info().pending());
+            assertEquals(13, flyway.migrate().migrationsExecuted);
+            migrated = true;
+        }
+        flyway.validate();
+        requirePaperMigrationSet(flyway.info().applied());
         jdbc = new JdbcTemplate(source); repository = new PostgresPaperLedgerRepository(source);
         service = new PaperTransactionService(repository, CLOCK);
         account = new PaperAccount.Id(UUID.randomUUID()); repository.createSyntheticAccount(account, new BigDecimal("1000"));

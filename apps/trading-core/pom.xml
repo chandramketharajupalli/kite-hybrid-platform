@@ -13,6 +13,7 @@
     <properties>
         <start-class>com.kitehybrid.platform.bootstrap.TradingCoreApplication</start-class>
         <contracts.dir>${project.basedir}/../../contracts</contracts.dir>
+        <paperIntegrationReportsDirectory>${project.build.directory}/failsafe-reports</paperIntegrationReportsDirectory>
         <!-- Diagnostics are explicit and never part of a lifecycle execution. -->
         <kite.diagnostic>profile</kite.diagnostic>
     </properties>
@@ -229,6 +230,8 @@
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-failsafe-plugin</artifactId>
                         <configuration>
+                            <reportsDirectory>${paperIntegrationReportsDirectory}</reportsDirectory>
+                            <summaryFile>${paperIntegrationReportsDirectory}/failsafe-summary.xml</summaryFile>
                             <testClassesDirectory>${project.build.directory}/integration-test-classes</testClassesDirectory>
                             <classesDirectory>${project.build.outputDirectory}</classesDirectory>
                             <includes><include>**/*.class</include></includes>
