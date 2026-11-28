@@ -1,6 +1,9 @@
 package com.kitehybrid.platform.instrument;
 
 import com.kitehybrid.platform.instrument.application.UniverseCsvImporter;
+import com.kitehybrid.platform.instrument.application.InstrumentRegistry;
+import com.kitehybrid.platform.instrument.domain.Instrument;
+import com.kitehybrid.platform.instrument.domain.InstrumentSnapshot;
 import com.kitehybrid.platform.instrument.infrastructure.InMemoryInstrumentRegistry;
 import java.io.StringReader;
 import java.time.Instant;
@@ -57,5 +60,26 @@ class UniverseCsvImporterTest {
         var registry = new InMemoryInstrumentRegistry();
         assertThrows(IllegalArgumentException.class, () -> new UniverseCsvImporter().importCsv(new StringReader(
                 "symbol,exchange,enabled\nABC,NSE,TRUE\n abc , nse , FALSE\n"), registry));
+    }
+
+    @Test void registryRefreshCannotMixBrokerMappingsWithinOneImport() {
+        var original = List.of(InstrumentFixtures.cash("1", "ABC"), InstrumentFixtures.cash("2", "DEF"));
+        var refreshed = List.of(InstrumentFixtures.cash("11", "ABC"), InstrumentFixtures.cash("22", "DEF"));
+        var first = InstrumentSnapshot.validated(original, 1, NOW);
+        var second = InstrumentSnapshot.validated(refreshed, 2, NOW.plusSeconds(1));
+        var registry = new InstrumentRegistry() {
+            private int observations;
+            @Override public InstrumentSnapshot snapshot() {
+                // Model a completed refresh between independent registry observations, without timing or threads.
+                return observations++ == 0 ? first : second;
+            }
+            @Override public InstrumentSnapshot replace(List<Instrument> instruments, Instant refreshedAt) {
+                throw new UnsupportedOperationException("Read-only synthetic registry");
+            }
+        };
+        var result = new UniverseCsvImporter().importCsv(new StringReader(
+                "symbol,exchange,enabled\nABC,NSE,TRUE\nDEF,NSE,TRUE\n"), registry);
+        assertEquals(2, result.resolved());
+        assertEquals(original, result.entries().stream().map(entry -> entry.instrument().orElseThrow()).toList());
     }
 }

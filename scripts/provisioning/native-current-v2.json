@@ -1,0 +1,569 @@
+{
+  "schemaVersion": "NativeProvisioning.v2",
+  "revision": "phase-14.49c-r1",
+  "implementationPhase": "PHASE_14_49A",
+  "baseline": "3090124c15b5bf6deb2cf745807e1b892c1ba889",
+  "branch": "develop",
+  "replacementApproval": "EXPLICIT_OWNER_DIGEST_AND_NEW_REVISION",
+  "runtimeArtifactsApproved": false,
+  "resources": {
+    "primaryUrl": "jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev",
+    "primaryUser": "phase1447o_app_runtime",
+    "registryUrl": "jdbc:postgresql://127.0.0.1:55432/phase1447o_registry_dev",
+    "registryUser": "phase1447o_registry_runtime",
+    "migrationUser": "phase1447o_migrator"
+  },
+  "safety": {
+    "profiles": "development,entra-development",
+    "mode": "PAPER",
+    "emergencyStop": "true",
+    "liveTrading": "false",
+    "brokerRest": "false",
+    "orderExecution": "false",
+    "riskExecution": "false",
+    "flyway": "false",
+    "sqlInitialization": "never",
+    "tls": "true",
+    "credentialReferences": "DISTINCT_EXTERNAL_OWNER_APPROVED"
+  },
+  "stageA": {
+    "host": "127.0.0.1",
+    "port": "55432",
+    "version": "18.6",
+    "clusterIdentifier": "7702826009631100992",
+    "dataDirectory": "D:/Yogendra/pg18-test-cluster/data",
+    "administrator": "evidence_fixture_admin",
+    "administrativeDatabase": "postgres",
+    "readOnlyDatabases": [
+      "postgres",
+      "evidence_fixture_flyway13",
+      "evidence_fixture_flyway14"
+    ],
+    "absentDatabases": [
+      "phase1447o_app_dev",
+      "phase1447o_registry_dev"
+    ],
+    "absentRoles": [
+      "phase1447o_migrator",
+      "phase1447o_app_runtime",
+      "phase1447o_registry_runtime"
+    ],
+    "operations": [
+      "FIXED_READ_ONLY_IDENTITY_AND_CATALOG_QUERIES",
+      "FIXED_READ_ONLY_RETAINED_HISTORY_QUERIES",
+      "ROLLBACK_AND_CLOSE"
+    ],
+    "executionApprovalRequired": true
+  },
+  "historicalEvidence": [
+    "scripts/provisioning/stage-a-preserved-inputs.csv",
+    "scripts/provisioning/migration-inputs.csv",
+    "docs/reviews/master-architecture-review/preservation.csv",
+    "docs/reviews/phase-14.49b/report.txt"
+  ],
+  "worktree": {
+    "modified": [
+      "README.md",
+      "apps/trading-core/src/main/java/com/kitehybrid/platform/bootstrap/TradingCoreApplication.java",
+      "apps/trading-core/src/main/java/com/kitehybrid/platform/instrument/application/UniverseCsvImporter.java",
+      "apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentAuthenticationConfiguration.java",
+      "apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentAuthenticationProperties.java",
+      "apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/OperatorOidcAuthorizationRequestRepository.java",
+      "apps/trading-core/src/main/resources/application.yml",
+      "apps/trading-core/src/test/java/com/kitehybrid/platform/EntraDevelopmentAuthenticationConfigurationTest.java",
+      "apps/trading-core/src/test/java/com/kitehybrid/platform/OperatorOidcSecurityCompatibilityTest.java",
+      "apps/trading-core/src/test/java/com/kitehybrid/platform/instrument/UniverseCsvImporterTest.java",
+      "docs/runbooks/entra-development-authentication.md"
+    ],
+    "untracked": [
+      "apps/trading-core/src/main/java/com/kitehybrid/platform/config/DevelopmentDataSourceConfiguration.java",
+      "apps/trading-core/src/main/java/com/kitehybrid/platform/config/DevelopmentDataSourceGuard.java",
+      "apps/trading-core/src/test/java/com/kitehybrid/platform/config/DevelopmentDataSourceGuardTest.java",
+      "apps/trading-core/src/test/java/com/kitehybrid/platform/config/DevelopmentDataSourceStartupTest.java",
+      "apps/trading-core/src/test/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentRegistryDataSourceGuardTest.java",
+      "docs/reviews/master-architecture-review/api-inventory.csv",
+      "docs/reviews/master-architecture-review/component-inventory.csv",
+      "docs/reviews/master-architecture-review/execution-summary.txt",
+      "docs/reviews/master-architecture-review/findings.csv",
+      "docs/reviews/master-architecture-review/phase-traceability.csv",
+      "docs/reviews/master-architecture-review/preservation.csv",
+      "docs/reviews/master-architecture-review/report.txt",
+      "docs/reviews/master-architecture-review/source-index.csv",
+      "docs/reviews/master-architecture-review/validation.csv",
+      "docs/reviews/phase-14.49b/application-observed.csv",
+      "docs/reviews/phase-14.49b/fingerprint-impact.csv",
+      "docs/reviews/phase-14.49b/historical-preservation.csv",
+      "docs/reviews/phase-14.49b/preservation-after.csv",
+      "docs/reviews/phase-14.49b/preservation-before.csv",
+      "docs/reviews/phase-14.49b/report.txt",
+      "docs/reviews/phase-14.49b/validation.csv",
+      "docs/reviews/phase-14.49c/credential-corrections.csv",
+      "docs/reviews/phase-14.49c/git-status-before.txt",
+      "docs/reviews/phase-14.49c/preservation-after.csv",
+      "docs/reviews/phase-14.49c/preservation-before.csv",
+      "docs/runbooks/native-current-contract-v2.md",
+      "docs/runbooks/native-development-provisioning.md",
+      "docs/runbooks/native-stage-a-preflight.md",
+      "scripts/native-development.example.json",
+      "scripts/provisioning/credential-references.example.json",
+      "scripts/provisioning/historical/phase-14.48a/native-development.example.json",
+      "scripts/provisioning/historical/phase-14.48a/Start-NativeDevelopment.ps1",
+      "scripts/provisioning/historical/phase-14.48a/Test-NativeDevelopment.ps1",
+      "scripts/provisioning/Invoke-NativeStageA.ps1",
+      "scripts/provisioning/Invoke-NativeStageAV2.ps1",
+      "scripts/provisioning/migration-inputs.csv",
+      "scripts/provisioning/native-current-v2.json",
+      "scripts/provisioning/NativeProvisioning.psm1",
+      "scripts/provisioning/NativeProvisioningV2.psm1",
+      "scripts/provisioning/Prepare-NativeProvisioning.ps1",
+      "scripts/provisioning/stage-a/NativeStageA.java",
+      "scripts/provisioning/stage-a/NativeStageATest.java",
+      "scripts/provisioning/stage-a-preserved-inputs.csv",
+      "scripts/provisioning/stages/A-inspect.sql",
+      "scripts/provisioning/stages/E-verify.sql",
+      "scripts/provisioning/Test-NativeCurrentContract.ps1",
+      "scripts/provisioning/Test-NativeProvisioning.ps1",
+      "scripts/provisioning/Test-NativeStageA.ps1",
+      "scripts/provisioning/Test-NativeStageAV2.ps1",
+      "scripts/Start-NativeDevelopment.ps1",
+      "scripts/Test-NativeDevelopment.ps1"
+    ]
+  },
+  "artifacts": [
+    {
+      "path": ".gitattributes",
+      "bytes": 72,
+      "sha256": "D6B3DEE1005C327B573BFAA8C9335D915A0BCD46DB134B732EB99C17941C2C95"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 394,
+      "sha256": "581E8B09780C99EC936FA6D3B42192E0708F99C3E66CF60B9F6095D74EF9CE09"
+    },
+    {
+      "path": "apps/trading-core/pom.xml",
+      "bytes": 12384,
+      "sha256": "9A15C0AD68CE55D7D4C2E2886023D48033371F1B1A65FFF17BFAD4251091C721"
+    },
+    {
+      "path": "apps/trading-core/src/integrationTest/java/com/kitehybrid/platform/EntraDevelopmentAuthenticationFlowTest.java",
+      "bytes": 11670,
+      "sha256": "175992F6B20EF14FC0E6020A72F2931639A13ACE38ABDBA848BB52DA10CF3ED2"
+    },
+    {
+      "path": "apps/trading-core/src/integrationTest/java/com/kitehybrid/platform/EntraOperatorSessionEstablishmentTest.java",
+      "bytes": 24362,
+      "sha256": "E6BA831B1E03F63000FCDBC9DA79BF4C38F6AB82FCD7B9A4D3EBBA3ED3CF4599"
+    },
+    {
+      "path": "apps/trading-core/src/integrationTest/java/com/kitehybrid/platform/PostgresEvidenceSnapshotHardeningTest.java",
+      "bytes": 33991,
+      "sha256": "7D8376C943E624A0CA13D5ACC053E532355A8631A4299CEF35216AD5D792E305"
+    },
+    {
+      "path": "apps/trading-core/src/integrationTest/java/com/kitehybrid/platform/PostgresEvidenceSnapshotTest.java",
+      "bytes": 15770,
+      "sha256": "CB1B2F48C76EC325E8A87A826482C4879259B1C6F66DCABDF5CED8FF15125EE9"
+    },
+    {
+      "path": "apps/trading-core/src/integrationTest/java/com/kitehybrid/platform/PostgresOperatorSessionRegistryTest.java",
+      "bytes": 12026,
+      "sha256": "77B3EE7048D99FDC7D49F711F11B2188F2D8C74D1C088D7A41DFF45AC218897F"
+    },
+    {
+      "path": "apps/trading-core/src/main/java/com/kitehybrid/platform/bootstrap/TradingCoreApplication.java",
+      "bytes": 765,
+      "sha256": "2993CD65C8ADA409BA7BC90BEBFCC3D3816450A8D6F61D9820C9A4717CD8E8AC"
+    },
+    {
+      "path": "apps/trading-core/src/main/java/com/kitehybrid/platform/config/DevelopmentDataSourceConfiguration.java",
+      "bytes": 1851,
+      "sha256": "E2EBB09AD7A825E597A5C17584C4BA380F8D2573ECF3E0CD7ACA5762831133A6"
+    },
+    {
+      "path": "apps/trading-core/src/main/java/com/kitehybrid/platform/config/DevelopmentDataSourceGuard.java",
+      "bytes": 6334,
+      "sha256": "7F459AF57B9EEF999CC1F76FEB0C550D3653DD9C49542410B1E05950734181F2"
+    },
+    {
+      "path": "apps/trading-core/src/main/java/com/kitehybrid/platform/instrument/application/UniverseCsvImporter.java",
+      "bytes": 5970,
+      "sha256": "99EF865B8082B498E8346FF4D092CBE5E09C5EFBC7E120C30FF0274B8A972C5F"
+    },
+    {
+      "path": "apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentAuthenticationConfiguration.java",
+      "bytes": 5739,
+      "sha256": "B5D4F48F59C8785977B18D113B02EC1D149CBFDE34B357C1C48D492F44770FA7"
+    },
+    {
+      "path": "apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentAuthenticationProperties.java",
+      "bytes": 7359,
+      "sha256": "43991D30E39C053F9D101AB6C2C82159A0C442C903902EDCCF6250B41D4FCE58"
+    },
+    {
+      "path": "apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/OperatorOidcAuthorizationRequestRepository.java",
+      "bytes": 7680,
+      "sha256": "05EF4EC7DEB3AC88674792C7D5ECCFCB2CBC99DF6326BAD3AA27ADAE814CFD47"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/application.yml",
+      "bytes": 3522,
+      "sha256": "4836D76A9D9051B0D3558981C94061EA7C4FFF600A0EC3921FC68707C3FF4CB3"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/application-development.yml",
+      "bytes": 137,
+      "sha256": "5B46EA9A5BBAA0248771D9AF029623CF12B4FFD382904E405C4C11A0E2856FCD"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/application-entra-development.yml",
+      "bytes": 706,
+      "sha256": "E047CCB0954AE2A43910E54BED20A30ABE19975F46749F90FA8A9BDCCEB70FAC"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/application-test.yml",
+      "bytes": 619,
+      "sha256": "7CE0DD0A951077F3863AD00F58718B9BB2FC437F872774AF07E9AF208D11B8C0"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/evidence/V13__evidence_snapshots.sql",
+      "bytes": 18059,
+      "sha256": "EF7FCD27EA18B2526A19DE52EAB187856FF4AA185AEDD8E4B8EC00BB75629458"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/historical/V11__historical_market_data.sql",
+      "bytes": 2331,
+      "sha256": "96B04DE004351CBFAA2AD01A82986114FB3610A6CE805B986C078BF63668A53E"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/historical/V12__five_minute_research.sql",
+      "bytes": 924,
+      "sha256": "23EFFDE631582959BB000B16B671DFA2CF416CB20E7F4E07DA8B799D6D22AF1D"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V1__platform_baseline.sql",
+      "bytes": 117,
+      "sha256": "EDF1A704FBD2717A2D008D18C698274CB4E090AFB0F60F13BB8CFC52D3A4BD33"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V10__unique_broker_order_identity.sql",
+      "bytes": 393,
+      "sha256": "34AE450B27E96DF63CC1C7F9DDEADAC6D8333487431C50AB9FCDACA9015A79A3"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V2__kite_access_tokens.sql",
+      "bytes": 460,
+      "sha256": "64C2DDA99D340B156EE016552F3F942F06C39499388A1331E08292FAAFD6AD14"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V3__kite_login_attempts.sql",
+      "bytes": 617,
+      "sha256": "5D4A34D1CB0BBEC7B308B3A528695BAB59B0DF781F80EC7306E087ED9326291E"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V4__orders.sql",
+      "bytes": 1104,
+      "sha256": "F55D88E1F9D26EFA0C8BAFF6334DD44DFA23892B13496923CD019A4AB338DE1A"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V5__risk_decisions.sql",
+      "bytes": 470,
+      "sha256": "B3B2BD0FCF17B407C7A69FB150774605BDFF5036EB5656044AA3FDBAE971A11D"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V6__reconciliation_audit.sql",
+      "bytes": 906,
+      "sha256": "FCBBC864C4288A9AE95D5EEC5F58017C65B8CD5FDD4AFB3AA59B9E07468D21BD"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V7__order_broker_correlation.sql",
+      "bytes": 375,
+      "sha256": "2D0D3BC2389D27040BD90C7E3BB818BB1D85FEBB603647914DC3648423FEE5CF"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V8__strategy_evaluations.sql",
+      "bytes": 682,
+      "sha256": "CAF88839453FCC615D1A96BC6F8E15ADA666923FC8B26B64CD7DE85D42EB699F"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/migration/V9__execution_authorization_audit.sql",
+      "bytes": 468,
+      "sha256": "9263D49CB3BEF9DB101C77E9E5E2CF83E27A8502EF589346D843C42594D19918"
+    },
+    {
+      "path": "apps/trading-core/src/main/resources/db/operator/V14__operator_sessions.sql",
+      "bytes": 4463,
+      "sha256": "EDB087AD7011506F5EE2E4F4553FB8A1E7129089C25C88E5C32A14CC70E2615C"
+    },
+    {
+      "path": "apps/trading-core/src/test/java/com/kitehybrid/platform/config/DevelopmentDataSourceGuardTest.java",
+      "bytes": 18806,
+      "sha256": "37DB1B4F487CBD64F7DFD3812BC0AAC29B83EA76D5FCECA1271E1B4CBDBFA21F"
+    },
+    {
+      "path": "apps/trading-core/src/test/java/com/kitehybrid/platform/config/DevelopmentDataSourceStartupTest.java",
+      "bytes": 9301,
+      "sha256": "C12E48805884727B071A9B02A19FB39B69228ED6212219455EE256B3FC51B207"
+    },
+    {
+      "path": "apps/trading-core/src/test/java/com/kitehybrid/platform/EntraDevelopmentAuthenticationConfigurationTest.java",
+      "bytes": 9131,
+      "sha256": "0DF58522A65ADD91DEBEA089359E7E4C221AF25340CF51E728A4BE1765A6C804"
+    },
+    {
+      "path": "apps/trading-core/src/test/java/com/kitehybrid/platform/instrument/UniverseCsvImporterTest.java",
+      "bytes": 4658,
+      "sha256": "02E6E0248706B811C230F92ECAD53F9E7B54340201A6A36B7D430940ACD034A1"
+    },
+    {
+      "path": "apps/trading-core/src/test/java/com/kitehybrid/platform/OperatorOidcSecurityCompatibilityTest.java",
+      "bytes": 21090,
+      "sha256": "0BD7262FC5E36B0D9EBC9628591B9F37CE4AFBA88916B8849041CC9D38BBE43E"
+    },
+    {
+      "path": "apps/trading-core/src/test/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentRegistryDataSourceGuardTest.java",
+      "bytes": 6424,
+      "sha256": "27F143A985EE5A935851020D1246518529CD072D16416C23045740C3C58E5D84"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/api-inventory.csv",
+      "bytes": 34344,
+      "sha256": "6F756778C1F1EDCC593F1A882530EAC1A6AFA96BD3507F9FBF01107314254409"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/component-inventory.csv",
+      "bytes": 11274,
+      "sha256": "A87D2F3F79A1EC07D764030E97CDD9C935E7EBF7DADCF968AF9A5971F06F8F24"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/execution-summary.txt",
+      "bytes": 1480,
+      "sha256": "DF329424A93ED473674765E2F288B979FCD3764BE055A2065406B1C1A0FB4BC6"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/findings.csv",
+      "bytes": 15754,
+      "sha256": "7B97CDB5D34E3070FF2073DA34EF29D86B5CCDD454C346F0DE8BD357EEA8F6E0"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/phase-traceability.csv",
+      "bytes": 183904,
+      "sha256": "D7006B27AFBFFA68B6BAA383D39BEA9710EAD1182536540FD65559630FA105C0"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/preservation.csv",
+      "bytes": 8621,
+      "sha256": "1AC717432DF1531E6970F5BCA754BF400BA79B972DA26794A7613993070B1626"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/report.txt",
+      "bytes": 21852,
+      "sha256": "372020C7BA59542A9190D16A1FA8B5487364537F25D66C5CD74298508D83DA0F"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/source-index.csv",
+      "bytes": 498982,
+      "sha256": "713DE3D94385903EDAE88D91B89AAEF52CBA50554850BF1E29A94CA157048220"
+    },
+    {
+      "path": "docs/reviews/master-architecture-review/validation.csv",
+      "bytes": 7264,
+      "sha256": "96525E2260487E10437C6376ABDEA3DE9E945ACB4D4BBC64020CEE8DA6F7728D"
+    },
+    {
+      "path": "docs/reviews/phase-14.49b/application-observed.csv",
+      "bytes": 77511,
+      "sha256": "7FADF7F669B14AE4B4D110ABB39020733AE8C9A6B8C019C554D9B9539A0EF347"
+    },
+    {
+      "path": "docs/reviews/phase-14.49b/fingerprint-impact.csv",
+      "bytes": 5598,
+      "sha256": "43BFA7006DFB299886B1005B30A5FD860204E3034E3B6DED7320FD725D2596E0"
+    },
+    {
+      "path": "docs/reviews/phase-14.49b/historical-preservation.csv",
+      "bytes": 3638,
+      "sha256": "BC7E14E0C88F9F554F8A36132B25AE13ED4EDDD8528D908929F70B8D27507E6A"
+    },
+    {
+      "path": "docs/reviews/phase-14.49b/preservation-after.csv",
+      "bytes": 9067,
+      "sha256": "0F27A2C09980C21E0F4C134E6F4BF2310CFB3033460189AC471F30A31DA3F3F7"
+    },
+    {
+      "path": "docs/reviews/phase-14.49b/preservation-before.csv",
+      "bytes": 6039,
+      "sha256": "2AA11E9321C279CE374623685E121D22616677B767E30D8617B5DBA4B36AA32F"
+    },
+    {
+      "path": "docs/reviews/phase-14.49b/report.txt",
+      "bytes": 8976,
+      "sha256": "592001C6D824435A19EF8EBE630CA41B9CA9102969B1DC631932D275DEB68B58"
+    },
+    {
+      "path": "docs/reviews/phase-14.49b/validation.csv",
+      "bytes": 920,
+      "sha256": "A175350363FBE8B38DDF058005D02FF86BB0B30F7AE22FC98B157A3D5E0D89F8"
+    },
+    {
+      "path": "docs/reviews/phase-14.49c/credential-corrections.csv",
+      "bytes": 1240,
+      "sha256": "A77F6ED862610A02DF4266FA739E23A52AB922507466184BA2DAB4CBA7FF5336"
+    },
+    {
+      "path": "docs/reviews/phase-14.49c/git-status-before.txt",
+      "bytes": 3284,
+      "sha256": "5426ED3B6DDEC962627DE40BC4FA012462E538A8F1455C6643D08D66120C90C5"
+    },
+    {
+      "path": "docs/reviews/phase-14.49c/preservation-after.csv",
+      "bytes": 10548,
+      "sha256": "64D8F594CAF9579C7EDA8B452B3D56E6785F875BDC2F27C79E2BA645B6E34ADB"
+    },
+    {
+      "path": "docs/reviews/phase-14.49c/preservation-before.csv",
+      "bytes": 6902,
+      "sha256": "E3FF25732658BEC30C83F2ECCFDD5318B93A51248834B6444C0D9FF0B69E2E5E"
+    },
+    {
+      "path": "docs/runbooks/entra-development-authentication.md",
+      "bytes": 20496,
+      "sha256": "A5CE88F91F6EAD02124F6AA9AC21C1AB4682942E5A5CFFF4D9D0E230AB7CA837"
+    },
+    {
+      "path": "docs/runbooks/native-current-contract-v2.md",
+      "bytes": 5967,
+      "sha256": "BB5C1714368B1DDE452A7DFBE455621EF262335FD0EA96E1C8CC03311C0A1884"
+    },
+    {
+      "path": "docs/runbooks/native-development-provisioning.md",
+      "bytes": 20502,
+      "sha256": "0DBC15EA3973F78AC53A01222B695A75E6B7248B92503484F8E6917E6FE7A8A9"
+    },
+    {
+      "path": "docs/runbooks/native-stage-a-preflight.md",
+      "bytes": 8686,
+      "sha256": "9D142F725359C2549E72019A8F457A6D1F364E28954BBFE0D4CB7686EBF2A4E1"
+    },
+    {
+      "path": "pom.xml",
+      "bytes": 3629,
+      "sha256": "A688BA431A3BBFEF69D9DE1D12E0BF6E433AE3500CDA99CBD740057C32A7DF7F"
+    },
+    {
+      "path": "README.md",
+      "bytes": 24380,
+      "sha256": "C6EDD7D1E5283A35DFA4E62AACE1FABC19A05B2B6B06635AA5D4E93893329CE3"
+    },
+    {
+      "path": "scripts/native-development.example.json",
+      "bytes": 4284,
+      "sha256": "3F610891855235166C2A350C2753414625DF32212ED1534430358DFF884350D0"
+    },
+    {
+      "path": "scripts/provisioning/credential-references.example.json",
+      "bytes": 312,
+      "sha256": "5194FCE04E9262A2F202BBA7254251F291739B51FEF6363215997C89194ED5B8"
+    },
+    {
+      "path": "scripts/provisioning/historical/phase-14.48a/native-development.example.json",
+      "bytes": 4291,
+      "sha256": "4A7FF05211B1F5A66F76DB80C1DC7A83D513B31AC88D3C6C70F97F88473045EC"
+    },
+    {
+      "path": "scripts/provisioning/historical/phase-14.48a/Start-NativeDevelopment.ps1",
+      "bytes": 17048,
+      "sha256": "A346AEBE304249AF18229A79E437BE789E711621BCFF51A586CE92A2570950B4"
+    },
+    {
+      "path": "scripts/provisioning/historical/phase-14.48a/Test-NativeDevelopment.ps1",
+      "bytes": 17187,
+      "sha256": "4617E7F201D85D8322B667A620B5B9F383A487B4DF46457E5D9F2828866F0B7A"
+    },
+    {
+      "path": "scripts/provisioning/Invoke-NativeStageA.ps1",
+      "bytes": 10232,
+      "sha256": "F2A418FF33A596F2B807FDAA3119DC85DF090D7C00E0DBE9AA0968BB60E74552"
+    },
+    {
+      "path": "scripts/provisioning/Invoke-NativeStageAV2.ps1",
+      "bytes": 11546,
+      "sha256": "7B994F07BA304980D8C362A8A3669106920C9853202ADB2E838CA78730C8B56D"
+    },
+    {
+      "path": "scripts/provisioning/migration-inputs.csv",
+      "bytes": 1716,
+      "sha256": "2DD5F5C907A51750C81C10EB32E32DC0D9C5C15538429F8B44E1825950616C9F"
+    },
+    {
+      "path": "scripts/provisioning/NativeProvisioning.psm1",
+      "bytes": 15400,
+      "sha256": "F292E6E9115A05689848019C9E43418143354E9BAACA6D33D2E8CCB00C0B102F"
+    },
+    {
+      "path": "scripts/provisioning/NativeProvisioningV2.psm1",
+      "bytes": 13772,
+      "sha256": "15073760CF79407F76FF4AE916787FBF355B36FAB1D622A3D040736DF3DB1525"
+    },
+    {
+      "path": "scripts/provisioning/Prepare-NativeProvisioning.ps1",
+      "bytes": 1091,
+      "sha256": "75A61B1342DEA1A8D7626AB156AF678E572A0671793206B30C0108166F503A40"
+    },
+    {
+      "path": "scripts/provisioning/stage-a/NativeStageA.java",
+      "bytes": 25527,
+      "sha256": "5F0A6BC12AE8232190724558220BC4942C5086C26C942D1FD4439E70ABB0CDF2"
+    },
+    {
+      "path": "scripts/provisioning/stage-a/NativeStageATest.java",
+      "bytes": 9561,
+      "sha256": "75E8F85ACF00072B493013867927061F59868F8B3BB8451BE70A1E689799F58D"
+    },
+    {
+      "path": "scripts/provisioning/stage-a-preserved-inputs.csv",
+      "bytes": 1394,
+      "sha256": "8FFFD101AA928F228F5F27C186BA8F0ABC0994FBCE2B5E7925DD95B15450B7A6"
+    },
+    {
+      "path": "scripts/provisioning/stages/A-inspect.sql",
+      "bytes": 1862,
+      "sha256": "F7D02B300A0FE4078D8A5CCEE3264132F735876E59F5F513F437FE78FFCC789E"
+    },
+    {
+      "path": "scripts/provisioning/stages/E-verify.sql",
+      "bytes": 2979,
+      "sha256": "53DD718F748B5F5B53E201E7640D151D18CF4D63BC836C7BA9199084042F5072"
+    },
+    {
+      "path": "scripts/provisioning/Test-NativeCurrentContract.ps1",
+      "bytes": 10643,
+      "sha256": "40F1A7932977800C299AE039E7229104B04D7ECF333950D6E965DD910C9BD325"
+    },
+    {
+      "path": "scripts/provisioning/Test-NativeProvisioning.ps1",
+      "bytes": 13714,
+      "sha256": "6F564ABFE32D46577DA736C3FFBA3E1F2953C078261676E9BCCF4A9C1EE3C7D4"
+    },
+    {
+      "path": "scripts/provisioning/Test-NativeStageA.ps1",
+      "bytes": 7476,
+      "sha256": "F74D206A1034477DA9B6FF4EED6B5A267D6D99E5EEA4CC6F91566D2333A21DDB"
+    },
+    {
+      "path": "scripts/provisioning/Test-NativeStageAV2.ps1",
+      "bytes": 14106,
+      "sha256": "00A1C76F14169AEDE6156FADC93715E4B9F0C88222BEB1C03290CE6C40D51C87"
+    },
+    {
+      "path": "scripts/Start-NativeDevelopment.ps1",
+      "bytes": 16862,
+      "sha256": "871613A1AFDE98C09C51C82378414F52B68C4148D5F4447EA77E6DE289F8C279"
+    },
+    {
+      "path": "scripts/Test-NativeDevelopment.ps1",
+      "bytes": 21793,
+      "sha256": "E97C38376B81621D58CE65721485A33761D9BAE5333FD35BEDCBB402B5912FD4"
+    }
+  ]
+}

@@ -61,8 +61,12 @@ public final class OperatorOidcAuthorizationRequestRepository
     public synchronized OAuth2AuthorizationRequest consume(HttpServletRequest request, String code) {
         purge();
         String state = state(request);
-        Pending found = state == null ? null : pending.remove(state);
-        if (!bound(found, request) || code == null || code.isBlank() || code.length() > 8192
+        Pending found = state == null ? null : pending.get(state);
+        // A state observed outside its browser session must not invalidate that browser's login.
+        // Binding validation and consumption remain atomic under this repository's monitor.
+        if (!bound(found, request)) return null;
+        pending.remove(state);
+        if (code == null || code.isBlank() || code.length() > 8192
                 || code.codePoints().anyMatch(Character::isISOControl)
                 || consumedCodes.size() >= policy.capacity()) return null;
         String codeDigest = digest(code);
@@ -76,7 +80,12 @@ public final class OperatorOidcAuthorizationRequestRepository
     @Override public synchronized void saveAuthorizationRequest(OAuth2AuthorizationRequest value,
             HttpServletRequest request, HttpServletResponse response) {
         // Only repository-issued requests can be saved; caller-created claims cannot establish a transaction.
-        if (value == null) { String state = state(request); if (state != null) pending.remove(state); return; }
+        if (value == null) {
+            String state = state(request);
+            Pending found = state == null ? null : pending.get(state);
+            if (found != null && sameSession(found, request)) pending.remove(state);
+            return;
+        }
         Pending found = pending.get(value.getState());
         if (found == null || found.request() != value || !sameSession(found, request))
             throw new IllegalArgumentException("Unissued login transaction");
@@ -84,8 +93,11 @@ public final class OperatorOidcAuthorizationRequestRepository
     @Override public synchronized OAuth2AuthorizationRequest removeAuthorizationRequest(
             HttpServletRequest request, HttpServletResponse response) {
         // A generic framework removal cannot mint verified adapter evidence.
-        Pending found = pending.remove(state(request));
-        return bound(found, request) ? found.request() : null;
+        String state = state(request);
+        Pending found = state == null ? null : pending.get(state);
+        if (!bound(found, request)) return null;
+        pending.remove(state);
+        return found.request();
     }
     private boolean bound(Pending found, HttpServletRequest request) {
         return found != null && clock.instant().isBefore(found.expires()) && sameSession(found, request)

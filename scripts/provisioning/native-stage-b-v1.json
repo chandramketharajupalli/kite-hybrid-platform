@@ -1,0 +1,147 @@
+{
+    "schemaVersion":  "NativeProvisioning.StageB.v1",
+    "revision":  "phase-14.50-r3",
+    "baseline":  "3090124c15b5bf6deb2cf745807e1b892c1ba889",
+    "originalContractSha256":  "5B6DDBA8413E54E58A503853CDE694EA91806BF6D0D77CF850EECF648BD40517",
+    "executionSupported":  false,
+    "isolationStatus":  "BLOCKED_PUBLIC_CONNECT_TEMP",
+    "credentialProvisioning":  "DEFERRED_UNTIL_ISOLATION_APPROVAL",
+    "stageAEvidence":  {
+                           "root":  "C:/Users/Chandram K/AppData/Local/Temp/kite-stage-a-v2-phase1449f-af657df7f9404ab8bb1c48497489f9e2",
+                           "attempt":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0",
+                           "files":  [
+                                         {
+                                             "path":  "stage-a-attempt.marker",
+                                             "bytes":  52,
+                                             "sha256":  "3997ECEDBDD4A264025B606A419E1B31BB72030458F978685406FD6B3BDD81C6"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/approved-contract-sha256.txt",
+                                             "bytes":  64,
+                                             "sha256":  "ABCAC5CF5FB088D137FF734CF578CA0A7B56BBEA962FF44E6D703D29C03550DA"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/classes/NativeStageA$Database.class",
+                                             "bytes":  1789,
+                                             "sha256":  "6EC6B6F332CCF76B36BCF21820B14056F2C3AEEC3899DC263042647EC99FF4B7"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/classes/NativeStageA$Failure.class",
+                                             "bytes":  808,
+                                             "sha256":  "7A17B1FA79D5AEA44FCE1DEC41BF3011E0303ED9CD4703332E6DA38A35E4F7C3"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/classes/NativeStageA$Hba.class",
+                                             "bytes":  2337,
+                                             "sha256":  "0EACACE7A6CCE3ACADDDAD4D0FAB72329A1DC09A2ED7CB93B2D9150ECD3829B5"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/classes/NativeStageA$History.class",
+                                             "bytes":  1828,
+                                             "sha256":  "3432F6BC118A746CA442B4C445625FA51CFB10710FFDEDE72F9E17147D341632"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/classes/NativeStageA$Identity.class",
+                                             "bytes":  2283,
+                                             "sha256":  "870AC94B82E738C92A7F3A94582283F85D346B794B0AE66E5102EEEA653DFD60"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/classes/NativeStageA.class",
+                                             "bytes":  29915,
+                                             "sha256":  "02531E25783A47DB296AB286BF0A7DBC4917A2934D462689BDF220A3D0F3CED0"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/compiled-fingerprints.txt",
+                                             "bytes":  546,
+                                             "sha256":  "21AABB65C515AD807CD9A9537020559A5892B41614EAFBC36D8E7B73F2FAA610"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/compile-status.txt",
+                                             "bytes":  6,
+                                             "sha256":  "804CB8B0D0CCD96791AE5EED231DE68F307BFFBDF3522E93D8BC0EC856DB38DE"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/current-contract.json",
+                                             "bytes":  23906,
+                                             "sha256":  "5B6DDBA8413E54E58A503853CDE694EA91806BF6D0D77CF850EECF648BD40517"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/execution-approval-reference.txt",
+                                             "bytes":  44,
+                                             "sha256":  "F56079938F9C1BAC5AB01E0B840F5768FFA343F6E9DAE2551122962E6528FFF3"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/historical-preservation-manifest.csv",
+                                             "bytes":  1394,
+                                             "sha256":  "8FFFD101AA928F228F5F27C186BA8F0ABC0994FBCE2B5E7925DD95B15450B7A6"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/input-fingerprints.txt",
+                                             "bytes":  441,
+                                             "sha256":  "F943E5CDF862091FADCE545827A1A47642127ED43F8906432D3469F65B873956"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/preservation-after.txt",
+                                             "bytes":  98,
+                                             "sha256":  "A533686FBC8C9F60EBE5B5C33B562A53C351CB364477961141D816B259B1A0A7"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/process-status.txt",
+                                             "bytes":  6,
+                                             "sha256":  "804CB8B0D0CCD96791AE5EED231DE68F307BFFBDF3522E93D8BC0EC856DB38DE"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/queries.txt",
+                                             "bytes":  3178,
+                                             "sha256":  "C9C7E244FA0CC25EE44F36BE2D0C4C9E33D6F9546F285846B04A0C921231F1EC"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/stage-a-attempt.marker",
+                                             "bytes":  20,
+                                             "sha256":  "1F8B1723AD8B0BA8179E35DF0893172F80763B6FA0B4102F751E9221A3E0FEE8"
+                                         },
+                                         {
+                                             "path":  "stage-a-v2-88be87cb12f8400aa8abd1602121c3c0/stage-a-result.txt",
+                                             "bytes":  7676,
+                                             "sha256":  "40BFAF86AE5EB851F35F02AA88CC26C399509B9A40B982766D1F91651942560E"
+                                         }
+                                     ]
+                       },
+    "artifacts":  [
+                      {
+                          "path":  "scripts/provisioning/Invoke-NativeStageB.ps1",
+                          "bytes":  1425,
+                          "sha256":  "C3D1A1CE80D933EBD0451B79F7E617D9E9B62CF9BAEC59ED865178ED3BA33663"
+                      },
+                      {
+                          "path":  "scripts/provisioning/NativeStageB.psm1",
+                          "bytes":  11677,
+                          "sha256":  "D5B50CEE55A0C595B4B980B54A7F772AFDB12C50A2CE7589B531802B2E3A977F"
+                      },
+                      {
+                          "path":  "scripts/provisioning/Test-NativeStageB.ps1",
+                          "bytes":  8358,
+                          "sha256":  "2CEC709A736B8E0DFFC6218D8A98BB10D8CC7942ADED14F339C283D0207F4A9F"
+                      },
+                      {
+                          "path":  "scripts/provisioning/stage-b/NativeStageB.java",
+                          "bytes":  11449,
+                          "sha256":  "E2489E6FD220176FB66F3DDA45C80E4E701BA6734BC6EB3C64EA77B17F006F59"
+                      },
+                      {
+                          "path":  "scripts/provisioning/stage-b/NativeStageBTest.java",
+                          "bytes":  15436,
+                          "sha256":  "264335996A9BB270230CC8C2093A87A0811B4C452D58666B34256BFA30BD1494"
+                      },
+                      {
+                          "path":  "scripts/provisioning/stages/B-create-proposed.sql",
+                          "bytes":  1071,
+                          "sha256":  "1874C831A1900202C295FD3B0FB97E766C2C052D1CA0CDBA68766F79471AF00A"
+                      },
+                      {
+                          "path":  "docs/runbooks/native-stage-b-provisioning.md",
+                          "bytes":  6513,
+                          "sha256":  "43295301CAB49C540FAC3E2F5289EF406E28B3FABD7B35D1C68E64BFDC78BA2F"
+                      }
+                  ]
+}

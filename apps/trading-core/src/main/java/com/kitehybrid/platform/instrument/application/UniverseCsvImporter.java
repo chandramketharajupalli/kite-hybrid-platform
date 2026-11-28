@@ -36,10 +36,12 @@ public final class UniverseCsvImporter {
         }
 
         var entries = new ArrayList<ResolvedEntry>(unique.size());
+        // All membership resolutions must use one immutable registry generation.
+        var snapshot = registry.snapshot();
         int resolved = 0;
         int enabled = 0;
         for (var candidate : unique.values()) {
-            var instrument = registry.findByExchangeAndSymbol(candidate.key().exchange(), candidate.key().tradingSymbol());
+            var instrument = Optional.ofNullable(snapshot.byExchangeAndSymbol().get(candidate.key()));
             if (instrument.isPresent()) resolved++;
             if (candidate.enabled()) enabled++;
             entries.add(new ResolvedEntry(candidate.key(), candidate.enabled(), instrument));

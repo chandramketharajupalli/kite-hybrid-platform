@@ -210,6 +210,34 @@ class OperatorOidcSecurityCompatibilityTest {
     @Test void callbackAndServerSessionMustMatch(){var f=new LoginFixture();var r=f.begin();f.callback.setRequestURI("/wrong");
         assertNull(f.requests.consume(f.callback,"code"));assertNull(f.requests.loadAuthorizationRequest(f.callback));
         var g=new LoginFixture();g.callback.setParameter("state",r.getState());assertNull(g.requests.consume(g.callback,"code"));}
+    @Test void unboundCallbackCannotConsumeAnotherBrowsersPendingLogin() {
+        var f=new LoginFixture();var issued=f.begin();var other=new LoginFixture();other.begin();
+        other.callback.setParameter("state",issued.getState());
+        assertNull(f.requests.consume(other.callback,"unbound-code"));
+        assertSame(issued,f.requests.loadAuthorizationRequest(f.callback));
+        assertSame(issued,f.requests.consume(f.callback,"owner-code"));
+        assertNull(f.requests.consume(f.callback,"owner-code"));
+    }
+    @Test void unboundFrameworkRemovalCannotDiscardAnotherBrowsersPendingLogin() {
+        var f=new LoginFixture();var issued=f.begin();var other=new LoginFixture();other.begin();
+        other.callback.setParameter("state",issued.getState());
+        assertNull(f.requests.removeAuthorizationRequest(other.callback,new MockHttpServletResponse()));
+        assertSame(issued,f.requests.removeAuthorizationRequest(f.callback,new MockHttpServletResponse()));
+        assertNull(f.requests.removeAuthorizationRequest(f.callback,new MockHttpServletResponse()));
+    }
+    @Test void unboundNullSaveCannotDiscardAnotherBrowsersPendingLogin() {
+        var f=new LoginFixture();var issued=f.begin();var other=new LoginFixture();other.begin();
+        other.callback.setParameter("state",issued.getState());
+        f.requests.saveAuthorizationRequest(null,other.callback,new MockHttpServletResponse());
+        assertSame(issued,f.requests.loadAuthorizationRequest(f.callback));
+        f.requests.saveAuthorizationRequest(null,f.callback,new MockHttpServletResponse());
+        assertNull(f.requests.loadAuthorizationRequest(f.callback));
+    }
+    @Test void boundMalformedCallbackStillConsumesItsOwnTransaction() {
+        var f=new LoginFixture();f.begin();
+        assertNull(f.requests.consume(f.callback,""));
+        assertNull(f.requests.consume(f.callback,"corrected-code"));
+    }
     @Test void codeReplayAcrossTransactionsIsRejected(){var f=new LoginFixture();f.begin();assertNotNull(f.requests.consume(f.callback,"same-code"));
         f.begin();assertNull(f.requests.consume(f.callback,"same-code"));}
     @Test void loginStorageIsBoundedAndSingleUse() throws Exception {var f=new LoginFixture();f.begin();f.begin();assertThrows(IllegalStateException.class,()->f.begin());

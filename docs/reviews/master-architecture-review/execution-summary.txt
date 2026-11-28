@@ -1,0 +1,28 @@
+Baseline: develop / 3090124c15b5bf6deb2cf745807e1b892c1ba889
+Index: empty; no staging, commit or remote operation
+Preserved Phase14.48A-C files: 18/18 identical
+Preserved V1-V14 migrations: 14/14 identical
+Preserved credential corrections: 5/5 identical to accepted native-test evidence
+Original native JUnit identities: 51/51 match retained reports and current source
+Original modified unit-test identities: all retained; five methods added
+
+Unique selected offline Java tests: 231 across 21 classes
+Failures: 0; errors: 0; skips: 0
+Focused final OIDC run after strengthening browser fixtures: 16 passed
+Those 16 are included in the 231 unique total, not additional unique tests.
+Focused final Maven exit: 0
+Initial Maven numeric exit: not retained; all 21 fresh XML reports passed
+Java: Oracle 21.0.12.1; Maven Wrapper: 3.9.11; offline mode
+Python tests: not run; approved project interpreter unavailable
+
+Real database connections: 0
+Real provider requests: 0
+Application launches: 0
+Migrations/dependency downloads/Git mutations: 0
+Stage A: not executed; retained prior synthetic evidence only
+Whitespace: passed; report files checked separately
+Secret heuristics on added implementation lines: no findings, not proof of absence
+Changed paths: 18 pre-existing + 5 review edits + 9 review reports
+Findings: 28 (4 HIGH, 17 MEDIUM, 7 LOW); no CRITICAL finding established
+Phase matrix: 160 rows; endpoint inventory: 28 principal + 3 actuator entries
+Operational readiness: NO_GO

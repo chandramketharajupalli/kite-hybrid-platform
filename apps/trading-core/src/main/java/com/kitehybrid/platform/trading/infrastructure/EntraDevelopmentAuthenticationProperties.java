@@ -1,6 +1,7 @@
 package com.kitehybrid.platform.trading.infrastructure;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kitehybrid.platform.config.DevelopmentDataSourceGuard;
 import com.kitehybrid.platform.trading.application.OperatorSessionRegistryPort;
 import com.kitehybrid.platform.trading.domain.OperatorPrincipal.Permission;
 import java.net.URI;
@@ -27,6 +28,7 @@ public record EntraDevelopmentAuthenticationProperties(
         permissions = permissions == null ? Set.of() : Set.copyOf(permissions);
     }
     public void validate(Environment environment) {
+        DevelopmentDataSourceGuard.validateRegistry(databaseUrl, databaseUser, databasePasswordFile);
         Set<String> profiles = Set.of(environment.getActiveProfiles());
         if (!enabled || !profiles.contains("development") || !profiles.contains("entra-development")
                 || profiles.contains("production")) throw invalid();
@@ -49,9 +51,6 @@ public record EntraDevelopmentAuthenticationProperties(
         URI uri = URI.create(callback);
         int port = environment.getProperty("server.port", Integer.class, 8443);
         if (!uri.equals(URI.create("https://localhost:" + port + EntraDevelopmentAuthenticationController.ROOT + "/callback"))
-                || databaseUrl == null
-                || !databaseUrl.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]{1,5}/phase1447o_[a-z0-9_]{1,40}")
-                || databaseUser == null || !databaseUser.matches("[a-z_][a-z0-9_]{0,62}")
                 || accounts == null || !accounts.contains(selectedAccount)) throw invalid();
         policy();
         verifyApproval();

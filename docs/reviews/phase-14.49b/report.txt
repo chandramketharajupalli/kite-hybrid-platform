@@ -1,0 +1,152 @@
+PHASE_14_49B_INVENTORY_BLOCKED
+Operational readiness: NO_GO
+Repository: D:/Yogendra/kite-hybrid-platform
+Expected and observed HEAD: 3090124c15b5bf6deb2cf745807e1b892c1ba889
+Scope: offline inspection, preservation records and targeted regression checks.
+
+Outcome
+Inventory-only reconciliation cannot restore acceptance. The user required
+"Stop on conflicting requirements." Two behavioral contracts conflict with
+the authorized current application/worktree. No existing implementation,
+configuration, inventory, historical manifest or evidence file was edited.
+No historical digest was replaced with a current digest to force acceptance.
+
+Preservation and files added
+preservation-before.csv records all 42 initially modified/untracked files.
+preservation-after.csv verifies all 42 remain byte-for-byte unchanged.
+historical-preservation.csv records 25 historical/contract files: nine
+architecture-review artifacts, two pinned manifests and all fourteen migrations.
+All 25 remain unchanged; all fourteen migration files also match migration-inputs.csv.
+
+Only these seven new review artifacts were added:
+  docs/reviews/phase-14.49b/report.txt
+  docs/reviews/phase-14.49b/preservation-before.csv
+  docs/reviews/phase-14.49b/preservation-after.csv
+  docs/reviews/phase-14.49b/historical-preservation.csv
+  docs/reviews/phase-14.49b/application-observed.csv
+  docs/reviews/phase-14.49b/fingerprint-impact.csv
+  docs/reviews/phase-14.49b/validation.csv
+
+Integrity classification and affected records
+1. Historical immutable evidence:
+   Keep scripts/provisioning/stage-a-preserved-inputs.csv and the architecture
+   review source-index.csv/preservation.csv as their original observations.
+   The historical source index has seven entries changed by Phase 14.49A:
+   TradingCoreApplication.java, EntraDevelopmentAuthenticationConfiguration.java,
+   EntraDevelopmentAuthenticationProperties.java, application.yml,
+   EntraDevelopmentAuthenticationConfigurationTest.java and both updated runbooks.
+   The two new guard sources and three new test sources are absent from that
+   historical index. fingerprint-impact.csv records exact paths/digests.
+
+2. Current implementation consuming historical pins:
+   NativeProvisioning.psm1 embeds the old Entra runbook digest.
+   Invoke-NativeStageA.ps1 pins the old twelve-file preservation manifest.
+   Its entries for the Entra and native-provisioning runbooks are now stale.
+   Preserve the original manifest and introduce a separately approved versioned
+   current-state contract before changing its consumers. Do not update historical
+   rows or preserve false claims that old application hashes describe current code.
+
+3. Approved owner configuration inputs:
+   The launcher requires external inventoryFile/inventorySha256,
+   applicationManifestFile/applicationManifestSha256 and independently reviewed
+   tenant/operations approvals. The example contains placeholders, not identified
+   owner-approved files. No external approval was inferred or created.
+   Phase 14.49A added no dependency; the qualified dependency selection is unchanged.
+   Existing owner-approved application output inventories require independent
+   review of the changed/new binaries, full output set and build provenance.
+
+4. Generated validation artifacts:
+   application-observed.csv records all 510 existing target/classes files by
+   relative path, size and SHA-256. Their bytes were unchanged by this phase's
+   Maven run; compilation reported all classes up to date. This CSV is an
+   observation only, not a launcher-compatible approval manifest or a new
+   reproducibility certification. Surefire reports and synthetic fixtures are
+   generated test output; they are not historical or owner approval inputs.
+
+Preserved historical fingerprints
+stage-a-preserved-inputs.csv:
+  8FFFD101AA928F228F5F27C186BA8F0ABC0994FBCE2B5E7925DD95B15450B7A6
+migration-inputs.csv:
+  2DD5F5C907A51750C81C10EB32E32DC0D9C5C15538429F8B44E1825950616C9F
+Historical Entra runbook entry:
+  D463F51C1262585D554BF591390D70AFED6E5F062C6380E8E0AD7BB781557135
+Observed current Entra runbook:
+  A5CE88F91F6EAD02124F6AA9AC21C1AB4682942E5A5CFFF4D9D0E230AB7CA837
+Historical native-provisioning runbook entry:
+  B3F35345B6ADB86AF98CA54A23CE0D28936DC20C4BF29DB3F40C4E72F910231E
+Observed current native-provisioning runbook:
+  0DBC15EA3973F78AC53A01222B695A75E6B7248B92503484F8E6917E6FE7A8A9
+The historical entries remain stored unchanged even though current documents
+legitimately differ. Historical evidence has not been recertified or rewritten.
+
+Configuration conflicts requiring explicit bounded approval
+A. Start-NativeDevelopment.ps1 lines 101-107 accepts any phase1447o_* database
+   and arbitrary distinct runtime usernames except three banned identities.
+   Its positive synthetic fixture uses one phase1447o_synthetic database for
+   both datasources and synthetic_app/synthetic_registry. The application guard
+   and provisioning plan require:
+     jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev
+       phase1447o_app_runtime
+     jdbc:postgresql://127.0.0.1:55432/phase1447o_registry_dev
+       phase1447o_registry_runtime
+   Narrowing launcher/example/test behavior is a source-contract change, not
+   a fingerprint-only update. The current successful legacy tests do not prove
+   agreement with the Phase 14.49A allowlist.
+
+B. Invoke-NativeStageA.ps1 lines 88-90 requires exactly one tracked modification,
+   docs/runbooks/entra-development-authentication.md. The authorized current
+   architecture-review and Phase 14.49A worktree has additional tracked changes.
+   Hash refresh alone cannot satisfy that execution policy. Approve a reviewed
+   exact path-and-hash current-worktree contract; do not simply allow a dirty
+   tree, arbitrary files or wildcard exclusions.
+
+Compatible settings
+Loopback 127.0.0.1:55432, development plus entra-development for the Entra
+workflow, Flyway disabled, PAPER, emergency stop, disabled broker/live/order/risk,
+separate credential references and external TLS/cookie requirements agree.
+SQL initialization is disabled by application.yml and enforced by the guard;
+the launcher uses that base setting rather than carrying an explicit input.
+Stage A's interactive administrator inspection of postgres and retained evidence
+databases is a distinct read-only scope, not permission for runtime datasource
+access. Application HTTPS and PostgreSQL inspection transport are distinct.
+
+Executed checks
+- Test-NativeDevelopment.ps1: 59 passed, exit 0. Synthetic inventory acceptance,
+  missing/modified files, stale hashes, extra outputs, unsafe configurations and
+  secret-redacted failures. Legacy positive policy caveat A applies.
+- Maven -o -B -ntp -pl apps/trading-core with
+  -Dtest=DevelopmentDataSourceGuardTest,DevelopmentDataSourceStartupTest,EntraDevelopmentRegistryDataSourceGuardTest test:
+  164 passed, zero failures/errors/skips; existing JDK 21.0.12.1 and cached Maven
+  3.9.11. Constructor mocks prevent real JDBC. No application main was launched.
+- Test-NativeProvisioning.ps1: exit 1 before its first successful check;
+  "Native provisioning preparation rejected." Stale Entra runbook pin.
+- Test-NativeStageA.ps1: exit 1 at its first approved-metadata assertion;
+  historical preserved-input mismatches. No Java harness or JDBC path reached.
+- Preservation: 42/42 existing worktree files, 25/25 historical/contract files,
+  14/14 pinned migrations and 510/510 observed application output files match.
+- git diff --check passed. HEAD unchanged and Git index empty.
+
+The two blocked suites are not passes. Full reconciliation and the requirement
+that every targeted suite pass remain unsatisfied.
+
+Next bounded authorization
+First authorize offline behavioral alignment of the launcher/example/tests to
+the exact database/user allowlist and a versioned current-state provisioning/
+Stage A worktree contract. Retain original manifests and evidence; revise only
+current consumers and new inventory records. Independently review the complete
+application output inventory and owner-selected external manifest digest.
+Rerun the affected offline suites and require all to pass.
+
+Only after that acceptance, separately authorize one owner-operated Stage A
+read-only PostgreSQL attempt in the persistent interactive console, at
+127.0.0.1:55432, PostgreSQL 18.6, system identifier 7702826009631100992,
+D:/Yogendra/pg18-test-cluster/data, using evidence_fixture_admin with masked
+console input and a named approved external evidence directory. Keep the
+existing bounded query/identity/SCRAM/read-only restrictions and no-retry gate.
+No role/database creation, migration, grant, cleanup, provider request or
+application startup is included. No Stage A execution is authorized by this report.
+
+Execution boundaries
+No real PostgreSQL connections, migrations, application startup, provider
+requests, downloads, global environment changes, staging, commit or push.
+No security validation was bypassed. Operational readiness remains NO_GO.

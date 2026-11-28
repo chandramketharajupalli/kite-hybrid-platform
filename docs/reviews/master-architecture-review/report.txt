@@ -1,0 +1,324 @@
+MASTER ARCHITECTURE REVIEW AND HARDENING — 2026-11-01
+
+Classification: PLATFORM_ARCHITECTURE_REVIEW_AND_HARDENING_PARTIAL
+Operational readiness: NO_GO. AutoGit INACTIVE. Protected Trading APIs DENY-ONLY.
+Live orders DISABLED. This is an offline source review, not deployment certification.
+
+Scope and evidence
+------------------
+Baseline: develop / 3090124c15b5bf6deb2cf745807e1b892c1ba889.
+The initial worktree contained 18 Phase 14.48A–C files. They were fingerprinted
+before this review and preserved byte-for-byte. No staging or commit occurred.
+V1–V14 migrations were fingerprinted before review and were not edited.
+
+Deliverables in this directory:
+  phase-traceability.csv — documented phases, evidence, reviewed components and gaps.
+  findings.csv — severity, exact source, impact, correction and disposition.
+  api-inventory.csv — individual endpoint controls and remaining verification.
+  component-inventory.csv — component boundaries and review coverage.
+  source-index.csv — file inventory; an index is not a claim of line-by-line review.
+  validation.csv — selected offline Java test outcomes and report fingerprints.
+  preservation.csv — before/after fingerprints of the 18 preserved files and SQL.
+
+Coverage is deliberately explicit. Repository-wide inventories were collected;
+high-risk authentication, trading, persistence, research and native boundaries
+were examined. Many phase records are sealed evidence/proposal checkpoints, not
+separate deployed capabilities. Indexed-only subphases are UNVERIFIED in the
+matrix. Not every one of the hundreds of phase documents and scripts received
+a complete behavioral audit. No blanket vulnerability-absence claim is made.
+
+Existing evidence was inspected rather than rerun:
+  %TEMP%/phase1447p-tests-9e56d36bd0f24f448b22350d5847bda2/workflow.txt
+    Five JUnit reports: 11 + 22 + 8 + 6 + 4 = 51 accepted integration methods.
+  %TEMP%/phase1447p-flyway-resume-9ba57429584d4d6da8029246e5874570/validation-result.txt
+    Separate V13 and V14 native compatibility validations.
+  %TEMP%/phase1447p-cleanup-796d97b986674789bed0df7cd802f3df/cleanup-result.txt
+    Owned integration resources cleaned up in the prior authorized workflow.
+  %TEMP%/phase1447p-final-commit-b8304942e8a44789a0f48c2fbe200d0d/report.txt
+    Five fixture credential corrections committed in the current baseline.
+  %TEMP%/phase1448c-owner-stage-a-5982d8446bbb4826a9052886b6d00e6a/
+    Prior offline-tests.txt, offline-status.txt, qualified-files.csv, dry-run.txt,
+    queries.txt, execution-status.txt and preservation.txt.
+These temporary evidence paths are local references, not durable backups or proof
+of a currently running deployment. Preserve/export them under owner custody
+before operating-system temporary-file cleanup. No evidence was deleted here.
+
+Architecture assessment
+-----------------------
+The main application is a modular Java control plane, with application ports and
+infrastructure adapters for broker, persistence and HTTP. Domain types generally
+use BigDecimal, integral quantities and Instant. Python research is separate and
+does not own authoritative orders or broker execution. PostgreSQL carries durable
+order, risk, reconciliation, credential and operator-session state. Redis is an
+optional ephemeral dependency; no durable trading authority was assigned to it.
+
+The default Maven reactor contains only apps/trading-core. The separate
+synthetic-credential-owner, gate-a-offline-policy and gate-a-offline-adapters POMs
+are offline prototypes. A successful root test run does not validate them.
+gate-a-offline-adapters also compiles selected sibling source files directly:
+useful for a constrained prototype, but not a stable published module boundary.
+
+Existing architecture tests protect domain/infrastructure and trading boundaries.
+They do not prove all clean-architecture rules. StrategyInput imports
+marketdata.application.MarketDataHealth, and ReferenceThresholdStrategy in domain
+implements strategy.application.Strategy. This is an application/domain inversion
+gap. Moving public types requires a compatibility plan; adding wrappers merely
+to satisfy an architectural rule would add complexity without resolving ownership.
+
+Controllers largely orchestrate application services and map fixed response
+contracts. The system does contain large governance/validation classes and
+repeated phase-specific encoders. Size alone did not establish a safe extraction.
+Frozen source manifests and approval semantics make indiscriminate consolidation
+unsafe. No speculative interfaces, framework layers or new dependencies were added.
+
+Confirmed changes
+-----------------
+AUTH-01: OperatorOidcAuthorizationRequestRepository previously removed pending
+state before checking whether the request belonged to the original browser.
+A request knowing another pending state could invalidate that browser's login.
+consume and framework removal now check binding before removing, under the same
+synchronized monitor. Null-save cancellation checks the owning session. Invalid
+bound callbacks still consume their own transaction. Expiry, PKCE, nonce, replay
+checks and callback matching are preserved. Three new tests use a different,
+initialized browser session; a fourth verifies malformed bound callbacks remain
+single-use. No authentication success condition or public wire contract changed.
+
+CONC-01: UniverseCsvImporter resolved each CSV row through a fresh registry lookup.
+A registry refresh during import could mix broker mappings from different
+generations. Import now captures one immutable snapshot and resolves every row
+against it. A deterministic test returns alternating generations and verifies
+the import remains coherent; no sleeps, threads or external services are needed.
+
+DOC-01: README now distinguishes existing offline strategies, durable repositories
+and standalone prototypes from future production capabilities. It no longer
+claims those implementations do not exist. Historical toolchain/phase statements
+are not promoted to current deployment guarantees.
+
+Changed implementation files:
+  apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/OperatorOidcAuthorizationRequestRepository.java
+  apps/trading-core/src/test/java/com/kitehybrid/platform/OperatorOidcSecurityCompatibilityTest.java
+  apps/trading-core/src/main/java/com/kitehybrid/platform/instrument/application/UniverseCsvImporter.java
+  apps/trading-core/src/test/java/com/kitehybrid/platform/instrument/UniverseCsvImporterTest.java
+  README.md
+New files in this review directory are assessment/evidence artifacts. Previously
+uncommitted native scripts and runbooks are not changes made by this review.
+
+API and authentication assessment
+--------------------------------
+The API inventory covers seven controllers and 28 principal method/path mappings,
+with actuator configuration recorded separately. TradingApi.v1, broker auth and
+development diagnostics have different envelopes. Unification would
+be a contract change. No blanket exception handler was introduced that could
+misclassify errors or reveal broker exception text.
+
+Protected /api/trading routes remain denied except the separately scoped status
+route. Production principal adaptation is unavailable. Entra diagnostic sessions
+do not mint production trading authorities. Source controls retain browser-bound
+state, nonce, PKCE, exact issuer/audience/operator checks, bounded provider replies,
+CSRF, session rotation and durable expiry/revocation checks. MFA/Conditional Access
+approval references do not independently prove tenant-side enforcement. No actual
+tenant, TLS, cookie deployment or provider revocation was exercised.
+
+Kite retains mandatory state-plus-cookie correlation, one-shot attempt consumption,
+bounded token exchange, encrypted durable access tokens and timeout/redirect
+restrictions. The generated login URL includes encoded redirect_params carrying
+state. Missing state is rejected before token exchange. The previously observed
+real missing-state callback is UNVERIFIED: mocks cannot establish what the browser,
+registered callback or provider actually returned. There is no insecure fallback.
+Kite unattended refresh is not assumed or implemented as an assurance.
+
+Read-only broker diagnostics are opt-in; market-data diagnostics have explicit
+start/stop/subscription operations. No provider access occurred here. The local
+Kite reset policy is intentionally available while REST is disabled (a regression
+requires durable credential clearing). Adding peer/Origin restrictions or changing
+that availability needs an explicit endpoint policy decision.
+
+Universe diagnostic lookup fragments are bounded. Validation rescans an
+owner-configured CSV and returns a fixed summary; unresolved and lookup return
+unpaginated lists. Browser-access controls differ
+from other diagnostics. Do not add pagination or blanket rate limits without
+assessing wire compatibility and workload. No measured denial-of-service result
+or production rate-limit guarantee is claimed.
+
+Controller logging reviewed here uses fixed callback reason/boolean values, not
+tokens or raw throwable serialization. Diagnostic exception messages examined are
+fixed source literals. Actuator configuration exposes health/info/prometheus and
+hides env/configprops values and detailed health. Reverse-proxy/access-log handling
+and deployed actuator access remain UNVERIFIED. Universe diagnostics also map
+server-side CSV IllegalArgumentException failures to the client-facing
+INVALID_FRAGMENT response. Correcting that classification needs a reviewed
+response-contract update rather than an untested blanket exception mapper.
+
+OWASP-oriented coverage: authentication and function authorization received focused
+review and regression tests; object/property authorization remains constrained by
+denied trading APIs and typed requests. Resource consumption, deployment security
+configuration, legacy API inventory and safe provider-response consumption remain
+explicit follow-ups. No external scanner or current advisory feed was queried;
+dependency vulnerability status is UNVERIFIED, not clean.
+
+Trading, persistence and reliability
+-----------------------------------
+Source defaults remain PAPER, emergency stop enabled and live trading disabled.
+TradingProperties rejects LIVE/enabled-live startup values. A dormant broker order
+adapter exists behind additional gates; do not confuse disabled wiring with absent
+execution code. It was neither enabled nor called. Risk authorizes proposals;
+strategy evaluation does not directly dispatch broker orders.
+
+Durable idempotency and SUBMITTING transition precede broker dispatch. Ambiguous
+submission does not trigger an automatic live retry. Reconciliation is separated
+from execution; conflicting fills roll back rather than silently overwrite.
+Separate broker reads are not an atomic account snapshot. Existing repeated safety
+checks protect different race windows and were retained.
+
+PostgresRiskDecisionStore holds an account advisory lock and order row lock while
+RiskService can perform synchronous broker reads. Slow responses may occupy a
+connection and block account evaluation. First measure synthetic latency and lock
+duration. Moving reads outside the transaction changes freshness/authorization
+semantics and needs design approval; no speculative optimization was made.
+
+The original order_idempotency.order_id column lacks a database foreign key.
+The application inserts order/idempotency records transactionally, so corruption
+was not established. A new migration may strengthen out-of-band integrity, but
+V4 must not be edited. Newer session/evidence repositories bound statements; some
+older repositories lack local query/transaction deadlines. Global deployed bounds,
+pool saturation and actual lock plans remain UNVERIFIED without database access.
+
+No runtime DDL was found in the inspected main repository implementations; SQL
+parameters and fixed lock keys are used. Live role grants/RLS, indexes under real
+workloads, vacuum/audit retention and query plans were not inspected on a server.
+RLS should not be added without a tenant/data-access model. PostgreSQL is not
+replaced by Redis or Python authority.
+
+Flyway 11.7.2 bytecode recommends an upgrade above PostgreSQL major 17. Prior native
+18.6 V13/V14 success is useful compatibility evidence, not vendor support or future
+upgrade assurance. No dependency version or existing migration was changed.
+
+Research correctness and historical-data governance
+---------------------------------------------------
+There are two material legacy boundaries requiring an approved correction:
+  1. Java historical repository/exporter and Python phase1416 imports can retain
+     raw OHLCV. The explicit Phase114 acquisition launcher and minute-data factory
+     remain callable. They are not wired into normal application startup, and
+     modern synthetic Boundary.acquire denies real acquisition, but there is no
+     universal real-acquisition guard across every historical entry point.
+  2. Legacy phase14.engine.simulate uses current-candle total volume for an opening
+     fill, which is look-ahead information. phase14.reporting still calls it.
+     Modern phase1415 execution uses prior completed volume, with Phase14.18B causal
+     tests. Replacing legacy fill semantics silently would invalidate old reports.
+No real acquisition was invoked. Old launchers must remain unused while retention
+is unresolved; their prior explicit switches are not authorization to run them now.
+
+Source review found SMA-seeded EMA, Wilder RSI, Decimal calculations, session-aware
+warmup and prefix-invariance tests. Current observed-qualification rules combine
+70% OOS wins with minimum total/fold samples, positive net expectancy, drawdown,
+fold checks and multiplicity-adjusted evidence. Neither historical win rate nor
+synthetic qualification establishes future profitability. Corporate-action/token
+timeline support has proposed versions, not universal implemented adjustment.
+
+Cost schedules are caller-pinned and effective-dated; rounding is an accrual model,
+not a certified broker contract note. Real current fees, holidays, survivorship
+coverage and genuine dataset completeness were not validated. No strategy math,
+tariff, qualification threshold, partial-fill rule or timing semantics changed.
+
+Proposed retention-compliant pipeline (not implemented): approved Java read port
+feeds one bounded symbol/window in transient memory; the existing causal research
+engine receives no repository/export/cache capability; success, failure, cancel
+and expiry release raw references. Emit only a reviewed aggregate allowlist.
+Exact trade prices/timestamps and per-bar indicator sequences can reconstruct raw
+data and must not be presumed safe merely because they are called derived outputs.
+Hashes establish correspondence, not origin authenticity. Reference disposal is
+not guaranteed secure memory erasure. Existing evidence/data must not be deleted.
+
+For the roughly 1,100-stock universe, whole-corpus Java retention and repeated
+Python scans/serialization are plausible bottlenecks, not measured regressions.
+Benchmark synthetic 40/30,000-bar windows and the approved universe size, recording
+peak memory, throughput and cancellation behavior before choosing optimizations.
+No Python project interpreter was available in the expected environment; source
+tests were reviewed, but Python checks were not run or represented as passed.
+
+Native Windows infrastructure and duplication
+--------------------------------------------
+Phase14.48A dry-run launcher enforces development profiles, loopback TLS, separate
+datasources, protected credential/ACL references, UTC, offline classpath checks,
+Flyway disabled and trading switches denied. PhaseB separates inspection,
+creation, migration, grants and verification packets. PhaseC contains an owner-run
+read-only Stage A adapter, restricted SQL, redirected-console rejection, masked
+input and external evidence. Approved resource names remain phase1447o_app_dev,
+phase1447o_registry_dev and their migrator/app_runtime/registry_runtime roles.
+
+Prior synthetic evidence: A 59 checks; B 65; C 38 PowerShell plus 67 Java. These
+were not unnecessarily repeated here. Actual Stage A PostgreSQL inspection is
+still pending; no current cluster/ACL/ownership assertion follows from mocks.
+No execution-policy weakening, Docker installation or global JAVA_HOME change
+was made. A direct Java launch can bypass native launcher datasource restrictions:
+application-level validation is a high-priority proposal, not an implemented guard.
+The existing registry URL check restricts its shape and prefix but permits any
+one-to-five-digit port, including 5432; it does not enforce the native allowlist.
+
+Classpath hashes must be requalified after this source build before a future
+authorized launch. Do not overwrite historical manifests or claim old application
+binary hashes still describe newly compiled classes. Existing frozen native
+source files remain unchanged. Repeated ACL/path/identity checks have different
+trust contexts; extracting a common helper now would invalidate preserved inputs.
+
+Boilerplate disposition: pinning the importer snapshot removes repeated registry
+acquisition and improves correctness. Existing repeated JDBC/session/risk checks,
+phase encoders and diagnostic guards were retained where differing semantics or
+frozen evidence prevented a behavior-preserving extraction. No unproven dead code
+or allegedly unused dependency was removed. No performance improvement is claimed
+without a measured baseline.
+
+Validation and limits
+---------------------
+One coordinated offline Maven test invocation selected 21 classes (validation.csv):
+  .\mvnw.cmd -o -B -pl apps/trading-core '-Dtest=UniverseCsvImporterTest,OperatorOidcSecurityCompatibilityTest,EntraOperatorAuthenticationAdapterTest,EntraDevelopmentAuthenticationSecurityTest,KiteLoginAttemptUseCaseTest,KiteAuthenticationAdapterTest,KiteAuthenticationUseCaseTest,ArchitectureTest,OrderArchitectureTest,RiskArchitectureTest,StrategyArchitectureTest,TradingReadArchitectureTest,HistoricalArchitectureTest,OperatorControlArchitectureTest,MarketDataArchitectureTest,ReconciliationArchitectureTest,UniverseValidationArchitectureTest,ConservativeValuationArchitectureTest,ControlledEquityReadArchitectureTest,TradingRouteSecurityTest,SignalContractTest' test
+It compiled 251 main and 117 test sources. All 21 fresh Surefire reports recorded
+231 tests, zero failures/errors/skips. The completed terminal session was no longer
+available when final evidence was collected, so its numeric Maven exit status is
+not independently retained; XML outcomes are the stated test evidence.
+
+Final review then strengthened three browser-binding regression fixtures to use
+another initialized session. Only OperatorOidcSecurityCompatibilityTest was rerun
+offline for that changed input. Its separately retained output/exit status and
+final report are summarized in validation.csv and execution-summary.txt.
+The focused rerun is not counted as 16 additional unique tests. Five new test
+methods were added overall (four OIDC, one importer). No original method removed.
+
+Only mock/offline tests and architecture checks were selected. No unrestricted
+integration suite, embedded-server cookie test, application launcher, PostgreSQL,
+Docker, migration, broker, Entra or dependency-download command was run. Maven
+updated ignored target output only. Source changes were independently reviewed;
+Git whitespace and preservation checks are recorded separately. These results do
+not validate live deployment, trading execution, Python research or load capacity.
+
+Smallest dependency-aware next steps
+-----------------------------------
+1. Approve a bounded source-only development datasource guard: reject missing,
+   shared, protected or non-loopback primary/registry targets before constructing
+   datasources; preserve development-only profiles and Flyway-disabled startup.
+   Files: EntraDevelopmentAuthenticationProperties/configuration and focused tests.
+   Acceptance: context-level negative tests prove zero datasource construction,
+   no production policy change, native source fingerprints preserved/requalified.
+2. Separately approve legacy acquisition retirement/deny-by-default guards at
+   Acquire-Phase114Corpus.ps1, Phase114CorpusAcquisition.main and
+   KiteHistoricalAdapter.production, with migration
+   notes for the legacy offline contract. The Java harness invokes the adapter
+   constructor directly, so a factory-only guard is insufficient. Acceptance:
+   storage/network spies see
+   zero calls; no real acquisition, data deletion or strategy change.
+3. Approve a versioned correction/deprecation of phase14.reporting's legacy fill
+   executor, with a supplied offline Python environment. Acceptance: future-volume
+   invariance, preserved sealed reports, explicit old/new result versioning and
+   no changes to strategy entry/exit calculations or qualification thresholds.
+4. Benchmark synthetic importer/research and delayed risk-provider workloads.
+   Only then design transaction/streaming improvements with regression baselines.
+5. Separately review a new idempotency foreign-key migration, primary/app schema
+   least-privilege grants and endpoint exposure policy. No existing migration edit.
+
+Exact next bounded authorization request:
+Authorize only item 1: implement development-profile primary/registry datasource
+validation and targeted offline rejection tests, plus its runbook/config-template
+update, preserving existing native work and public API contracts. No application
+launch, network/database operation, dependency download, migration or Git mutation.
+Items 2–5 remain separate approval proposals; do not bundle live provisioning or
+broker authentication into this implementation authorization.

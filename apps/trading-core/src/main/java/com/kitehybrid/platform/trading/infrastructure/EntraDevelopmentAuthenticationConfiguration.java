@@ -1,6 +1,7 @@
 package com.kitehybrid.platform.trading.infrastructure;
 
 import com.kitehybrid.platform.trading.application.OperatorSessionRegistryPort;
+import com.kitehybrid.platform.config.DevelopmentDataSourceGuard;
 import jakarta.servlet.SessionTrackingMode;
 import java.time.Clock;
 import java.security.SecureRandom;
@@ -37,6 +38,7 @@ public class EntraDevelopmentAuthenticationConfiguration {
     OperatorSessionRegistryPort registry(@Qualifier("entraDevelopmentPolicy") EntraDevelopmentAuthenticationProperties settings,
             @Qualifier("entraDevelopmentClock") Clock clock) {
         // Not a DataSource bean: cannot redirect unrelated application persistence.
+        DevelopmentDataSourceGuard.validateRegistry(settings.databaseUrl(), settings.databaseUser(), settings.databasePasswordFile());
         var dataSource = new DriverManagerDataSource(settings.databaseUrl(), settings.databaseUser(),
                 EntraDevelopmentAuthenticationProperties.externalSecret(settings.databasePasswordFile()));
         return new PostgresOperatorSessionRegistry(dataSource, clock);

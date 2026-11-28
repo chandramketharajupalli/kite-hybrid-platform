@@ -4,13 +4,16 @@ spring:
   profiles:
     default: development
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/${DB_NAME:trading}}
-    username: ${DB_USER:trading}
+    url: ${DB_URL:}
+    username: ${DB_USER:}
     password: ${DB_PASSWORD:}
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
     clean-disabled: true
+  sql:
+    init:
+      mode: never
   data:
     redis:
       host: ${REDIS_HOST:localhost}

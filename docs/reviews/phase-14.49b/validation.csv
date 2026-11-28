@@ -1,0 +1,7 @@
+"Check","Result","Passed","Exit","Detail"
+"Native launcher legacy offline suite","PASS","59","0","Synthetic inventory/missing-modified files/stale fingerprints/redaction; positive fixture uses broader legacy DB and role policy"
+"DevelopmentDataSourceGuardTest","PASS","127","0","Maven offline; unsafe targets/users/overrides/profiles/credential references rejected"
+"DevelopmentDataSourceStartupTest","PASS","16","0","Mocked pool constructors; no real JDBC or application launch"
+"EntraDevelopmentRegistryDataSourceGuardTest","PASS","21","0","Mocked internal datasource; synthetic credentials; redacted errors"
+"Native provisioning offline suite","BLOCKED","0","1","Rejected before positive suite: historical Entra runbook pin does not match Phase 14.49A content"
+"Native Stage A offline suite","BLOCKED","0","1","First approved-metadata assertion rejects stale preserved inputs; no Java harness/JDBC execution reached"

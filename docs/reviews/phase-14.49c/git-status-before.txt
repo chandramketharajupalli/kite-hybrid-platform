@@ -1,0 +1,49 @@
+ M README.md
+ M apps/trading-core/src/main/java/com/kitehybrid/platform/bootstrap/TradingCoreApplication.java
+ M apps/trading-core/src/main/java/com/kitehybrid/platform/instrument/application/UniverseCsvImporter.java
+ M apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentAuthenticationConfiguration.java
+ M apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentAuthenticationProperties.java
+ M apps/trading-core/src/main/java/com/kitehybrid/platform/trading/infrastructure/OperatorOidcAuthorizationRequestRepository.java
+ M apps/trading-core/src/main/resources/application.yml
+ M apps/trading-core/src/test/java/com/kitehybrid/platform/EntraDevelopmentAuthenticationConfigurationTest.java
+ M apps/trading-core/src/test/java/com/kitehybrid/platform/OperatorOidcSecurityCompatibilityTest.java
+ M apps/trading-core/src/test/java/com/kitehybrid/platform/instrument/UniverseCsvImporterTest.java
+ M docs/runbooks/entra-development-authentication.md
+?? apps/trading-core/src/main/java/com/kitehybrid/platform/config/DevelopmentDataSourceConfiguration.java
+?? apps/trading-core/src/main/java/com/kitehybrid/platform/config/DevelopmentDataSourceGuard.java
+?? apps/trading-core/src/test/java/com/kitehybrid/platform/config/DevelopmentDataSourceGuardTest.java
+?? apps/trading-core/src/test/java/com/kitehybrid/platform/config/DevelopmentDataSourceStartupTest.java
+?? apps/trading-core/src/test/java/com/kitehybrid/platform/trading/infrastructure/EntraDevelopmentRegistryDataSourceGuardTest.java
+?? docs/reviews/master-architecture-review/api-inventory.csv
+?? docs/reviews/master-architecture-review/component-inventory.csv
+?? docs/reviews/master-architecture-review/execution-summary.txt
+?? docs/reviews/master-architecture-review/findings.csv
+?? docs/reviews/master-architecture-review/phase-traceability.csv
+?? docs/reviews/master-architecture-review/preservation.csv
+?? docs/reviews/master-architecture-review/report.txt
+?? docs/reviews/master-architecture-review/source-index.csv
+?? docs/reviews/master-architecture-review/validation.csv
+?? docs/reviews/phase-14.49b/application-observed.csv
+?? docs/reviews/phase-14.49b/fingerprint-impact.csv
+?? docs/reviews/phase-14.49b/historical-preservation.csv
+?? docs/reviews/phase-14.49b/preservation-after.csv
+?? docs/reviews/phase-14.49b/preservation-before.csv
+?? docs/reviews/phase-14.49b/report.txt
+?? docs/reviews/phase-14.49b/validation.csv
+?? docs/runbooks/native-development-provisioning.md
+?? docs/runbooks/native-stage-a-preflight.md
+?? scripts/Start-NativeDevelopment.ps1
+?? scripts/Test-NativeDevelopment.ps1
+?? scripts/native-development.example.json
+?? scripts/provisioning/Invoke-NativeStageA.ps1
+?? scripts/provisioning/NativeProvisioning.psm1
+?? scripts/provisioning/Prepare-NativeProvisioning.ps1
+?? scripts/provisioning/Test-NativeProvisioning.ps1
+?? scripts/provisioning/Test-NativeStageA.ps1
+?? scripts/provisioning/credential-references.example.json
+?? scripts/provisioning/migration-inputs.csv
+?? scripts/provisioning/stage-a-preserved-inputs.csv
+?? scripts/provisioning/stage-a/NativeStageA.java
+?? scripts/provisioning/stage-a/NativeStageATest.java
+?? scripts/provisioning/stages/A-inspect.sql
+?? scripts/provisioning/stages/E-verify.sql

@@ -27,8 +27,8 @@ class EntraDevelopmentAuthenticationConfigurationTest {
         Path file = directory.resolve("approval.json"); Files.write(file, approval);
         return new EntraDevelopmentAuthenticationProperties(true, ISSUER, "fixture-client", "fixture-subject", callback,
                 "c1", file.toString(), HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(approval)),
-                directory.resolve("external-client").toString(), "jdbc:postgresql://127.0.0.1:5432/phase1447o_fixture",
-                "fixture_user", directory.resolve("external-db").toString(), "fixture-v1", "fixture-account",
+                directory.resolve("external-client").toString(), "jdbc:postgresql://127.0.0.1:55432/phase1447o_registry_dev",
+                "phase1447o_registry_runtime", directory.resolve("external-db").toString(), "fixture-v1", "fixture-account",
                 Set.of("fixture-account"), Set.of(RISK_READ), Duration.ofMinutes(30), Duration.ofMinutes(10), Duration.ofMinutes(5));
     }
     private MockEnvironment environment() {

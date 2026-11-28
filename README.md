@@ -28,14 +28,25 @@ margin reads through the same authenticated session. See the
 Phase 5B.1 adds broker-independent order commands and durable idempotency with
 real execution disabled by default; see the [local order-command runbook](docs/runbooks/order-command-local.md).
 The project has a modular Java control plane and lightweight Python strategy/quant plane.
-No strategies, runtime messaging or frontend exist. Real broker execution remains
-disabled by default.
+Offline Python research strategies and a Java reference strategy/proposal pipeline
+exist. They are not an enabled live-trading strategy service. Runtime messaging
+and a production frontend are not established by these components. Real broker
+execution remains disabled by default.
 Clearing emergency stop or changing live flags cannot enable orders.
 
 Java owns signal validation → risk → order intents → OMS → execution → broker →
 lifecycle → positions → reconciliation. Python emits signals only.
-PostgreSQL stores encrypted Kite tokens and will own the future durable trading
-ledger; Redis is optional ephemeral state.
+PostgreSQL stores encrypted Kite tokens, durable order/idempotency records, risk
+and reconciliation evidence, and opt-in operator sessions. This is not a claim
+that every planned position/accounting projection is implemented. Redis is
+optional ephemeral state.
+
+The root Maven reactor includes `apps/trading-core`. The separate
+`synthetic-credential-owner`, `gate-a-offline-policy` and `gate-a-offline-adapters`
+POMs are offline prototypes outside that default reactor; a root build does not
+validate them. Windows-native preparation and its execution boundaries are
+documented in [the native development runbook](docs/runbooks/entra-development-authentication.md)
+and [Stage A preflight runbook](docs/runbooks/native-stage-a-preflight.md).
 
 ## Selected toolchain
 
