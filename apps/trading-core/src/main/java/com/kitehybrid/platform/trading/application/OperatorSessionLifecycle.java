@@ -44,6 +44,16 @@ public final class OperatorSessionLifecycle {
                     && policy.accounts().contains(account) && current.get().accounts().contains(account));
         } catch (RuntimeException unavailable) { return unavailable(); }
     }
+    /** Dedicated synthetic paper command grant; read permissions never imply write authority. */
+    public Result assessPaperControl(String handle, String account) {
+        try {
+            var current = eligible(handle);
+            var permission = com.kitehybrid.platform.trading.domain.OperatorPrincipal.Permission.PAPER_CONTROL;
+            return outcome(current.isPresent() && policy.permissions().contains(permission)
+                    && current.get().permissions().contains(permission) && policy.accounts().contains(account)
+                    && current.get().accounts().contains(account));
+        } catch (RuntimeException unavailable) { return unavailable(); }
+    }
     public Result renew(String handle) {
         try { var s = eligible(handle); return outcome(s.isPresent()
                 && registry.touch(s.get().digest(), s.get().revision(), clock.instant())); }

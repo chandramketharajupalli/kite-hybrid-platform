@@ -32,10 +32,12 @@ public final class PaperRuntimeGuard{
                 ||!value(binder,"spring.flyway.password","").isBlank())reject("migration-options");
         boolean enabled=bool(binder,"paper.runtime.enabled",false);
         if(!enabled){
+            if(bool(binder,"paper.control.enabled",false))reject("control-without-runtime");
             if(bool(binder,"paper.monitoring.enabled",false))reject("monitoring-without-runtime");
             if(bool(binder,"paper.runtime.scheduler-enabled",false))reject("scheduler-without-runtime");
             return;
         }
+        if(bool(binder,"paper.control.enabled",false) && !bool(binder,"paper.monitoring.enabled",false))reject("control-without-monitoring");
         var properties=binder.bind("paper.runtime",PaperRuntimeProperties.class).orElseThrow(()->new IllegalArgumentException("Paper runtime properties required"));
         if(!APPROVAL.equals(properties.deploymentApproval())||!URL.equals(properties.jdbcUrl())||!USER.equals(properties.databaseUser()))reject("deployment-binding");
         if(properties.databasePassword()==null||properties.databasePassword().isBlank()||properties.databasePassword().contains("${"))reject("credential");

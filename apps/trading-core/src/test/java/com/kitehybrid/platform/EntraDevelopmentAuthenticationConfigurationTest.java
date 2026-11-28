@@ -20,6 +20,26 @@ import static org.junit.jupiter.api.Assertions.*;
 class EntraDevelopmentAuthenticationConfigurationTest {
     @TempDir Path directory;
     private static final String ISSUER = "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000001/v2.0";
+    @Test void syntheticControlRequiresSeparatePinnedOwnerApprovalAndBothAccountBindings() throws Exception {
+        var original=properties(callback());
+        var bare=Files.readString(Path.of(original.approvalFile()));
+        var missing=withControlApproval(original,bare);
+        assertThrows(IllegalArgumentException.class,missing::verifyApproval);
+        var approved=bare.substring(0,bare.length()-1)+",\"paperControlApproved\":true,\"paperControlOperatorAccount\":\"fixture-account\","
+                +"\"paperControlPaperAccount\":\"f1460f00-0000-4000-8000-000000000001\"}";
+        withControlApproval(original,approved).verifyApproval();
+        var wrong=approved.replace("fixture-account\",\"paperControlPaperAccount", "other-account\",\"paperControlPaperAccount");
+        assertThrows(IllegalArgumentException.class,()->withControlApproval(original,wrong).verifyApproval());
+        var wrongPaper=approved.replace("f1460f00-0000-4000-8000-000000000001","00000000-0000-0000-0000-000000000001");
+        assertThrows(IllegalArgumentException.class,()->withControlApproval(original,wrongPaper).verifyApproval());
+    }
+    private EntraDevelopmentAuthenticationProperties withControlApproval(EntraDevelopmentAuthenticationProperties p,String approval) throws Exception {
+        var bytes=approval.getBytes(java.nio.charset.StandardCharsets.UTF_8);Files.write(Path.of(p.approvalFile()),bytes);
+        return new EntraDevelopmentAuthenticationProperties(p.enabled(),p.issuer(),p.clientId(),p.subject(),p.callback(),p.authenticationContext(),
+                p.approvalFile(),HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)),p.clientCredentialFile(),p.databaseUrl(),
+                p.databaseUser(),p.databasePasswordFile(),p.policyVersion(),p.selectedAccount(),p.accounts(),
+                Set.of(RISK_READ,com.kitehybrid.platform.trading.domain.OperatorPrincipal.Permission.PAPER_CONTROL),p.absoluteLifetime(),p.inactivity(),p.authenticationAge());
+    }
     private EntraDevelopmentAuthenticationProperties properties(String callback) throws Exception {
         byte[] approval = ("{\"issuer\":\"" + ISSUER + "\",\"clientId\":\"fixture-client\",\"subject\":\"fixture-subject\","
                 + "\"authenticationContext\":\"c1\",\"policyVersion\":\"fixture-v1\",\"enforcedAuthenticationStrengthReviewed\":true}")

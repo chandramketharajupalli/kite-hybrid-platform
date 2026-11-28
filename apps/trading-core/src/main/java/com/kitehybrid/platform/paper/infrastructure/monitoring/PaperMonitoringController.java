@@ -61,7 +61,7 @@ public final class PaperMonitoringController {
             return safe(503, Map.of("schemaVersion", "PaperMonitoring.v1", "code", "PAPER_SOURCE_UNAVAILABLE"));
         }
     }
-    private boolean authorized(UUID account, HttpServletRequest request) {
+    boolean authorized(UUID account, HttpServletRequest request) {
         try {
             var settings = policy.getIfAvailable(); var sessions = registry.getIfAvailable();
             if (settings == null || sessions == null || !settings.enabled()

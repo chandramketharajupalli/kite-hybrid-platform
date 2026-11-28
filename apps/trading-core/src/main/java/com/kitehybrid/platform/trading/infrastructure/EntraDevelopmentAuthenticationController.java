@@ -111,6 +111,7 @@ public final class EntraDevelopmentAuthenticationController {
             case POSITIONS_READ -> "/api/trading/positions";
             case ORDERS_READ -> "/api/trading/orders";
             case RISK_READ -> "/api/trading/risk/status";
+            case PAPER_CONTROL -> throw new IllegalStateException("Read permission required for diagnostic status");
         };
     }
     @PostMapping("/logout")

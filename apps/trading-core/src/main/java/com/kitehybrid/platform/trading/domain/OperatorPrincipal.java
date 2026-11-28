@@ -25,7 +25,8 @@ public record OperatorPrincipal(
         SIGNALS_READ("trading:signals:read"),
         POSITIONS_READ("trading:positions:read"),
         ORDERS_READ("trading:orders:read"),
-        RISK_READ("trading:risk:read");
+        RISK_READ("trading:risk:read"),
+        PAPER_CONTROL("paper:synthetic:control");
 
         private final String value;
 

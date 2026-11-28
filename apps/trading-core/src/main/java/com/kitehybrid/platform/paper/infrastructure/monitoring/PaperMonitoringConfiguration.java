@@ -26,7 +26,7 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
 @Import({EntraDevelopmentAuthenticationConfiguration.class, EntraDevelopmentAuthenticationController.class,
-        TradingReadConfiguration.class, PaperMonitoringController.class})
+        TradingReadConfiguration.class, PaperMonitoringController.class, PaperControlController.class})
 public class PaperMonitoringConfiguration {
     @Bean
     @Order(-1)
@@ -38,6 +38,8 @@ public class PaperMonitoringConfiguration {
         http.securityMatcher(new AntPathRequestMatcher("/api/paper/v1/**"));
         http.authorizeHttpRequests(rules -> {
             if (enabled) rules.requestMatchers(HttpMethod.GET, "/api/paper/v1/**").authenticated();
+            if (enabled && environment.getProperty("paper.control.enabled", Boolean.class, false))
+                rules.requestMatchers(HttpMethod.POST, "/api/paper/v1/control/**").authenticated();
             rules.anyRequest().denyAll();
         });
         var contexts = new HttpSessionSecurityContextRepository();

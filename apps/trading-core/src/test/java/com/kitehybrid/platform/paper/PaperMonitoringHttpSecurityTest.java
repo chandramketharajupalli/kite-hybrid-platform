@@ -69,6 +69,11 @@ class PaperMonitoringHttpSecurityTest {
         @Bean("paperClock") Clock clock() { return Clock.fixed(NOW,ZoneOffset.UTC); }
         @Bean("paperRiskAdmissionCoordinator") PaperRiskAdmissionCoordinator coordinator(Fixture f, Clock clock) { return new PaperRiskAdmissionCoordinator(f,clock); }
         @Bean("entraDevelopmentRegistry") OperatorSessionRegistryPort registry(Fixture f) { return f.registry; }
+        @Bean("paperFixtureBook") PaperAutomatedFixtureBook book(Clock c) { return new PaperAutomatedFixtureBook(c); }
+        @Bean("paperAutomatedWorkflow") PaperAutomatedWorkflow workflow() { return mock(PaperAutomatedWorkflow.class); }
+        @Bean("paperAccountInitialization") PaperAccountInitialization init() { return mock(PaperAccountInitialization.class); }
+        @Bean("paperSessionLifecycle") PaperSessionLifecycle lifecycle() { return mock(PaperSessionLifecycle.class); }
+        @Bean("paperTradingCalendar") com.kitehybrid.platform.historical.domain.TradingCalendar calendar() { return mock(com.kitehybrid.platform.historical.domain.TradingCalendar.class); }
         @Bean("entraDevelopmentPolicy") EntraDevelopmentAuthenticationProperties policy() {
             return new EntraDevelopmentAuthenticationProperties(true,"fixture-issuer","fixture-client","fixture-subject",null,null,null,null,null,null,null,null,"fixture-policy","paper-operator-account",Set.of("paper-operator-account"),GRANTS,Duration.ofSeconds(600),Duration.ofSeconds(120),Duration.ofSeconds(60));
         }
@@ -80,15 +85,29 @@ class PaperMonitoringHttpSecurityTest {
         return harness(enabled,"paper");
     }
     private Harness harness(boolean enabled,String... profiles) {
+        return harnessWithControl(enabled,false,profiles);
+    }
+    private Harness harnessWithControl(boolean enabled,boolean control,String... profiles) {
         var context = new AnnotationConfigWebApplicationContext();
         context.setServletContext(new MockServletContext());
         context.getEnvironment().setActiveProfiles(profiles);
         context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("fixture",Map.of(
-                "paper.runtime.enabled",true,"paper.monitoring.enabled",enabled,
+                "paper.runtime.enabled",true,"paper.monitoring.enabled",enabled,"paper.control.enabled",control,
                 "paper.runtime.account-id",ACCOUNT.toString(),"paper.monitoring.account-id",ACCOUNT.toString(),
                 "paper.monitoring.operator-account","paper-operator-account","server.port",8443)));
         context.register(Config.class);context.refresh();
         return new Harness(context,MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build(),context.getBean(Fixture.class));
+    }
+    @Test void enabledControlStillRequiresCsrfAndBoundAccountAuthorization() throws Exception {
+        try(var h=harnessWithControl(true,true,"paper")){
+            var path="/api/paper/v1/control/fixtures";
+            h.mvc.perform(authenticated(post(path)).contentType("application/json").content("{}"))
+                    .andExpect(status().isForbidden());
+            h.mvc.perform(authenticated(post(path)).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                    .contentType("application/json").content("{}"))
+                    .andExpect(status().isForbidden());
+            assertEquals(0,h.state.reads);
+        }
     }
     private MockHttpServletRequestBuilder authenticated(MockHttpServletRequestBuilder request) {
         var session=new MockHttpSession();

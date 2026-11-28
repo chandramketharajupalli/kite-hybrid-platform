@@ -6,6 +6,8 @@ spring:
     init:
       mode: never
 paper:
+  control:
+    enabled: ${PAPER_CONTROL_ENABLED:false}
   runtime:
     enabled: ${PAPER_RUNTIME_ENABLED:false}
     scheduler-enabled: ${PAPER_SCHEDULER_ENABLED:false}

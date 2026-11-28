@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PaperSignalWorkflowTest {
     static final class Fixture {
-        final PaperAccount.Id account=new PaperAccount.Id(UUID.randomUUID());
+        final PaperAccount.Id account;
         final PaperJournalCommand.SyntheticContext context=new PaperJournalCommand.SyntheticContext("signal-workflow-fixture");
         final PaperEodWorkflowTest.MutableClock clock=new PaperEodWorkflowTest.MutableClock();
         final PaperSignalUniverse universe;
@@ -27,7 +27,9 @@ class PaperSignalWorkflowTest {
         final PaperSignalAdmissionCoordinator signals;
         final PaperAutomatedFixtureBook book;
         final PaperAutomatedWorkflow workflow;
-        Fixture() throws Exception {
+        Fixture() throws Exception { this(new PaperAccount.Id(UUID.randomUUID())); }
+        Fixture(PaperAccount.Id account) throws Exception {
+            this.account=account;
             universe=universe();store=new SyntheticPaperRiskRepository(account,d("100000"));
             risk=new PaperRiskAdmissionCoordinator(store,clock);
             risk.initializeSyntheticPolicy(context,account,PaperEodWorkflowTest.policy(),PaperEodWorkflowTest.schedule(),PaperEodWorkflowTest.APPROVAL);

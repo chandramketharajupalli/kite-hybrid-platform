@@ -77,6 +77,13 @@ public record EntraDevelopmentAuthenticationProperties(
                     || !authenticationContext.equals(node.path("authenticationContext").asText())
                     || !node.path("enforcedAuthenticationStrengthReviewed").asBoolean(false)
                     || !policyVersion.equals(node.path("policyVersion").asText())) throw invalid();
+            // A read-only tenant approval cannot be repurposed as paper command authority.
+            // The owner-supplied, hash-pinned approval must explicitly bind both accounts.
+            if (permissions.contains(Permission.PAPER_CONTROL)
+                    && (!node.path("paperControlApproved").asBoolean(false)
+                        || !selectedAccount.equals(node.path("paperControlOperatorAccount").asText())
+                        || !"f1460f00-0000-4000-8000-000000000001".equals(node.path("paperControlPaperAccount").asText())))
+                throw invalid();
         } catch (Exception failure) { throw invalid(); }
     }
     static byte[] externalBytes(String value, int maximum) {
