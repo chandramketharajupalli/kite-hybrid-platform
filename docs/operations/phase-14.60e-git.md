@@ -68,7 +68,7 @@ separate execution evidence.
 
 The whitespace check reported one spaces-only blank line at
 `PaperTransactionService.java:70`. It was explicitly reviewed as a cosmetic
-exception and retained to preserve the exact tested source and approved packet
+exception and retained to preserve the exact tested source and sealed source
 hash `F6FAD32066D097E6B5A3F82E917E412AB04D8534288FF0DDEDE208A96841CA31`.
 No functional issue or secret was concealed by this exception.
 
