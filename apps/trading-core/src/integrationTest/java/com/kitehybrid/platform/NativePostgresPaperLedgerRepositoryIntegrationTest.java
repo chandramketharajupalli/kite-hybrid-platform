@@ -14,6 +14,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import com.kitehybrid.platform.support.NativePaperDatabaseIdentity;
 
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -59,19 +60,8 @@ class NativePostgresPaperLedgerRepositoryIntegrationTest {
                 "current_setting('data_checksums') AS data_checksums," +
                 "shobj_description((SELECT oid FROM pg_database WHERE datname=current_database()),'pg_database') AS marker " +
                 "FROM pg_control_system()");
-        if (!expected.equals(identity.get("system_identifier")) ||
-                !DATA_DIRECTORY.equals(String.valueOf(identity.get("data_directory")).replace('\\', '/')) ||
-                !"180006".equals(identity.get("version")) ||
-                !database.equals(identity.get("database")) ||
-                !"paper_fixture_admin".equals(identity.get("username")) ||
-                !Integer.valueOf(55436).equals(identity.get("port")) ||
-                !"127.0.0.1".equals(identity.get("address")) ||
-                !Boolean.FALSE.equals(identity.get("recovery")) ||
-                !"on".equals(identity.get("fsync")) || !"on".equals(identity.get("synchronous_commit")) ||
-                !"on".equals(identity.get("data_checksums")) ||
-                (database.equals("paper_fixture_1460e") &&
-                        !"DISPOSABLE-PAPER-14.60E-01".equals(identity.get("marker"))))
-            throw new IllegalStateException("Disposable database identity mismatch before migration");
+        NativePaperDatabaseIdentity.require(identity,new NativePaperDatabaseIdentity.Expected(expected,DATA_DIRECTORY,database,
+                "paper_fixture_admin",55436,database.equals("paper_fixture_1460e")?"DISPOSABLE-PAPER-14.60E-01":null));
         if (!migrated && check.queryForObject("SELECT count(*) FROM information_schema.tables " +
                 "WHERE table_schema NOT IN ('pg_catalog','information_schema')", Long.class) != 0L)
             throw new IllegalStateException("Fresh empty disposable database required");
