@@ -25,5 +25,10 @@ public interface PaperLedgerRepository {
         default void replaceWithEvent(long expectedRevision, PaperLedger replacement, PaperJournalEntry event) {
             throw new UnsupportedOperationException("Atomic paper journal support required");
         }
+        default java.util.Optional<PaperRiskControl> riskControl() { throw new UnsupportedOperationException("Durable paper risk support required"); }
+        default java.util.Optional<PaperRiskReceipt> riskReceipt(String key) { throw new UnsupportedOperationException("Durable paper risk support required"); }
+        /** expectedRevision=-1 creates an absent control; all updates append immutable control history. */
+        default void replaceRiskControl(long expectedRevision, PaperRiskControl control) { throw new UnsupportedOperationException("Durable paper risk support required"); }
+        default void appendRiskReceipt(PaperRiskReceipt receipt) { throw new UnsupportedOperationException("Durable paper risk support required"); }
     }
 }

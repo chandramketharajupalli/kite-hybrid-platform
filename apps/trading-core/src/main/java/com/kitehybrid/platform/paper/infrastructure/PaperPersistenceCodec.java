@@ -8,6 +8,10 @@ import com.kitehybrid.platform.paper.application.PaperJournalCommand;
 import com.kitehybrid.platform.paper.application.PaperJournalEntry;
 import com.kitehybrid.platform.paper.domain.PaperAccount;
 import java.time.Instant;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 
 /** Internal versioned storage encoding, separate from domain types and transport contracts. */
 final class PaperPersistenceCodec {
@@ -23,6 +27,11 @@ final class PaperPersistenceCodec {
     <T> T read(String json, Class<T> type) {
         try { return mapper.readValue(json, type); }
         catch (JsonProcessingException failure) { throw new IllegalStateException("PAPER_STORAGE_DECODING_FAILURE", failure); }
+    }
+    String hash(Object value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(write(value).getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
     }
     String event(PaperJournalEntry entry) {
         entry.verify();

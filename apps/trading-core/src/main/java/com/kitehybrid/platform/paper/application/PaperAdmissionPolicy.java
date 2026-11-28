@@ -15,12 +15,16 @@ import java.util.*;
  */
 public final class PaperAdmissionPolicy {
     public record Policy(String approvalReference, RiskLimits limits, int maxConcurrentPositions,
-                         BigDecimal maxDailyLoss) {
+                         BigDecimal maxDailyLoss, BigDecimal maxInstrumentExposure, boolean allowAveragingDown) {
+        public Policy(String reference, RiskLimits limits, int concurrent, BigDecimal loss) {
+            this(reference, limits, concurrent, loss, limits.maxExposure(), true);
+        }
         public Policy {
-            Objects.requireNonNull(limits); Objects.requireNonNull(maxDailyLoss);
+            Objects.requireNonNull(limits); Objects.requireNonNull(maxDailyLoss); Objects.requireNonNull(maxInstrumentExposure);
             if (approvalReference == null || approvalReference.isBlank() || maxConcurrentPositions <= 0
                     || maxDailyLoss.signum() <= 0 || maxDailyLoss.precision() > 36
-                    || Math.abs((long) maxDailyLoss.scale()) > 18)
+                    || Math.abs((long) maxDailyLoss.scale()) > 18 || maxInstrumentExposure.signum() <= 0
+                    || maxInstrumentExposure.precision() > 36 || Math.abs((long) maxInstrumentExposure.scale()) > 18)
                 throw new IllegalArgumentException("Explicit paper policy required");
         }
     }
@@ -43,7 +47,8 @@ public final class PaperAdmissionPolicy {
     public enum Reason {
         APPROVED, POLICY_UNAPPROVED, HALTED, RECOVERY_REQUIRED, SESSION_CLOSED, ENTRY_CUTOFF,
         UNRESOLVED_EOD, STALE_MARK, INVALID_ORDER, QUANTITY_LIMIT, VALUE_LIMIT, EXPOSURE_LIMIT,
-        CONCURRENT_POSITION_LIMIT, DAILY_LOSS_LIMIT, CAPITAL_UNAVAILABLE, OWNED_UNITS_UNAVAILABLE
+        CONCURRENT_POSITION_LIMIT, DAILY_LOSS_LIMIT, CAPITAL_UNAVAILABLE, OWNED_UNITS_UNAVAILABLE,
+        AVERAGING_DOWN
     }
     public record Decision(Reason reason, Instant evaluatedAt, String approvalReference) {
         public boolean approved() { return reason == Reason.APPROVED; }
@@ -86,7 +91,8 @@ public final class PaperAdmissionPolicy {
             if (pending.state() == PaperOrder.State.RESERVED && pending.side() == OrderSide.BUY)
                 units.merge(pending.instrumentId(), pending.quantity(), Math::addExact);
         }
-        occupied.addAll(units.keySet()); occupied.add(order.instrumentId());
+        if (entry) occupied.addAll(units.keySet());
+        occupied.add(order.instrumentId());
         for (var id : occupied) {
             var mark = marks.get(id);
             if (mark == null || mark.observedAt().isAfter(now)
@@ -94,9 +100,9 @@ public final class PaperAdmissionPolicy {
         }
         BigDecimal orderValue = marks.get(order.instrumentId()).price().multiply(BigDecimal.valueOf(order.quantity()))
                 .multiply(limits.priceBuffer());
-        if (orderValue.compareTo(limits.maxOrderValue()) > 0) return Reason.VALUE_LIMIT;
+        if (entry && orderValue.compareTo(limits.maxOrderValue()) > 0) return Reason.VALUE_LIMIT;
         BigDecimal equity = ledger.account().cash();
-        for (var position : ledger.positions().values()) {
+        if (entry) for (var position : ledger.positions().values()) {
             if (position.quantity() > 0) equity = equity.add(marks.get(position.instrumentId()).price()
                     .multiply(BigDecimal.valueOf(position.quantity())));
         }
@@ -104,9 +110,15 @@ public final class PaperAdmissionPolicy {
         if (entry && session.openingEquity().subtract(equity).compareTo(policy.maxDailyLoss()) >= 0)
             return Reason.DAILY_LOSS_LIMIT;
         if (entry) {
+            var owned = ledger.positions().get(order.instrumentId());
+            if (!policy.allowAveragingDown() && owned != null && owned.quantity() > 0
+                    && marks.get(order.instrumentId()).price().multiply(BigDecimal.valueOf(owned.quantity()))
+                    .compareTo(owned.inventoryCost()) < 0) return Reason.AVERAGING_DOWN;
             units.merge(order.instrumentId(), order.quantity(), Math::addExact);
             if (units.size() > policy.maxConcurrentPositions()) return Reason.CONCURRENT_POSITION_LIMIT;
             if (units.get(order.instrumentId()) > limits.maxPositionQuantity()) return Reason.EXPOSURE_LIMIT;
+            if (marks.get(order.instrumentId()).price().multiply(BigDecimal.valueOf(units.get(order.instrumentId())))
+                    .multiply(limits.priceBuffer()).compareTo(policy.maxInstrumentExposure()) > 0) return Reason.EXPOSURE_LIMIT;
             BigDecimal exposure = BigDecimal.ZERO;
             for (var item : units.entrySet()) exposure = exposure.add(marks.get(item.getKey()).price()
                     .multiply(BigDecimal.valueOf(item.getValue())).multiply(limits.priceBuffer()));

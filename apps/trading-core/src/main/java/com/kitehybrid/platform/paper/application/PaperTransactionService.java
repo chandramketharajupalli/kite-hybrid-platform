@@ -39,7 +39,11 @@ public final class PaperTransactionService {
     }
 
     private Outcome execute(PaperJournalCommand command) {
-        return repository.inAccountTransaction(command.accountId(), locked -> {
+        return repository.inAccountTransaction(command.accountId(), locked -> executeWithinAccountTransaction(locked, command));
+    }
+
+    /** Reuses an already held account transaction for atomic risk/admission or EOD work; never opens another. */
+    public Outcome executeWithinAccountTransaction(PaperLedgerRepository.LockedAccount locked, PaperJournalCommand command) {
             var before = locked.snapshot(); var genesis = locked.genesis(); var journal = java.util.List.copyOf(locked.journal());
             requireAccount(command.accountId(), before); requireAccount(command.accountId(), genesis);
             var checked = PaperJournalReplay.reconcile(genesis, journal, before);
@@ -63,7 +67,7 @@ public final class PaperTransactionService {
                     checked.stateHash(), PaperLedgerFingerprint.of(replacement), command, at);
             locked.replaceWithEvent(before.account().revision(), replacement, entry);
             return new Outcome(entry.sequence(), replacement.account().revision(), entry.afterStateHash());
-        });
+        
     }
     private static void requireAccount(PaperAccount.Id expected, PaperLedger ledger) {
         if (!expected.equals(ledger.account().id())) throw new IllegalArgumentException("Paper account scope mismatch");

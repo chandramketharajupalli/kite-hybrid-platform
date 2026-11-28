@@ -64,6 +64,8 @@ public final class PostgresPaperLedgerRepository implements PaperLedgerRepositor
         private PaperLedger state;
         private boolean active = true;
         private boolean poisoned;
+        private boolean riskLoaded;
+        private PaperRiskControl risk;
 
         Account(Connection connection, PaperAccount.Id id) throws SQLException {
             this.connection = connection; this.id = id;
@@ -145,6 +147,86 @@ public final class PostgresPaperLedgerRepository implements PaperLedgerRepositor
         @Override public PaperLedger snapshot() { check(); return state; }
         @Override public PaperLedger genesis() { check(); return genesis; }
         @Override public List<PaperJournalEntry> journal() { check(); return List.copyOf(entries); }
+        @Override public Optional<PaperRiskControl> riskControl() {
+            try { return readRiskControl(); }
+            catch (SQLException | RuntimeException failure) { poisoned = true; throw new IllegalStateException("PAPER_RISK_STORAGE_FAILURE", failure); }
+        }
+        private Optional<PaperRiskControl> readRiskControl() throws SQLException {
+            check();
+            if (riskLoaded) return Optional.ofNullable(risk);
+            String currentHash = PaperJournalEntry.ROOT;
+            try (var query = statement(connection, "SELECT revision,state_hash,payload FROM paper_risk_controls WHERE account_id=?", id.value());
+                 var rows = query.executeQuery()) {
+                if (rows.next()) {
+                    risk = codec.read(rows.getString("payload"), PaperRiskControl.class);
+                    currentHash = rows.getString("state_hash");
+                    if (!id.equals(risk.accountId()) || risk.revision() != rows.getLong("revision") || !codec.hash(risk).equals(currentHash)) throw corrupt();
+                }
+            }
+            long revision = -1; String previousHash = PaperJournalEntry.ROOT;
+            PaperRiskControl previousControl = null;
+            try (var query = statement(connection, "SELECT revision,previous_hash,state_hash,payload FROM paper_risk_control_history "
+                    + "WHERE account_id=? ORDER BY revision LIMIT ?", id.value(), PaperJournalReplay.MAX_ENTRIES + 1);
+                 var rows = query.executeQuery()) {
+                while (rows.next()) {
+                    if (++revision >= PaperJournalReplay.MAX_ENTRIES) throw corrupt();
+                    var control = codec.read(rows.getString("payload"), PaperRiskControl.class);
+                    if (revision != rows.getLong("revision") || revision != control.revision() || !id.equals(control.accountId())
+                            || !previousHash.equals(rows.getString("previous_hash")) || !codec.hash(control).equals(rows.getString("state_hash"))
+                            || (previousControl != null && control.updatedAt().isBefore(previousControl.updatedAt()))) throw corrupt();
+                    previousHash = rows.getString("state_hash"); previousControl = control;
+                }
+            }
+            if (risk == null ? revision != -1 : revision != risk.revision() || !currentHash.equals(previousHash)
+                    || !risk.equals(previousControl)) throw corrupt();
+            riskLoaded = true; return Optional.ofNullable(risk);
+        }
+        @Override public Optional<PaperRiskReceipt> riskReceipt(String key) {
+            check();
+            try (var query = statement(connection, "SELECT command_hash,receipt_hash,payload FROM paper_risk_receipts WHERE account_id=? AND command_key=?", id.value(), key);
+                 var rows = query.executeQuery()) {
+                if (!rows.next()) return Optional.empty();
+                var receipt = codec.read(rows.getString("payload"), PaperRiskReceipt.class);
+                if (!id.equals(receipt.accountId()) || !key.equals(receipt.commandKey())
+                        || !receipt.commandHash().equals(rows.getString("command_hash")) || !codec.hash(receipt).equals(rows.getString("receipt_hash"))) throw corrupt();
+                verifyRiskReceipt(receipt); return Optional.of(receipt);
+            } catch (SQLException | RuntimeException failure) { poisoned = true; throw new IllegalStateException("PAPER_RISK_RECEIPT_STORAGE_FAILURE", failure); }
+        }
+        private void verifyRiskReceipt(PaperRiskReceipt receipt) {
+            if (!id.equals(receipt.accountId()) || receipt.ledgerRevision() > state.account().revision()) throw corrupt();
+            if (receipt.approved()) {
+                var outcome = receipt.outcome();
+                if (outcome.journalSequence() <= 0 || outcome.journalSequence() > entries.size()) throw corrupt();
+                var event = entries.get(Math.toIntExact(outcome.journalSequence()) - 1);
+                if (!event.command().receiptKey().equals(receipt.request().receiptKey())
+                        || !event.command().payloadHash().equals(receipt.request().payloadHash())
+                        || !event.afterStateHash().equals(outcome.stateHash()) || outcome.accountRevision() != event.sequence()) throw corrupt();
+            }
+        }
+        @Override public void replaceRiskControl(long expectedRevision, PaperRiskControl replacement) {
+            try {
+                check(); var current = readRiskControl();
+                if (expectedRevision != current.map(PaperRiskControl::revision).orElse(-1L)
+                        || replacement.revision() != Math.incrementExact(expectedRevision) || !id.equals(replacement.accountId())
+                        || replacement.revision() >= PaperJournalReplay.MAX_ENTRIES
+                        || (current.isPresent() && replacement.updatedAt().isBefore(current.orElseThrow().updatedAt()))) throw corrupt();
+                String hash = codec.hash(replacement);
+                execute(connection, "INSERT INTO paper_risk_control_history(account_id,revision,previous_hash,state_hash,payload) VALUES (?,?,?,?,?::jsonb)",
+                        id.value(), replacement.revision(), current.map(codec::hash).orElse(PaperJournalEntry.ROOT), hash, codec.write(replacement));
+                if (current.isEmpty()) execute(connection, "INSERT INTO paper_risk_controls(account_id,revision,state_hash,payload) VALUES (?,?,?,?::jsonb)",
+                        id.value(), replacement.revision(), hash, codec.write(replacement));
+                else if (execute(connection, "UPDATE paper_risk_controls SET revision=?,state_hash=?,payload=?::jsonb WHERE account_id=? AND revision=?",
+                        replacement.revision(), hash, codec.write(replacement), id.value(), expectedRevision) != 1) throw corrupt();
+                risk = replacement; riskLoaded = true;
+            } catch (SQLException | RuntimeException failure) { poisoned = true; throw new IllegalStateException("PAPER_RISK_CONTROL_WRITE_FAILED", failure); }
+        }
+        @Override public void appendRiskReceipt(PaperRiskReceipt receipt) {
+            try {
+                check(); verifyRiskReceipt(receipt);
+                execute(connection, "INSERT INTO paper_risk_receipts(account_id,command_key,command_hash,receipt_hash,payload) VALUES (?,?,?,?,?::jsonb)",
+                        id.value(), receipt.commandKey(), receipt.commandHash(), codec.hash(receipt), codec.write(receipt));
+            } catch (SQLException | RuntimeException failure) { poisoned = true; throw new IllegalStateException("PAPER_RISK_RECEIPT_WRITE_FAILED", failure); }
+        }
         @Override public void replace(long expectedRevision, PaperLedger replacement) {
             check(); throw new UnsupportedOperationException("Atomic paper journal required");
         }

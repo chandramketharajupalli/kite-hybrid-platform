@@ -133,10 +133,57 @@ class PostgresPaperLedgerRepositoryTest {
         }));
         verify(jdbc.connection).rollback(); verify(jdbc.connection, never()).commit();
     }
+    private static PaperRiskControl riskControl() {
+        var limits = new com.kitehybrid.platform.risk.domain.RiskLimits(true, 100, new BigDecimal("10000"), 100,
+                new BigDecimal("60000"), java.time.Duration.ofSeconds(5), java.time.Duration.ofSeconds(5),
+                new BigDecimal("1.005"), new BigDecimal("20000"));
+        var policy = new PaperAdmissionPolicy.Policy("PHASE-14.60E-SYNTHETIC-PAPER-POLICY-01",limits,5,new BigDecimal("1000"),new BigDecimal("10000"),false);
+        var session = new PaperAdmissionPolicy.Session(AT.minusSeconds(100),AT.plusSeconds(100),AT.plusSeconds(200),new BigDecimal("1000"));
+        return new PaperRiskControl(PaperRiskControl.VERSION,ID,CONTEXT.scenario(),policy,session,0,true,true,false,false,
+                false,"",PaperJournalEntry.ROOT,"OWNER-INITIALIZE",AT);
+    }
+    @Test void durableRiskControlAndReceiptCodecRoundTripAllApprovalEvidence() {
+        var codec = new PaperPersistenceCodec(); var control = riskControl();
+        assertEquals(control,codec.read(codec.write(control),PaperRiskControl.class));
+        var order = new PaperOrder(ID,new OrderId(UUID.randomUUID()),new InstrumentId(UUID.randomUUID()),OrderSide.BUY,1,AT,PaperOrder.State.RECORDED);
+        var marks = java.util.List.of(new PaperRiskReceipt.Observation(order.instrumentId(),new PaperAdmissionPolicy.Mark(BigDecimal.TEN,AT)));
+        // Use an actual coordinator receipt so the constructor verifies request and evidence hashes.
+        var store = new com.kitehybrid.platform.paper.application.PaperLedgerRepository() {
+            @Override public <T> T inAccountTransaction(PaperAccount.Id account, java.util.function.Function<LockedAccount,T> work) {
+                return work.apply(new LockedAccount() {
+                    public PaperLedger snapshot() { return PaperLedger.funded(ID,new BigDecimal("1000")); }
+                    public PaperLedger genesis() { return snapshot(); }
+                    public java.util.List<PaperJournalEntry> journal() { return java.util.List.of(); }
+                    public void replace(long expected,PaperLedger value) { throw new UnsupportedOperationException(); }
+                    public Optional<PaperRiskControl> riskControl() { return Optional.empty(); }
+                    public Optional<PaperRiskReceipt> riskReceipt(String key) { return Optional.empty(); }
+                    public void appendRiskReceipt(PaperRiskReceipt value) { }
+                });
+            }
+        };
+        var receipt = new PaperRiskAdmissionCoordinator(store,java.time.Clock.fixed(AT,java.time.ZoneOffset.UTC))
+                .admit(CONTEXT,"risk",order,BigDecimal.TEN,Map.of(order.instrumentId(),marks.getFirst().mark()),true);
+        assertEquals(receipt,codec.read(codec.write(receipt),PaperRiskReceipt.class));
+    }
+    @Test void riskInitializationWritesImmutableHistoryAndProjectionBeforeCommit() throws Exception {
+        var jdbc=new Jdbc();
+        jdbc.repository.inAccountTransaction(ID,locked->{locked.replaceRiskControl(-1,riskControl());return null;});
+        var ordered=inOrder(jdbc.connection);
+        ordered.verify(jdbc.connection).prepareStatement(startsWith("INSERT INTO paper_risk_control_history"));
+        ordered.verify(jdbc.connection).prepareStatement(startsWith("INSERT INTO paper_risk_controls"));
+        ordered.verify(jdbc.connection).commit(); verify(jdbc.connection,never()).rollback();
+    }
+    @Test void caughtRiskProjectionFailureStillPoisonsAndRollsBackHistory() throws Exception {
+        var jdbc=new Jdbc();jdbc.failRiskControlInsert=true;
+        assertThrows(IllegalStateException.class,()->jdbc.repository.inAccountTransaction(ID,locked->{
+            assertThrows(IllegalStateException.class,()->locked.replaceRiskControl(-1,riskControl()));return null;
+        }));
+        verify(jdbc.connection).rollback();verify(jdbc.connection,never()).commit();
+    }
     private static final class Jdbc {
         final Connection connection = mock(Connection.class);
         final PostgresPaperLedgerRepository repository;
-        boolean missing, corruptHash, failJournalInsert;
+        boolean missing, corruptHash, failJournalInsert, failRiskControlInsert;
         Jdbc() throws Exception {
             var source = mock(DataSource.class); when(source.getConnection()).thenReturn(connection);
             when(connection.getAutoCommit()).thenReturn(true);
@@ -144,6 +191,7 @@ class PostgresPaperLedgerRepositoryTest {
                 String sql = invocation.getArgument(0); var query = mock(PreparedStatement.class);
                 when(query.executeUpdate()).thenAnswer(ignored -> {
                     if (failJournalInsert && sql.startsWith("INSERT INTO paper_ledger_journal")) throw new SQLException("injected failure");
+                    if (failRiskControlInsert && sql.startsWith("INSERT INTO paper_risk_controls")) throw new SQLException("injected risk failure");
                     return 1;
                 });
                 var rows = mock(ResultSet.class);
