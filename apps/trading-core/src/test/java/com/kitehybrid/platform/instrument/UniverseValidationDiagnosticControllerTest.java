@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,8 +26,6 @@ class UniverseValidationDiagnosticControllerTest {
         var instrument = InstrumentFixtures.cash("1", "ABC");
         InstrumentRegistry registry = mock(InstrumentRegistry.class);
         when(registry.snapshot()).thenReturn(com.kitehybrid.platform.instrument.domain.InstrumentSnapshot.validated(List.of(instrument), 1, NOW));
-        when(registry.findByExchangeAndSymbol("NSE", "ABC")).thenReturn(Optional.of(instrument));
-        when(registry.findByExchangeAndSymbol("NSE", "MISSING")).thenReturn(Optional.empty());
         MockMvc http = MockMvcBuilders.standaloneSetup(new UniverseValidationDiagnosticController(registry, file.toString())).build();
 
         http.perform(local(get("/api/development/universe/validate")))
@@ -46,9 +43,10 @@ class UniverseValidationDiagnosticControllerTest {
                 .andExpect(jsonPath("$[0].exchange").value("NSE"))
                 .andExpect(jsonPath("$[0].symbol").value("MISSING"))
                 .andExpect(jsonPath("$[0].brokerInstrumentId").doesNotExist());
-        verify(registry, times(2)).snapshot();
-        verify(registry, times(2)).findByExchangeAndSymbol("NSE", "ABC");
-        verify(registry, times(2)).findByExchangeAndSymbol("NSE", "MISSING");
+        // Each endpoint checks availability, then the importer checks the validated CSV binding.
+        verify(registry, times(4)).snapshot();
+        // Resolution uses the pinned snapshot rather than a separate mutable registry lookup.
+        verify(registry, never()).findByExchangeAndSymbol(anyString(), anyString());
         verifyNoMoreInteractions(registry);
     }
 
