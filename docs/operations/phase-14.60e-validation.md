@@ -63,5 +63,16 @@ identities and zero duplicate identities**. The difference from Phase D is exact
 19 new cases: seven EOD workflow, nine risk admission coordinator, and three
 additional PostgreSQL adapter contract cases. There is no duplicate-discovery
 increase. Evidence: `apps/trading-core/target/phase-14.60e-tests/full-unit.log`.
-Native disposable integration remains separately gated and is not included in
-this unit result.
+Native disposable integration is not included in this unit result. The owner
+subsequently approved the sealed packet and one execution occurred: initdb and
+startup exited0; Maven exited1 with one suite-initialization error at the
+pre-migration identity gate. None of the eight test bodies or migrations ran.
+One identity-verified shutdown exited0; separate inspection confirmed clean stop.
+See [the result](phase-14.60e-disposable-result.md) for evidence limits.
+
+The corrected current identity SQL uses `host(inet_server_addr())` rather than
+`inet_server_addr()::text`, which includes the netmask. Its compile-only run
+passed33 integration sources, Maven exit0, at15:01:16 local. Evidence:
+`apps/trading-core/target/phase-14.60e-tests/native-identity-fix-compile.log`.
+This revision has not run against PostgreSQL. The sealed original packet and
+its original source revision remain unchanged historical evidence.

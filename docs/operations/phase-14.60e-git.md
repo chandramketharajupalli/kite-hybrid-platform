@@ -93,3 +93,27 @@ The separately sealed disposable execution packet retains SHA-256
 It is copied unchanged into the report scope. Disposable execution approval and
 the operational connection's owner manual step remain pending as recorded in the
 current execution report. Report publication does not grant either approval.
+
+## Approved disposable attempt and separate correction
+
+The owner subsequently approved the exact sealed disposable packet. The single
+attempt initialized and started its isolated cluster successfully, then Maven
+failed in the suite identity guard before fixture database creation, Flyway or
+any of the eight test bodies. No migration or SQL integration pass is claimed.
+One identity-verified shutdown succeeded and fresh observation confirmed clean
+shutdown, no listener/PID and removal of the ephemeral generated-credential lease.
+The fresh protected-cluster before snapshot was not persisted, so a complete
+before/after protected-state comparison is unavailable. Full sanitized outcome:
+[disposable result](phase-14.60e-disposable-result.md). No SQL retry occurred.
+
+Separate current correction commit
+`3a69a65a7a882def17b515bfb3dcbe887e769f97` changes only the read-only identity SQL
+address expression to `host(inet_server_addr())`. Compilation passed for all 33
+integration source files, exit 0; this correction has not been executed against
+PostgreSQL. Its source SHA-256 is
+`EA86A479E9105F4C8FE17543E44AC0B221B78D0843D46534BA5B97D01C9D2736`.
+The original attempted source in commit `71692ad` and the sealed packet remain
+historical and unchanged. The formatting defect is a supported explanation;
+actual per-field mismatch evidence was not captured, so it is not represented
+as a proven runtime root cause. This single-line diff contains no credential or
+generated output; owner identity and preserved six-file index were verified.

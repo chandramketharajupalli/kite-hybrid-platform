@@ -36,9 +36,32 @@ owner-local root and fixed loopback55436, excluding5432/55434 and historical
 clusters. Eight source-bound cases cover the six ledger cases plus durable risk,
 rollback, recovery and account isolation. V11 is unchanged; new V12 is opt-in.
 The package includes generated transient protected credentials, one identity-bound
-shutdown, no retries/deletion, and retained synthetic evidence. Execution requires
-the separate [disposable packet](phase-14.60e-disposable.md) approval. Final actual
-approval/execution outcome is recorded below, not inferred from compilation.
+shutdown, no retries/deletion, and retained synthetic evidence. The owner approved
+the exact [disposable packet](phase-14.60e-disposable.md), SHA256
+`7B4BACB5A763D4BC2999669588A5394BD14131890E187A63C14E2CE74908F068`.
+The single attempt initialized and started PostgreSQL successfully, then stopped
+at the test suite's pre-migration identity gate. Maven exited1 with one suite-init
+error; **none of the eight case bodies, fixture database creation or migrations
+ran**. It is not an eight-test pass or ledger SQL validation.
+
+The one identity-verified fast shutdown exited0. Independent stopped-state
+inspection confirmed system ID`7713151317417665228`, checksum version1, clean
+`shut down`, no owned server/PID/listener on55436 and no password-file lease.
+Private evidence/data were retained. No retry, deletion or operational migration
+occurred. The before snapshot of protected instances was not persisted and the
+failure path did not compare it; therefore a fresh protected-state comparison
+cannot be claimed. The command's target exclusions and current observations are
+distinct from such a comparison. [Detailed result](phase-14.60e-disposable-result.md).
+
+Review found a confirmed harness defect: `inet_server_addr()::text` includes the
+netmask, but the guard expects a bare address. [PostgreSQL18 documentation](https://www.postgresql.org/docs/18/functions-net.html)
+specifies this cast behavior and `host(inet)` for the bare address. Returned
+identity-map values were not captured, so this is a supported explanation, not
+proof it was the sole failed predicate. The separately prepared current revision
+uses `host(inet_server_addr())`; compile-only validation passed33 sources, exit0.
+No SQL execution of that revision occurred. Original source commit`71692ad` and
+sealed packet remain historical evidence; the old approval is consumed and must
+not be reused for changed source or another attempt.
 
 ## Implemented functionality
 
@@ -94,17 +117,23 @@ durability claims. Final full Java unit suite: **2,059 tests, zero failures/erro
 skips, Maven exit0**, completed14:45:55 local. The count is the original2,040 plus
 seven EOD/workflow, nine risk-coordinator and three adapter cases. Evidence:
 `apps/trading-core/target/phase-14.60e-tests/full-unit.log`. Native integration
-compile passed33 source files; SQL results require separate execution below.
+compile passed33 source files. The approved SQL attempt's suite-init error is
+reported separately above and does not alter the passing unit counts.
 
 ## Owner decisions and critical path
 
 The consolidated synthetic risk/EOD policy is approved. Operational connectivity
 approval is also recorded; its owner-entered password step remains owner-operated.
-Disposable creation/migrations/tests require their own exact packet approval.
+The separately approved disposable attempt has completed failed closed, before
+migrations/tests. Any renewed attempt needs its own exact reviewed source and
+resource binding; no automatic retry is permitted.
 Account-specific genuine-data retention/derivative rights and broker eligibility
 remain clarification work; no external messages or provider calls were made.
 
-After verified SQL integration, the next functional path is to bind an approved
+Next is a separately authorized bounded SQL attempt after the identity-format
+correction and improved per-field diagnostics/evidence preservation; do not
+reinitialize or silently reuse the retained fixture. After verified SQL
+integration, the next functional path is to bind an approved
 calendar and mark/signal source to the already implemented paper services in a
 dedicated paper deployment, preserving fail-closed defaults. A durable daily
 session rollover and explicit unresolved-EOD review/resume workflow remain

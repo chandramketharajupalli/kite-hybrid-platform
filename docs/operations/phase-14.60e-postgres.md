@@ -131,6 +131,26 @@ before that single stop. If identity is unavailable, preserve state and obtain
 owner recovery; no guessed PID, process-name/tree kill or automatic retry.
 An OS/filesystem stall is not guaranteed bounded by a user-space deadline.
 
+## Subsequent parser review: manual execution remains pending
+
+The disposable attempt exposed a relevant source-level issue in this historical
+manual packet too: its unchanged fixed SQL uses `inet_server_addr()::text`, while
+the extracted old `ParseQuery` expects bare `127.0.0.1`. PostgreSQL documents that
+the inet-to-text conversion retains the netmask; `host(inet)` returns the address
+alone. Thus valid loopback results can be rejected by that old parser. See the
+[official PostgreSQL18 network functions](https://www.postgresql.org/docs/18/functions-net.html).
+The disposable failure did not capture its identity map, so this remains a
+documented explanation rather than a captured mismatching runtime value.
+
+The C runner, its pins and the fixed SQL have **not** been changed. No operational
+startup, authenticated query or shutdown was invoked by the assistant in this
+manual workflow. The approved visible owner console remains idle, with only its
+read-only preparation/approval marker completed. The manual procedure awaits
+parser/interpretation review before execution; no new manual action is requested
+now. An old parser rejection must not by itself be reported as failed password
+authentication. This appended review is neither a revised SQL packet nor another
+execution approval, and includes no automatic startup or retry.
+
 The visible owner console titled `Phase 14.60E APPROVED owner PostgreSQL 55434`
 was opened with read-only preparation and the fresh approved evidence directory.
 The assistant did not issue startup or password input. The owner was asked to
