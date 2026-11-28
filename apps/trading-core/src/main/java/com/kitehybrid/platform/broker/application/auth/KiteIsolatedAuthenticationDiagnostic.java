@@ -63,4 +63,11 @@ public final class KiteIsolatedAuthenticationDiagnostic {
                 && MessageDigest.isEqual(issued.value().getBytes(StandardCharsets.UTF_8),
                                          read.value().getBytes(StandardCharsets.UTF_8));
     }
+
+    /** Local isolated-store status only; this never validates or installs a broker session. */
+    public synchronized boolean authenticated() {
+        if (!spent || issuedNonce != null) return false;
+        KiteAccessToken token = store.load();
+        return token != null && token.isUsableAt(clock.instant());
+    }
 }
