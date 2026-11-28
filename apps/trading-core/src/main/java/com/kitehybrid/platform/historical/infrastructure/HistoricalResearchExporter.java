@@ -15,7 +15,16 @@ public final class HistoricalResearchExporter {
     }
 
     public String export(HistoricalBarRepository.Dataset pinned, TradingCalendar calendar, Instrument instrument) {
+        // Inspect metadata before replay can load raw candles. Genuine export is not authorized.
+        if (pinned.provenanceChunks().isEmpty()) throw invalid();
+        var approvedEvidence=new HashMap<UUID,HistoricalBarRepository.Evidence>();
+        for (var id:pinned.provenanceChunks()) {
+            var evidence=repository.evidence(id).orElseThrow(HistoricalResearchExporter::invalid);
+            com.kitehybrid.platform.historical.application.HistoricalDataUsePolicy.requireSyntheticFixture(evidence.source());
+            approvedEvidence.put(id,evidence);
+        }
         var data = repository.replay(pinned);
+        if (!data.provenanceChunks().equals(pinned.provenanceChunks())) throw invalid();
         var query = data.query(); var window = query.window();
         if (!instrument.id().equals(window.instrumentId()) || !instrument.exchange().equals("NSE")
                 || instrument.type()!=InstrumentType.CASH || data.bars().isEmpty()
@@ -54,7 +63,7 @@ public final class HistoricalResearchExporter {
         // Stable semantic provenance, not random ingestion row IDs or wall-clock export time.
         var provenance=new TreeMap<String,ObjectNode>();
         for(var id:data.provenanceChunks()) {
-            var evidence=repository.evidence(id).orElseThrow(HistoricalResearchExporter::invalid);
+            var evidence=approvedEvidence.get(id);
             if(!evidence.window().instrumentId().equals(instrument.id())
                     || !evidence.calendarFingerprint().equals(calendar.fingerprint())
                     || !evidence.source().matches("[A-Za-z0-9_.-]{1,80}")

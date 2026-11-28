@@ -26,7 +26,8 @@ public final class KiteHistoricalAdapter implements HistoricalMarketDataProvider
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     public static KiteHistoricalAdapter production(KiteSession session, InstrumentRegistry registry, Clock clock) {
-        return new KiteHistoricalAdapter(KiteRestTransport.production(session),registry,clock,true,HistoricalPacing::await,false);
+        // No credential/session access or production transport construction before permission closure.
+        throw com.kitehybrid.platform.historical.application.HistoricalDataUsePolicy.denied();
     }
     /** Package-private synthetic seam: not an operational switch for unverified provider semantics. */
     KiteHistoricalAdapter(KiteRestTransport transport, InstrumentRegistry registry, Clock clock,

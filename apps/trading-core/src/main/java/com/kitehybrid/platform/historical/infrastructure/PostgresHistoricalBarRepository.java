@@ -15,12 +15,23 @@ import static com.kitehybrid.platform.historical.domain.HistoricalDataException.
 public final class PostgresHistoricalBarRepository implements HistoricalBarRepository {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
+    private final boolean syntheticFixtures;
     public PostgresHistoricalBarRepository(JdbcTemplate jdbc) {
+        this(jdbc, false);
+    }
+    private PostgresHistoricalBarRepository(JdbcTemplate jdbc, boolean syntheticFixtures) {
+        this.syntheticFixtures=syntheticFixtures;
         this.jdbc=Objects.requireNonNull(jdbc);
         tx=new TransactionTemplate(new DataSourceTransactionManager(Objects.requireNonNull(jdbc.getDataSource())));
         tx.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
+    /** Isolated fabricated fixtures only; this factory grants no genuine source permission. */
+    public static PostgresHistoricalBarRepository syntheticFixtures(JdbcTemplate jdbc) {
+        return new PostgresHistoricalBarRepository(jdbc, true);
+    }
     @Override public Saved append(Chunk c) {
+        requireFixtureScope();
+        com.kitehybrid.platform.historical.application.HistoricalDataUsePolicy.requireSyntheticFixture(c.source());
         try { return tx.execute(status -> appendTransaction(c)); }
         catch(HistoricalDataException safe) { throw safe; }
         catch(RuntimeException unavailable) { throw new HistoricalDataException(STORAGE_UNAVAILABLE); }
@@ -57,17 +68,24 @@ public final class PostgresHistoricalBarRepository implements HistoricalBarRepos
         return new Saved(id,inserted,c.bars().size()-inserted,hash);
     }
     @Override public Dataset query(Query q) {
+        requireFixtureScope();
         var bars=new ArrayList<HistoricalBar>(); var chunks=new TreeSet<UUID>();
         try {
             jdbc.query("""
                 SELECT * FROM trading.historical_bars WHERE instrument_id=? AND bar_interval=?
                     AND start_time>=? AND start_time<? AND start_time + CASE bar_interval WHEN 'FIVE_MINUTE' THEN INTERVAL '5 minutes' ELSE INTERVAL '1 minute' END<=?
-                    AND first_ingested_at<=? ORDER BY start_time ASC
+                    AND first_ingested_at<=?
+                    AND first_chunk_id IN (SELECT chunk_id FROM trading.historical_ingestion_chunks
+                        WHERE source IN ('SYNTHETIC','SYNTHETIC_FIXTURE'))
+                    ORDER BY start_time ASC
                 """,rs->{bars.add(bar(rs)); chunks.add(rs.getObject("first_chunk_id",UUID.class));},
                     q.window().instrumentId().value(),q.window().interval().name(),Timestamp.from(q.window().from()),
                     Timestamp.from(q.window().to()),Timestamp.from(q.decisionCutoff()),Timestamp.from(q.datasetCutoff()));
             return new Dataset(q,bars,List.copyOf(chunks),HistoricalFingerprint.bars(bars));
         } catch(DataAccessException unavailable) { throw new HistoricalDataException(STORAGE_UNAVAILABLE); }
+    }
+    private void requireFixtureScope() {
+        if (!syntheticFixtures) throw com.kitehybrid.platform.historical.application.HistoricalDataUsePolicy.denied();
     }
     private HistoricalBar bar(ResultSet rs) throws SQLException {
         return new HistoricalBar(new InstrumentId(rs.getObject("instrument_id",UUID.class)),rs.getTimestamp("start_time").toInstant(),

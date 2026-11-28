@@ -61,11 +61,10 @@ class KiteHistoricalAdapterTest {
                 assertThrows(HistoricalDataException.class,()->safe.fetch(window)).reason());
         assertTrue(paths.isEmpty());assertEquals(identity,session.executionIdentity());
     }
-    @Test void certifiedProductionFactoryStillRequiresAuthenticationBeforeHttp() {
+    @Test void productionFactoryRejectsBeforeSessionOrTransportUse() {
         adapter();session.clear();
-        var safe=KiteHistoricalAdapter.production(session,registry,clock);
-        assertEquals(HistoricalDataException.Reason.AUTHENTICATION,
-                assertThrows(HistoricalDataException.class,()->safe.fetch(window)).reason());
+        assertEquals(HistoricalDataException.Reason.DATA_USE_NOT_AUTHORIZED,
+                assertThrows(HistoricalDataException.class,()->KiteHistoricalAdapter.production(null,null,null)).reason());
         assertFalse(session.tokenAvailable());assertTrue(paths.isEmpty());
     }
     @Test void authenticationLabelIsNotAcceptedAsInstrumentMappingNamespace() {
@@ -166,8 +165,7 @@ class KiteHistoricalAdapterTest {
     @Test void fiveMinuteFixtureRouteAndDisabledProductionHaveZeroRetries() {
         var adapter=adapter();
         var five=new HistoricalWindow(instrument.id(),BarInterval.FIVE_MINUTE,start,start.plusSeconds(300));
-        var disabled=KiteHistoricalAdapter.production(session,registry,clock);
-        assertThrows(HistoricalDataException.class,()->disabled.fetch(five));
+        assertThrows(HistoricalDataException.class,()->KiteHistoricalAdapter.production(session,registry,clock));
         assertTrue(paths.isEmpty());
         server.expect(requestTo(org.hamcrest.Matchers.containsString("/123/5minute?")))
             .andRespond(withSuccess("{\"status\":\"success\",\"data\":{\"candles\":[[\"2026-10-05T09:15:00+0530\",100,101,99,100,9]]}}",MediaType.APPLICATION_JSON));

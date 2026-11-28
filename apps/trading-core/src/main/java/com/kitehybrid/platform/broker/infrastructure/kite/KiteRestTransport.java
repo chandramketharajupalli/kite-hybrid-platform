@@ -136,6 +136,7 @@ final class KiteRestTransport {
         return historicalMinute(token,from,to,"minute");
     }
     String historicalMinute(String token, java.time.Instant from, java.time.Instant to, String interval) {
+        if (officialOrigin) throw com.kitehybrid.platform.historical.application.HistoricalDataUsePolicy.denied();
         if(!java.util.Set.of("minute","5minute").contains(interval)) throw new BrokerReadException(INVALID_RESPONSE);
         if(token==null || !token.matches("[1-9][0-9]{0,9}") || Long.parseLong(token)>4294967295L
                 || from==null || to==null || !from.isBefore(to)

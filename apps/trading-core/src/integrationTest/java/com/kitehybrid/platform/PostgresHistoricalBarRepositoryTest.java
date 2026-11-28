@@ -36,7 +36,7 @@ class PostgresHistoricalBarRepositoryTest {
         var source=new DriverManagerDataSource(postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword());
         Flyway.configure().dataSource(source).locations("classpath:db/migration","classpath:db/historical").load().migrate();
         jdbc=new JdbcTemplate(source);jdbc.execute("TRUNCATE trading.historical_bars,trading.historical_ingestion_chunks");
-        repo=new PostgresHistoricalBarRepository(jdbc);
+        repo=PostgresHistoricalBarRepository.syntheticFixtures(jdbc);
     }
     HistoricalBar bar(Instant start,String close) {
         return new HistoricalBar(SBIN.id(),start,BarInterval.MINUTE,new BigDecimal("100"),new BigDecimal("101"),new BigDecimal("99"),
@@ -44,7 +44,7 @@ class PostgresHistoricalBarRepositoryTest {
     }
     HistoricalWindow window() { return new HistoricalWindow(SBIN.id(),BarInterval.MINUTE,START,START.plusSeconds(180)); }
     HistoricalBarRepository.Chunk chunk(List<HistoricalBar> bars,Instant time) {
-        return new HistoricalBarRepository.Chunk(UUID.randomUUID(),window(),window(),bars,"FAKE","v1",time,time,time,"a".repeat(64),"b".repeat(64));
+        return new HistoricalBarRepository.Chunk(UUID.randomUUID(),window(),window(),bars,"SYNTHETIC","v1",time,time,time,"a".repeat(64),"b".repeat(64));
     }
     HistoricalBarRepository.Dataset query(Instant decision,Instant dataset) {
         return repo.query(new HistoricalBarRepository.Query(window(),decision,dataset));
@@ -62,7 +62,7 @@ class PostgresHistoricalBarRepositoryTest {
         HistoricalMarketDataProvider provider=w->{
             if(calls.incrementAndGet()==2) throw new HistoricalDataException(HistoricalDataException.Reason.RATE_LIMITED);
             return new HistoricalMarketDataProvider.Batch(List.of(bar(w.from(),"100"),bar(w.from().plusSeconds(60),"100"),
-                bar(w.from().plusSeconds(120),"100")),"FAKE","v1",NOW);
+                bar(w.from().plusSeconds(120),"100")),"SYNTHETIC","v1",NOW);
         };
         var clock=Clock.fixed(NOW,ZoneOffset.UTC);
         var acquisition=new HistoricalCorpusAcquisition(new HistoricalDataIngestionService(registry,provider,repo,clock),repo,clock);
@@ -98,7 +98,7 @@ class PostgresHistoricalBarRepositoryTest {
             for(int n=0;n<3;n++) bars.add(new HistoricalBar(w.instrumentId(),w.from().plusSeconds(n*60L),
                     BarInterval.MINUTE,new BigDecimal("100"),new BigDecimal("101"),new BigDecimal("99"),
                     new BigDecimal("100"),100,Optional.empty()));
-            return new HistoricalMarketDataProvider.Batch(bars,"FAKE","v1",NOW);
+            return new HistoricalMarketDataProvider.Batch(bars,"SYNTHETIC","v1",NOW);
         };
         var clock=Clock.fixed(NOW,ZoneOffset.UTC);
         var single=new HistoricalCorpusAcquisition(
@@ -136,7 +136,7 @@ class PostgresHistoricalBarRepositoryTest {
         var bars=List.of(bar(START,"100.5"),bar(START.plusSeconds(60),"100.6"),bar(START.plusSeconds(120),"100.7"));
         var first=repo.append(chunk(bars,NOW));assertEquals(3,first.inserted());
         var before=jdbc.queryForList("SELECT * FROM trading.historical_bars ORDER BY start_time");
-        var replay=new PostgresHistoricalBarRepository(jdbc).append(chunk(bars,NOW.plusSeconds(60)));
+        var replay=PostgresHistoricalBarRepository.syntheticFixtures(jdbc).append(chunk(bars,NOW.plusSeconds(60)));
         assertEquals(0,replay.inserted());assertEquals(3,replay.existing());assertEquals(first.contentHash(),replay.contentHash());
         assertEquals(before,jdbc.queryForList("SELECT * FROM trading.historical_bars ORDER BY start_time"));
         assertEquals(List.of(),query(NOW,NOW.minusSeconds(1)).bars());
@@ -144,7 +144,7 @@ class PostgresHistoricalBarRepositoryTest {
         assertEquals(bars.subList(0,1),query(START.plusSeconds(119),NOW).bars());
         assertEquals(List.of(first.chunkId()),query(NOW,NOW).provenanceChunks());
         assertEquals(first.contentHash(),query(NOW,NOW).contentHash());
-        assertEquals("FAKE",repo.evidence(first.chunkId()).orElseThrow().source());
+        assertEquals("SYNTHETIC",repo.evidence(first.chunkId()).orElseThrow().source());
         assertEquals(window(),repo.evidence(first.chunkId()).orElseThrow().request());
         assertEquals(query(NOW,NOW),repo.replay(query(NOW,NOW)));
         assertEquals(2,jdbc.queryForObject("SELECT count(*) FROM trading.historical_ingestion_chunks",Integer.class));
@@ -166,7 +166,7 @@ class PostgresHistoricalBarRepositoryTest {
             assertEquals("on",jdbc.queryForObject("SHOW transaction_read_only",String.class));
             return new HistoricalResearchExporter(repo).export(pinned,calendar,SBIN);
         });
-        assertEquals(exported,new HistoricalResearchExporter(new PostgresHistoricalBarRepository(jdbc)).export(pinned,calendar,SBIN));
+        assertEquals(exported,new HistoricalResearchExporter(PostgresHistoricalBarRepository.syntheticFixtures(jdbc)).export(pinned,calendar,SBIN));
         var json=new com.fasterxml.jackson.databind.ObjectMapper().readTree(exported);
         assertEquals(pinned.contentHash(),json.get("content_fingerprint").asText());
         assertEquals("100.5",json.get("bars").get(0).get("close").asText());
@@ -207,7 +207,7 @@ class PostgresHistoricalBarRepositoryTest {
         }
     }
     String attempt(String close) {
-        try {new PostgresHistoricalBarRepository(jdbc).append(chunk(List.of(bar(START,close)),NOW));return "OK";}
+        try {PostgresHistoricalBarRepository.syntheticFixtures(jdbc).append(chunk(List.of(bar(START,close)),NOW));return "OK";}
         catch(HistoricalDataException e) {return e.reason().name();}
     }
     @Test void restartAfterSecondChunkFailureHasNoDuplicateAndPreservesFirstChunk() {
@@ -216,12 +216,12 @@ class PostgresHistoricalBarRepositoryTest {
         when(registry.findById(SBIN.id())).thenReturn(Optional.of(SBIN));
         var calls=new java.util.concurrent.atomic.AtomicInteger();
         HistoricalMarketDataProvider failing=w->{if(calls.incrementAndGet()==2)throw new HistoricalDataException(HistoricalDataException.Reason.TRANSIENT_PROVIDER);
-            return new HistoricalMarketDataProvider.Batch(List.of(bar(w.from(),"100.5")),"FAKE","v1",NOW);};
+            return new HistoricalMarketDataProvider.Batch(List.of(bar(w.from(),"100.5")),"SYNTHETIC","v1",NOW);};
         var calendar=new TradingCalendar("unknown","synthetic",Map.of());var clock=Clock.fixed(NOW,ZoneOffset.UTC);
         assertThrows(HistoricalDataException.class,()->new HistoricalDataIngestionService(registry,failing,repo,clock).ingest(request,NOW,calendar));
         var before=jdbc.queryForList("SELECT * FROM trading.historical_bars");assertEquals(1,before.size());
-        HistoricalMarketDataProvider success=w->new HistoricalMarketDataProvider.Batch(List.of(bar(w.from(),"100.5")),"FAKE","v1",NOW);
-        var result=new HistoricalDataIngestionService(registry,success,new PostgresHistoricalBarRepository(jdbc),clock).ingest(request,NOW,calendar);
+        HistoricalMarketDataProvider success=w->new HistoricalMarketDataProvider.Batch(List.of(bar(w.from(),"100.5")),"SYNTHETIC","v1",NOW);
+        var result=new HistoricalDataIngestionService(registry,success,PostgresHistoricalBarRepository.syntheticFixtures(jdbc),clock).ingest(request,NOW,calendar);
         assertEquals(2,result.providerCalls());assertEquals(1,result.chunks().getFirst().existing());
         assertEquals(2,jdbc.queryForObject("SELECT count(*) FROM trading.historical_bars",Integer.class));
         assertEquals(before.getFirst(),jdbc.queryForList("SELECT * FROM trading.historical_bars ORDER BY start_time").getFirst());
@@ -255,7 +255,7 @@ class PostgresHistoricalBarRepositoryTest {
         assertTrue(repo.query(query).bars().isEmpty());
         assertEquals(1,repo.query(new HistoricalBarRepository.Query(window,START.plusSeconds(300),NOW)).bars().size());
         var pinned=repo.query(new HistoricalBarRepository.Query(window,window.to(),NOW));
-        assertEquals(pinned.contentHash(),new PostgresHistoricalBarRepository(jdbc).replay(pinned).contentHash());
+        assertEquals(pinned.contentHash(),PostgresHistoricalBarRepository.syntheticFixtures(jdbc).replay(pinned).contentHash());
         var output=new HistoricalResearchExporter(repo).export(pinned,calendar,SBIN);
         assertTrue(output.contains("HistoricalResearchDataset.five-minute.v1"));
         assertTrue(output.contains("source_instrument_token"));
