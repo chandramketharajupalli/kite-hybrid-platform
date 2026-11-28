@@ -3,6 +3,7 @@ package com.kitehybrid.platform.broker.application.auth;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 /** Unwired diagnostic core. Callers must bind a separately verified isolated store. */
@@ -19,6 +20,7 @@ public final class KiteIsolatedAuthenticationDiagnostic {
     private boolean spent;
     private String issuedNonce;
     private boolean urlIssued;
+    private boolean verifiedCompletion;
 
     public KiteIsolatedAuthenticationDiagnostic(KiteLoginAttemptUseCase attempts,
             KiteAuthenticationGateway gateway, IsolatedStore store, Clock clock) {
@@ -56,17 +58,28 @@ public final class KiteIsolatedAuthenticationDiagnostic {
         issuedNonce = null;
         KiteAccessToken issued = gateway.exchange(requestToken);
         if (issued == null || !issued.isUsableAt(clock.instant())) return false;
+        // PostgreSQL timestamps have microsecond precision. Canonicalise before
+        // persistence so driver rounding cannot extend expiry or break exact readback.
+        var storedIssuedAt = issued.issuedAt().truncatedTo(ChronoUnit.MICROS);
+        var storedExpiresAt = issued.expiresAt().truncatedTo(ChronoUnit.MICROS);
+        if (!storedExpiresAt.isAfter(storedIssuedAt)) return false;
+        if (!storedIssuedAt.equals(issued.issuedAt()) || !storedExpiresAt.equals(issued.expiresAt())) {
+            issued = new KiteAccessToken(issued.value(), storedIssuedAt, storedExpiresAt);
+        }
+        if (!issued.isUsableAt(clock.instant())) return false;
         store.save(issued);
         KiteAccessToken read = store.load();
-        return read != null && read.isUsableAt(clock.instant())
+        boolean matches = read != null && read.isUsableAt(clock.instant())
                 && issued.issuedAt().equals(read.issuedAt()) && issued.expiresAt().equals(read.expiresAt())
                 && MessageDigest.isEqual(issued.value().getBytes(StandardCharsets.UTF_8),
                                          read.value().getBytes(StandardCharsets.UTF_8));
+        if (matches) verifiedCompletion = true;
+        return matches;
     }
 
     /** Local isolated-store status only; this never validates or installs a broker session. */
     public synchronized boolean authenticated() {
-        if (!spent || issuedNonce != null) return false;
+        if (!verifiedCompletion || !spent || issuedNonce != null) return false;
         KiteAccessToken token = store.load();
         return token != null && token.isUsableAt(clock.instant());
     }
