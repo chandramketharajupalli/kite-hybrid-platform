@@ -1,5 +1,10 @@
 # kite-hybrid-platform
 
+[Phase 14.60D](docs/operations/phase-14.60d-execution.md) adds an explicitly
+constructed PostgreSQL adapter for the synthetic paper journal and an unwired
+paper risk/EOD evaluator. Its new migration is opt-in; database integration and
+operational startup require separate approval. Live trading remains disabled.
+
 The [historical research foundation](docs/architecture/historical-market-data.md) uses an
 isolated research database and explicit ingestion calls; no execution wiring or
 automatic historical downloads. [Phase 11.1 validation](docs/operations/phase-11.1-validation.md)
