@@ -1,0 +1,14 @@
+{
+  "version": "paper-synthetic-calendar-v1",
+  "source": "SYNTHETIC TEST FIXTURE ONLY - NOT EXCHANGE CALENDAR EVIDENCE",
+  "days": {
+    "2026-10-05": {
+      "status": "EXPECTED_SESSION",
+      "sessions": [{"open": "09:15:00", "close": "15:30:00"}]
+    },
+    "2026-10-06": {
+      "status": "EXPECTED_SESSION",
+      "sessions": [{"open": "09:15:00", "close": "15:30:00"}]
+    }
+  }
+}
