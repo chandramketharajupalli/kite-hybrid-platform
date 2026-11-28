@@ -9,10 +9,28 @@ enhancements deferred. The existing engineering and trading safeguards apply.
 
 The local Windows Codex session owns execution. Use this file as the single
 current plan and status record. Preserve local staged and unstaged work when
-synchronizing the feature branch. Continue authorized work within the active
+synchronizing `develop`. Continue authorized work within the active
 milestone; involve the owner for private password entry, broker login or a
 genuinely missing decision. Timebox a concrete blocker to two hours, then report
 the cause and simplest same-machine alternative without repeatedly retrying.
+
+## Working branch
+
+Use **`develop` only**, as directed by the owner on 28 November 2026.
+The committed feature work through `5478b5442ed54672089068f0b945a79e99d12f0c`
+was integrated into remote `develop` by fast-forward, preserving all 38 commits.
+No feature or preservation branch is to be created for subsequent work.
+
+The latest local report lists six staged files and an existing preservation
+branch. A remote merge does not move or commit those local files. The local
+Codex session must preserve them, update the existing `develop` checkout without
+discarding work, and incorporate reviewed local changes there. Keep existing
+history; do not delete branches or use reset/force-push to make the checkout clean.
+
+Routine work already authorized by the owner continues without repeated
+confirmation. Request only the specific private interaction or missing decision
+needed to proceed. The database attempt result and execution limits below remain
+in effect.
 
 ## Active milestone: working local database connection
 

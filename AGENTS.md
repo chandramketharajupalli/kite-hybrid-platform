@@ -23,3 +23,12 @@
 - Complete the active milestone before starting optional improvements or unrelated workstreams.
 - Update that same plan with verified outcomes, the next action and any concrete blocker; distinguish mock checks from local runtime results.
 - Preserve existing local changes and reuse valid authorization within its approved scope. A consumed one-attempt approval is not a retry authorization.
+
+# Git and interaction policy
+
+- The owner directs all implementation work to `develop`. Use the existing `develop` checkout; do not create feature or preservation branches.
+- The owner authorizes merging the existing feature work into `develop` and reviewed implementation commits and pushes to `develop` within the agreed scope.
+- Preserve staged/unstaged changes and existing history. Do not reset, discard, force-push or delete branches without separate authorization.
+- Continue routine implementation, relevant checks and authorized Git operations without asking for the same permission again.
+- Ask only for a genuinely unresolved decision, a required private interaction or an action outside existing authorization. Keep any necessary question short, explain its specific cause, and consolidate related missing inputs.
+- Keep credentials private, live trading disabled and explicit execution limits intact. An owner password prompt requires owner attendance; a Git instruction does not renew a consumed database attempt.
