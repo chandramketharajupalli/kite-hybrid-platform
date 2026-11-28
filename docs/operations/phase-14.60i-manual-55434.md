@@ -13,6 +13,8 @@ differs only by replacing `inet_server_addr()::text` with
 `host(inet_server_addr())`. This makes the address bare, matching the existing
 pinned `ParseQuery` check without relaxing the accepted identity. It executes
 the prior `BEGIN READ ONLY`, catalog/settings checks and `ROLLBACK` only.
+The inert `Test-Manual55434Query-1460i.ps1` regression passed: a synthetic
+normalized-address result is accepted and a masked-address result is rejected.
 
 Proposed approval reference **`PHASE-14.60I-OWNER-MANUAL-55434-01`** binds:
 non-elevated owner SID `S-1-5-21-3594510421-3482233528-791799643-1001`, existing
@@ -70,6 +72,29 @@ $before = HistoricalState
 WritePrivate (Join-Path $pgEvidence 'protected-before.json') ($utf8.GetBytes($before))
 Get-FileHash -LiteralPath (Join-Path $pgEvidence 'protected-before.json') -Algorithm SHA256
 ```
+
+After the single successful start and before connecting, verify the owner and
+retain the process handle (the `TargetIdentity` function alone does not check SID):
+
+```powershell
+$identity = TargetIdentity
+$serverHandle = [Diagnostics.Process]::GetProcessById([int]$identity.ProcessId)
+$serverProcess = Get-CimInstance Win32_Process -Filter ('ProcessId=' + [int]$identity.ProcessId)
+$ownerResult = Invoke-CimMethod -InputObject $serverProcess -MethodName GetOwnerSid
+if ($ownerResult.ReturnValue -ne 0 -or $ownerResult.Sid -cne 'S-1-5-21-3594510421-3482233528-791799643-1001' -or $serverHandle.HasExited -or $serverHandle.StartTime.ToUniversalTime().Ticks -ne [long]$identity.StartTicks) { throw 'TARGET_OWNER_OR_HANDLE_REJECTED' }
+```
+
+Immediately before the single shutdown, require the same live handle and start
+time; otherwise do not guess a target:
+
+```powershell
+$now = TargetIdentity
+if ($serverHandle.HasExited -or $now.ProcessId -ne $identity.ProcessId -or $now.StartTicks -ne $identity.StartTicks -or $serverHandle.StartTime.ToUniversalTime().Ticks -ne [long]$identity.StartTicks) { throw 'TARGET_SHUTDOWN_IDENTITY_REJECTED' }
+```
+
+The 300-second total begins immediately before `pg_ctl start`. The owner must
+actively supervise the visible prompt and interrupt it early enough to reserve
+the shutdown budget; the prompt has no automatic timeout.
 
 Stop immediately on any exception. Do not run the creation statements until
 after renewed approval; the preceding read-only preflight may be run separately.
