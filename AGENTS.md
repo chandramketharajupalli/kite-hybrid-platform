@@ -16,3 +16,10 @@
 - Phase 4 permits the existing official interactive Kite authentication, read-only profile/instrument GETs, and explicitly enabled market-data WebSocket streaming. No order placement/modification/cancellation, strategies, signals, risk decisions, position management, P&L or automated trading in market-data work.
 - Market data must use the existing authenticated KiteSession, remain disabled by default, and never start real broker streaming in automated tests. Live diagnostics require explicit user action.
 - Never run real Kite diagnostics as part of normal tests; report mock and real validation separately.
+
+# Current delivery focus
+
+- Read `IMPLEMENTATION_PLAN.md` when resuming implementation; it holds the active milestone and current status.
+- Complete the active milestone before starting optional improvements or unrelated workstreams.
+- Update that same plan with verified outcomes, the next action and any concrete blocker; distinguish mock checks from local runtime results.
+- Preserve existing local changes and reuse valid authorization within its approved scope. A consumed one-attempt approval is not a retry authorization.
