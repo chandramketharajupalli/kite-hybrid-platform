@@ -68,15 +68,13 @@ def test_import_valid_idempotent_and_timezone(tmp_path: Path) -> None:
         ("source_class", "AUTHORIZED_LOCAL_EXPORT"),
     ],
 )
-def test_unverified_data_quarantined(tmp_path: Path, field: str, value: Any) -> None:
+def test_unverified_data_denied_before_read_or_storage(
+    tmp_path: Path, field: str, value: Any
+) -> None:
     req = request(tmp_path).model_copy(update={field: value})
-    data = import_local(req, tmp_path / "store", now=NOW)
-    assert data.status == "DATA_QUARANTINED" and data.dataset is None
-    assert data.source_class == "UNVERIFIED_LOCAL_DATA"
-    assert "SOURCE_PERMISSION_UNVERIFIED" in data.reasons
-    assert "CALENDAR_INCOMPLETE" in data.reasons
-    assert "CORPORATE_ACTION_UNCERTAINTY" in data.reasons
-    assert "MAPPING_UNVERIFIED" in data.reasons
+    with pytest.raises(ValueError, match="GENUINE_DATA_IMPORT_NOT_AUTHORIZED"):
+        import_local(req, tmp_path / "store", now=NOW)
+    assert not (tmp_path / "store").exists()
 
 
 @pytest.mark.parametrize(
@@ -301,8 +299,8 @@ def test_permission_hash_is_not_optional(tmp_path: Path) -> None:
             source_class="AUTHORIZED_LOCAL_EXPORT", permission=Input(path=str(p), sha256="b" * 64)
         )
     )
-    data = import_local(req, tmp_path / "store", now=NOW)
-    assert data.dataset is None and data.source_class == "UNVERIFIED_LOCAL_DATA"
+    with pytest.raises(ValueError, match="GENUINE_DATA_IMPORT_NOT_AUTHORIZED"):
+        import_local(req, tmp_path / "store", now=NOW)
 
 
 def test_software_change_and_stale_lock_fail_closed(tmp_path: Path) -> None:
@@ -380,15 +378,10 @@ def test_authorization_contract_with_mock_review_evidence(tmp_path: Path) -> Non
             ),
         )
     )
-    data = import_local(req, tmp_path / "store", now=NOW)
-    assert data.status == "READY" and data.source_class == "AUTHORIZED_LOCAL_EXPORT"
-    assert data.dataset and not data.dataset.series.synthetic
-    # Missing corporate-action review remains quarantined even with valid permission.
-    rejected = import_local(
-        req.model_copy(update={"corporate_action_evidence": None}), tmp_path / "store", now=NOW
-    )
-    assert rejected.status == "DATA_QUARANTINED" and rejected.dataset is None
-    assert rejected.reasons == ("CORPORATE_ACTION_UNCERTAINTY",)
+    # A locally authored permission hash/reviewer field cannot confer genuine-data permission.
+    with pytest.raises(ValueError, match="GENUINE_DATA_IMPORT_NOT_AUTHORIZED"):
+        import_local(req, tmp_path / "store", now=NOW)
+    assert not (tmp_path / "store").exists()
 
 
 @pytest.mark.parametrize("kind", ["duplicate", "unordered"])

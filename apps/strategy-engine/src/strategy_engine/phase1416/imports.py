@@ -54,6 +54,31 @@ def external(path: Path) -> Path:
 
 def publish(path: Path, raw: bytes) -> None:
     """Exclusive claim; interrupted pending files fail closed, never appear accepted."""
+    # Generic job metadata remains usable; candle payloads require the typed synthetic wrapper.
+    try:
+        value = json.loads(raw)
+    except (ValueError, UnicodeError):
+        value = None
+
+    def contains_candles(item: Any) -> bool:
+        if isinstance(item, dict):
+            return any(k in item for k in ("bars", "candles", "ohlcv")) or any(
+                contains_candles(v) for v in item.values()
+            )
+        return isinstance(item, list) and any(contains_candles(v) for v in item)
+
+    if contains_candles(value):
+        try:
+            imported = Imported.model_validate(value)
+        except ValueError:
+            # Model errors may embed raw input; expose only the fixed boundary reason.
+            raise ValueError("RAW_CANDLE_PERSISTENCE_NOT_AUTHORIZED") from None
+        if (
+            imported.source_class != "SYNTHETIC_FIXTURE"
+            or imported.dataset is None
+            or not imported.dataset.series.synthetic
+        ):
+            raise ValueError("RAW_CANDLE_PERSISTENCE_NOT_AUTHORIZED")
     if path.exists():
         if path.read_bytes() != raw:
             raise ValueError("CONTENT_CONFLICT")
@@ -122,6 +147,11 @@ def evidence(ref: Input | None, expected: dict[str, Any]) -> bool:
 
 
 def import_local(request: Request, storage: Path, *, now: datetime) -> Imported:
+    # Legacy caller-authored permission JSON is not attributable owner/broker permission.
+    # Reject before reading any export or creating output.
+    # Genuine support needs a new reviewed boundary.
+    if request.source_class != "SYNTHETIC_FIXTURE" or request.source != "SYNTHETIC":
+        raise ValueError("GENUINE_DATA_IMPORT_NOT_AUTHORIZED")
     storage = external(storage)
     if now.tzinfo is None or not request.start < request.end <= request.source_timestamp <= now:
         raise ValueError("INVALID_IMPORT_WINDOW")

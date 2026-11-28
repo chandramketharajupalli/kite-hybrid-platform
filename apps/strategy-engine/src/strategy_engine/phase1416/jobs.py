@@ -114,6 +114,10 @@ def load(item: Selection, job: Job, now: datetime) -> Imported:
     if sha(raw) != item.record.sha256:
         raise ValueError("REPLAY_REJECTED:DATASET_FINGERPRINT")
     data = Imported.model_validate(value)
+    if data.dataset is not None and (
+        data.source_class != "SYNTHETIC_FIXTURE" or not data.dataset.series.synthetic
+    ):
+        raise ValueError("GENUINE_DATA_IMPORT_NOT_AUTHORIZED")
     window = next(w for w in job.family.windows if w.months == item.months)
     if (data.symbol, data.start, data.end) != (item.symbol, window.start, window.end):
         raise ValueError("REPLAY_REJECTED:DATASET_IDENTITY")
