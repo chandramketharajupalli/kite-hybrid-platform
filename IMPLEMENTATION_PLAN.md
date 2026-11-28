@@ -16,46 +16,33 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 
 ## Active milestone: working local database connection
 
-**Status: AWAITING LOCAL EXECUTION.** Repository review on 28 November 2026 does
-not establish the current state of any Windows process.
+**Status: BLOCKED after one owner-attended connectivity attempt.**
 
-Target: the existing PostgreSQL cluster at `127.0.0.1:55434`, database
+Target: the existing PostgreSQL 18.6 cluster at `127.0.0.1:55434`, database
 `postgres`, role `phase1456_cluster_admin`, system identifier
 `7703302551191064340`.
 
-The owner already approved `PHASE-14.60I-OWNER-MANUAL-55434-01` in the
-conversation. The latest committed [execution result](docs/operations/phase-14.60j-disposable-result.md)
-at `ef6f3e16705c1a97d2e0aed1c58f18e56c9bb929` says this manual attempt was
-held. Its successful JDBC read was against the separate disposable 55437 target;
-it does not complete this milestone.
+| Completed | Verified result | Current blocker | Next action |
+| --- | --- | --- | --- |
+| [Manual attempt 01](docs/operations/phase-14.60i-manual-55434.md), 28 November 2026 | Startup succeeded. The visible `psql` password prompt timed out after 120 seconds. The fixed SQL produced zero bytes. | Authenticated database and role identity remain unverified. The one-time approval was consumed. | When the owner is at the console with the existing password, authorize a fresh attended window using a new evidence directory. |
 
-### Next action on Windows
+The identity-checked shutdown returned exit 0. A local read of the stopped
+cluster confirmed system identifier `7703302551191064340` and checksum version
+1. The PID file was absent, port 55434 was free, and the protected before/after
+snapshots matched byte for byte.
 
-1. Read the existing [55434 procedure](docs/operations/phase-14.60i-manual-55434.md)
-   and its referenced native commands. Confirm from local evidence that the
-   authorized attempt remains unconsumed.
-2. In the non-elevated owner Windows PowerShell 5.1 console, verify the two
-   procedure-pinned file hashes and run its existing read-only preflight:
-   `scripts/postgres-control/Test-Manual55434Preflight-1460i.ps1`.
-3. If all gates pass, follow that same approved manual sequence: one startup,
-   target identity verification, one visible owner-password prompt with the
-   fixed read-only SQL, and the identity-verified shutdown and evidence checks.
-   Keep the existing deadline, failure handling and no-retry limits.
-4. Record only the sanitized connection result, validated target identity,
-   shutdown result and protected-evidence references here. Keep credentials and
-   private evidence out of Git and chat.
+Private evidence references under the target cluster's
+`evidence/phase-14.60i-manual-01/` directory are `outcome.json`,
+`query-results.csv`, `protected-before.json` and `protected-after.json`.
 
-Do not substitute the old automated runner or the disposable integration
-procedure. This milestone uses the existing approved procedure; it does not
-introduce another cluster or a new process supervisor.
+A fresh window must bind the verified post-shutdown control-file fingerprint
+and a fresh `evidence/phase-14.60i-manual-02/` directory. Recheck all preflight
+conditions immediately before startup. Keep the same [manual procedure](docs/operations/phase-14.60i-manual-55434.md),
+fixed read-only SQL, visible password prompt, identity checks, 300-second limit,
+one shutdown and no retries. Preserve attempt 01 and its evidence.
 
-**Done when:** the fixed authenticated SQL succeeds, its target identity is
-validated, the approved shutdown and before/after checks pass, and the local
-result is recorded. A preflight pass or mock test alone is not completion.
-
-**Current execution limitation:** the reviewing chat has GitHub access but no
-Windows terminal access. The local Codex/owner console must execute the procedure.
-No new database failure has been observed by this repository review.
+The milestone completes when the fixed SQL verifies the authenticated target
+and role, shutdown succeeds, and the protected snapshots match.
 
 ## Queued milestones
 
