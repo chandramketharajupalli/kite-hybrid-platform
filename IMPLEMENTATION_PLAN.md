@@ -29,74 +29,70 @@ history; do not delete branches or use reset/force-push to make the checkout cle
 
 Routine work already authorized by the owner continues without repeated
 confirmation. Request only the specific private interaction or missing decision
-needed to proceed. The database attempt result and execution limits below remain
-in effect.
+needed to proceed. Follow the latest owner-authorized scope below; preserve
+historical attempt records without applying their consumed approval as a veto
+on a newly authorized operation.
 
-## Active milestone: working local database connection
+## Active milestone: reset the local database password and verify connection
 
-**Status: PostgreSQL startup verified in attempt 01; authenticated query pending.**
+**Current owner authorization, 28 November 2026:** "better reset password and proceed".
+This expressly authorizes resetting the existing local PostgreSQL bootstrap
+account password and verifying the connection. Do not ask the owner to approve
+the same reset again or route this task back to the consumed read-only attempt.
 
-Target: the existing PostgreSQL 18.6 cluster at `127.0.0.1:55434`, database
-`postgres`, role `phase1456_cluster_admin`, system identifier
-`7703302551191064340`.
+Target only the existing PostgreSQL 18.6 cluster:
+- Endpoint: `127.0.0.1:55434`
+- Database: `postgres`
+- Role: `phase1456_cluster_admin`
+- System identifier: `7703302551191064340`
+- Data: `C:\Users\Chandram K\AppData\Local\KiteLocalDevelopment\postgres18-55434\data`
 
-| Completed | Verified result | Current blocker | Next action |
-| --- | --- | --- | --- |
-| [Manual attempt 01](docs/operations/phase-14.60i-manual-55434.md), 28 November 2026 | Startup succeeded. The visible `psql` password prompt timed out after 120 seconds. The fixed SQL produced zero bytes. | Authenticated database and role identity remain unverified. The one-time approval was consumed. | Complete the foreground-console handoff below, then use the already-prepared window 02 when its required approval is present. |
+### Execute locally
 
-The identity-checked shutdown returned exit 0. A local read of the stopped
-cluster confirmed system identifier `7703302551191064340` and checksum version
-1. The PID file was absent, port 55434 was free, and the protected before/after
-snapshots matched byte for byte.
+1. In the existing Windows owner session, verify the exact target and stopped
+   state before recovery. Preserve its databases and existing data. Leave the
+   separate 5432 service and other clusters untouched.
+2. Capture and confirm the **new** password through masked local input while
+   the target is stopped. Do not request the old password or a separate READY
+   acknowledgement. Keep the new value out of chat, Git, command arguments,
+   plaintext files, transcripts and diagnostic output.
+3. Use the installed PostgreSQL's native single-user recovery mode against that
+   verified data directory to change only this role's password, using SCRAM.
+   Pass the properly escaped credential-bearing SQL through private process stdin
+   with statement, duration and error-statement logging suppressed for recovery;
+   never echo it. Do not change `pg_hba.conf` to trust, reinstall, reinitialize,
+   create another cluster, or repurpose the disposable initdb helper.
+4. Start the existing target normally and verify a fresh authenticated TCP
+   connection using the new credential. Validate database, role and system
+   identifier. Handle the credential privately during verification; an offline
+   backend exit code alone is not proof of successful authentication.
+5. Record the sanitized reset and connection outcome, the target's final running
+   or stopped state, and the exact next application-startup action. Do not launch
+   another reset if an outcome is uncertain; inspect that specific failure.
 
-Private evidence references under the target cluster's
-`evidence/phase-14.60i-manual-01/` directory are `outcome.json`,
-`query-results.csv`, `protected-before.json` and `protected-after.json`.
+This is a new owner-authorized recovery operation, not a replay of window 01 or
+window 02. The historical read-only packet's approval IDs and human-input
+countdown are not the authorization mechanism for this reset. Preserve the old
+packets and evidence unchanged. Required process identity and secret-handling
+checks still apply.
 
-A fresh window must bind the verified post-shutdown control-file fingerprint
-and a fresh `evidence/phase-14.60i-manual-02/` directory. Recheck all preflight
-conditions immediately before startup. Keep the same [manual procedure](docs/operations/phase-14.60i-manual-55434.md),
-fixed read-only SQL, visible password prompt, identity checks, 300-second limit,
-one shutdown and no retries. Preserve attempt 01 and its evidence.
+**Status: reset authorized; Windows execution and authenticated verification
+remain unperformed by this chat.** The current chat has repository access but
+cannot execute Windows processes. Local Codex must perform the reset and report
+the actual result.
 
-### Correct the password handoff before another startup
+### Historical result
 
-The 120-second password-prompt timeout is not evidence of a rejected password or
-a failed PostgreSQL startup. Do not repeat the unattended timed launch or create
-another database, supervisor or numbered packet to address this timeout.
+Attempt 01 started PostgreSQL successfully. Its password prompt timed out after
+120 seconds and the query produced no data. Identity-verified shutdown succeeded,
+the expected system identifier and checksum version 1 were observed, the target
+PID/listener were absent, and protected snapshots matched. This does not establish
+that the old password was incorrect. Existing private evidence remains under
+`evidence/phase-14.60i-manual-01/`.
 
-Use the already-prepared window 02 and its existing approval request. Local
-Codex must first bring the actual non-elevated owner PowerShell console into view.
-Before starting the operational sequence or its timer, require readiness in
-**that console**, not in a separate chat dialog:
-
-```powershell
-if ((Read-Host 'Have the existing database password ready. Type READY only; do not enter the password here') -cne 'READY') {
-    throw 'OWNER_NOT_READY'
-}
-```
-
-Keep PostgreSQL stopped while waiting for this local acknowledgement. Place this
-step before invoking the existing bound packet; do not edit the sealed packet
-to add it. It performs no database action and does not consume a startup attempt.
-
-After local readiness and the required window-02 approval, execute the existing
-preflight and manual sequence without an intervening chat handoff. Run native
-`psql -W` in that same visible console, with its input available to the owner.
-The password belongs only at the actual `psql` prompt. Keep the existing SQL,
-identity checks, 300-second execution limit and verified shutdown unchanged.
-
-If the local agent cannot provide an owner-interactive console, report that
-specific handoff limitation before startup; do not start a timer and then wait
-for chat input. Report the actual `psql` outcome rather than labelling another
-input timeout as rejected database credentials.
-
-This fixes the handoff procedure, not the unverified database login. Attempt 01
-remains consumed; this repository edit does not claim window 02 was approved or
-executed.
-
-The milestone completes when the fixed SQL verifies the authenticated target
-and role, shutdown succeeds, and the protected snapshots match.
+The previous foreground-readiness workaround is superseded by the owner's reset
+instruction. Do not create another readiness-only plan or numbered approval
+packet before carrying out this authorized recovery.
 
 ## Queued milestones
 
