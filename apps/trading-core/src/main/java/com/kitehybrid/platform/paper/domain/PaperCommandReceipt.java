@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /** Account and operation namespace are part of the identity, never a global order-key claim. */
 public record PaperCommandReceipt(Key key, String payloadSha256, String resultIdentity) {
-    public enum Operation { RESERVE, RECORD_FILL }
+    public enum Operation { RESERVE, RECORD_FILL, CANCEL_RESERVATION }
     public record Key(PaperAccount.Id accountId, Operation operation, String value) {
         public Key {
             Objects.requireNonNull(accountId); Objects.requireNonNull(operation); value = PaperValues.key(value);

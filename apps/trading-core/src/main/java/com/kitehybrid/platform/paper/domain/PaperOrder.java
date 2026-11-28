@@ -9,7 +9,7 @@ import java.util.Objects;
 /** All-or-none synthetic order identity. No broker submission state or execution authority. */
 public record PaperOrder(PaperAccount.Id accountId, OrderId id, InstrumentId instrumentId,
                          OrderSide side, long quantity, Instant recordedAt, State state) {
-    public enum State { RECORDED, RESERVED, FILLED }
+    public enum State { RECORDED, RESERVED, FILLED, CANCELLED }
     public PaperOrder {
         Objects.requireNonNull(accountId); Objects.requireNonNull(id); Objects.requireNonNull(instrumentId);
         Objects.requireNonNull(side); Objects.requireNonNull(recordedAt); Objects.requireNonNull(state);
@@ -22,5 +22,9 @@ public record PaperOrder(PaperAccount.Id accountId, OrderId id, InstrumentId ins
     public PaperOrder filled() {
         if (state != State.RESERVED) throw new IllegalStateException("Paper order is not reserved");
         return new PaperOrder(accountId, id, instrumentId, side, quantity, recordedAt, State.FILLED);
+    }
+    public PaperOrder cancelled() {
+        if (state != State.RESERVED) throw new IllegalStateException("Paper order is not reserved");
+        return new PaperOrder(accountId, id, instrumentId, side, quantity, recordedAt, State.CANCELLED);
     }
 }

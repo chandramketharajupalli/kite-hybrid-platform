@@ -16,6 +16,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -79,6 +80,18 @@ class KiteCallbackBoundaryRegressionTest {
         assertThat(fixture.callback(owner, owner, new MockHttpServletResponse())).isEqualTo(200);
         fixture.clock.now.set(fixture.clock.instant().plus(KiteLoginAttemptUseCase.LIFETIME));
         assertThat(fixture.callback(other, other, new MockHttpServletResponse())).isEqualTo(403);
+        verify(fixture.authentication, times(1)).complete(REQUEST, "success", "login", null);
+    }
+
+    @Test void failedCompletionCannotReuseTheAlreadyConsumedBrowserAttempt() {
+        var fixture = new Fixture();
+        String state = fixture.attempts.start();
+        when(fixture.authentication.complete(REQUEST, "success", "login", null))
+                .thenThrow(new KiteAuthenticationException(KiteAuthenticationException.Code.EXCHANGE_FAILED));
+
+        assertThatThrownBy(() -> fixture.callback(state, state, new MockHttpServletResponse()))
+                .isInstanceOf(KiteAuthenticationException.class);
+        assertThat(fixture.callback(state, state, new MockHttpServletResponse())).isEqualTo(403);
         verify(fixture.authentication, times(1)).complete(REQUEST, "success", "login", null);
     }
 

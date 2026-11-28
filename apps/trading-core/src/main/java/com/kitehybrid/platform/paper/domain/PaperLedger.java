@@ -5,6 +5,7 @@ import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.time.Instant;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -38,6 +39,29 @@ public final class PaperLedger {
 
     public static PaperLedger funded(PaperAccount.Id accountId, BigDecimal capital) {
         return new PaperLedger(PaperAccount.funded(accountId, capital), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+    }
+
+    /** Reconstitutes durable projections; callers must reconcile the complete journal before use. */
+    public static PaperLedger restore(PaperAccount account, Map<OrderId, PaperOrder> orders,
+            Map<OrderId, CapitalReservation> reservations, Map<InstrumentId, PaperPosition> positions,
+            Map<UUID, PaperFill> fills, Map<PaperCommandReceipt.Key, PaperCommandReceipt> receipts) {
+        Objects.requireNonNull(account);
+        orders.forEach((key, value) -> {
+            if (!key.equals(value.id()) || !account.id().equals(value.accountId())) throw new IllegalArgumentException("Paper order scope mismatch");
+        });
+        reservations.forEach((key, value) -> {
+            if (!key.equals(value.orderId()) || !account.id().equals(value.accountId())) throw new IllegalArgumentException("Paper reservation scope mismatch");
+        });
+        positions.forEach((key, value) -> {
+            if (!key.equals(value.instrumentId()) || !account.id().equals(value.accountId())) throw new IllegalArgumentException("Paper position scope mismatch");
+        });
+        fills.forEach((key, value) -> {
+            if (!key.equals(value.id()) || !account.id().equals(value.accountId())) throw new IllegalArgumentException("Paper fill scope mismatch");
+        });
+        receipts.forEach((key, value) -> {
+            if (!key.equals(value.key()) || !account.id().equals(key.accountId())) throw new IllegalArgumentException("Paper receipt scope mismatch");
+        });
+        return new PaperLedger(account, orders, reservations, positions, fills, receipts);
     }
 
     /** Records accounting availability only; cashBound is supplied explicitly, not a risk/slippage default. */
@@ -141,6 +165,35 @@ public final class PaperLedger {
         var changedAccount = new PaperAccount(account.id(), account.contributedCapital(), cash, reservedCash,
                 realized, Math.incrementExact(account.revision()));
         return new PaperLedger(changedAccount, newOrders, newReservations, newPositions, newFills, newReceipts);
+    }
+
+    /** Releases an unfilled synthetic reservation only; no broker cancel or halt/EOD policy. */
+    public PaperLedger cancelReservation(String idempotencyKey, OrderId orderId, Instant cancelledAt) {
+        Objects.requireNonNull(orderId); Objects.requireNonNull(cancelledAt);
+        var key = new PaperCommandReceipt.Key(account.id(), PaperCommandReceipt.Operation.CANCEL_RESERVATION, idempotencyKey);
+        String payload = digest(orderId.value(), cancelledAt);
+        if (replayed(key, payload)) return this;
+        var order = orders.get(orderId);
+        var reservation = reservations.get(orderId);
+        if (order == null || reservation == null || order.state() != PaperOrder.State.RESERVED
+                || cancelledAt.isBefore(order.recordedAt()))
+            throw new IllegalArgumentException("Only an unfilled paper reservation can be cancelled");
+        var newPositions = new HashMap<>(positions);
+        if (reservation.sellUnits() > 0) {
+            var position = positions.get(order.instrumentId());
+            if (position == null || position.reservedSellUnits() < reservation.sellUnits())
+                throw new IllegalStateException("Paper reservation mismatch");
+            newPositions.put(order.instrumentId(), new PaperPosition(account.id(), order.instrumentId(),
+                    position.quantity(), position.inventoryCost(), position.reservedSellUnits() - reservation.sellUnits()));
+        }
+        var newOrders = new HashMap<>(orders); newOrders.put(orderId, order.cancelled());
+        var newReservations = new HashMap<>(reservations); newReservations.remove(orderId);
+        var newReceipts = new HashMap<>(receipts);
+        newReceipts.put(key, new PaperCommandReceipt(key, payload, orderId.value().toString()));
+        var changedAccount = new PaperAccount(account.id(), account.contributedCapital(), account.cash(),
+                account.reservedCash().subtract(reservation.cash()), account.realizedNetPnl(),
+                Math.incrementExact(account.revision()));
+        return new PaperLedger(changedAccount, newOrders, newReservations, newPositions, fills, newReceipts);
     }
 
     /** Supplied synthetic marks only. No freshness/risk policy or current-market assertion is inferred. */

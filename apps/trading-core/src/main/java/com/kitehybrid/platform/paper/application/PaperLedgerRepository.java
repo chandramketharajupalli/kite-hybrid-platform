@@ -3,9 +3,10 @@ package com.kitehybrid.platform.paper.application;
 import com.kitehybrid.platform.paper.domain.PaperAccount;
 import com.kitehybrid.platform.paper.domain.PaperLedger;
 import java.util.function.Function;
+import java.util.List;
 
 /**
- * Future durable transaction port; no implementation or Spring registration exists in this slice.
+ * Durable transaction port; the explicit PostgreSQL adapter has no automatic Spring registration.
  * Implementations must serialize the account, atomically persist the full revision and scoped receipts,
  * roll back on failure, commit before returning, and never invoke broker/network APIs inside a transaction.
  */
@@ -16,5 +17,13 @@ public interface PaperLedgerRepository {
         PaperLedger snapshot();
         /** Must reject a revision conflict and commit all maps/receipts or none; never repair silently. */
         void replace(long expectedRevision, PaperLedger replacement);
+
+        /** Immutable original funded state. Legacy adapters fail closed until journal support exists. */
+        default PaperLedger genesis() { throw new UnsupportedOperationException("Paper journal support required"); }
+        default List<PaperJournalEntry> journal() { throw new UnsupportedOperationException("Paper journal support required"); }
+        /** Snapshot, event and receipts must commit atomically; callback failure rolls back all staged effects. */
+        default void replaceWithEvent(long expectedRevision, PaperLedger replacement, PaperJournalEntry event) {
+            throw new UnsupportedOperationException("Atomic paper journal support required");
+        }
     }
 }
