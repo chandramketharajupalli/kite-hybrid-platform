@@ -54,7 +54,7 @@ class NativePostgresPaperLedgerRepositoryIntegrationTest {
         var identity = check.queryForMap("SELECT system_identifier::text AS system_identifier," +
                 "current_setting('data_directory') AS data_directory,current_setting('server_version_num') AS version," +
                 "current_database() AS database,current_user AS username,inet_server_port() AS port," +
-                "inet_server_addr()::text AS address,pg_is_in_recovery() AS recovery," +
+                "host(inet_server_addr()) AS address,pg_is_in_recovery() AS recovery," +
                 "current_setting('fsync') AS fsync,current_setting('synchronous_commit') AS synchronous_commit," +
                 "current_setting('data_checksums') AS data_checksums," +
                 "shobj_description((SELECT oid FROM pg_database WHERE datname=current_database()),'pg_database') AS marker " +
