@@ -1,5 +1,10 @@
 # kite-hybrid-platform
 
+[Phase 14.60E](docs/operations/phase-14.60e-execution.md) adds durable synthetic
+paper risk admission, explicit restart recovery, approved paper-only limits and
+calendar-bound EOD workflows using the existing ledger. Database execution and
+the owner-operated operational connectivity result are reported separately.
+
 [Phase 14.60D](docs/operations/phase-14.60d-execution.md) adds an explicitly
 constructed PostgreSQL adapter for the synthetic paper journal and an unwired
 paper risk/EOD evaluator. Its new migration is opt-in; database integration and
