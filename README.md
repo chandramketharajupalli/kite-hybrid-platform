@@ -1,5 +1,11 @@
 # kite-hybrid-platform
 
+[Phase 14.60F](docs/operations/phase-14.60f-execution.md) adds a dedicated paper-only
+deployment profile, guarded daily sessions, Python-to-Java synthetic signals,
+evidence-backed paper execution and secured monitoring APIs. Runtime and scheduling
+are disabled by default; operational provisioning and startup require the separate
+reviewed deployment package.
+
 [Phase 14.60E](docs/operations/phase-14.60e-execution.md) adds durable synthetic
 paper risk admission, explicit restart recovery, approved paper-only limits and
 calendar-bound EOD workflows using the existing ledger. Database execution and
