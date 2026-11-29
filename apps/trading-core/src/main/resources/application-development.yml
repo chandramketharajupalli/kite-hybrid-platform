@@ -1,4 +1,4 @@
-# Local dependencies supplied by Docker Compose; credentials are external.
+# Use the existing local PostgreSQL instance; credentials are supplied externally.
 spring:
   config:
     activate:

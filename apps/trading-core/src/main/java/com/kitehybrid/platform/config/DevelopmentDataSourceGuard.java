@@ -11,8 +11,8 @@ import org.springframework.core.env.ConfigurableEnvironment;
 
 /** Local configuration policy only: never opens a JDBC connection or verifies database privileges. */
 public final class DevelopmentDataSourceGuard {
-    private static final String PRIMARY_URL = "jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev";
-    private static final String REGISTRY_URL = "jdbc:postgresql://127.0.0.1:55432/phase1447o_registry_dev";
+    private static final String PRIMARY_URL = "jdbc:postgresql://127.0.0.1:55434/phase1447o_app_dev";
+    private static final String REGISTRY_URL = "jdbc:postgresql://127.0.0.1:55434/phase1447o_registry_dev";
     private static final String REGISTRY = "operator.entra-development.";
     private static final Set<String> PROFILES = Set.of("development", "entra-development");
     private static final Set<String> DATASOURCE_KEYS = Set.of("url", "username", "password");

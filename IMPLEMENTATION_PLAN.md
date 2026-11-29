@@ -66,48 +66,94 @@ The remote reviewing chat did not execute the Windows commands.
 Continue on `develop` using the verified 55434 cluster. Do not reopen password
 recovery or create another infrastructure workstream.
 
-### Concrete source findings
+### Implemented startup path — 29 November 2026
 
-- `DevelopmentDataSourceGuard.java` currently pins the application URL to
-  `jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev` and runtime role
-  `phase1447o_app_runtime`. The old 55432 binding must be deliberately aligned
-  with the verified 55434 cluster while retaining the dedicated application
-  identity and the guard's other checks.
-- `scripts/Start-NativeDevelopment.ps1` is a validation-only preparation script,
-  including without `-DryRun`; it contains no application-start path. Do not
-  report it as a running application.
-- `scripts/Use-DevelopmentInfrastructure.ps1` requires Docker/Compose and writes
-  a 5432 datasource URL. Do not use that loader for this native 55434 setup.
-- Flyway and SQL initialization are disabled in the current configuration.
-  The successful bootstrap connection does not establish that the application
-  database, role, grants or tables exist.
+The application target now uses port `55434`. The fixed application and registry
+database/role identities and all other datasource guard predicates are retained.
+Four affected configuration test classes include explicit rejection of the
+retired 55432 port and bootstrap identities.
 
-### Next implementation and execution steps
+The executable entry point is now `scripts/Initialize-LocalApplication.ps1`.
+Run it in **Windows PowerShell 5.1**, from the existing `develop` checkout after
+synchronizing this change while preserving the existing staged/unstaged work:
 
-1. Correct the existing native application target to the verified cluster and
-   run the relevant configuration regressions. Preserve the loopback restriction,
-   dedicated runtime identity and trading safeguards; do not remove the guard
-   or configure Spring with the bootstrap superuser to force startup.
-2. Check the existing application database/runtime-role state locally. Reuse
-   existing valid bindings and complete only the application setup required on
-   this same cluster. Keep credentials in the local private configuration.
-3. Use the existing JDK 21 and Maven entry point with an explicitly active
-   `development` profile and the application datasource binding. Use
-   `-Duser.timezone=UTC` for the application JVM. For this initial startup keep
-   Kite REST, market data and order execution disabled, PAPER mode selected,
-   live trading disabled and the emergency stop enabled.
-4. Verify the actual Spring Boot startup and local
-   `/actuator/health/readiness` result with database health included. The basic
-   disabled-feature startup does not require enabling Entra/TLS or Redis.
+```powershell
+Set-Location 'D:\Yogendra\kite-hybrid-platform'
+.\scripts\Initialize-LocalApplication.ps1 -Start
+```
 
-The Maven entry point, after the configuration is corrected, is
-`mvnw.cmd -pl apps/trading-core -Dspring-boot.run.jvmArguments=-Duser.timezone=UTC spring-boot:run`.
-This is not a claim that the current unmodified 55432 configuration can launch
-against 55434.
+The command uses an existing JDK 21 and the repository Maven wrapper. It installs
+no JDK, database server, Docker or other infrastructure. An existing JDK can be
+selected explicitly with `-JavaHome` if automatic discovery cannot find it.
 
-**Done when:** the application runs locally with its intended application
-database/runtime role, readiness reports UP, and provider/trading operations
-remain disabled during this startup verification.
+The command performs these steps in order:
+
+1. Require the already-running local PostgreSQL listener on 55434. Run the four
+   targeted Java configuration test classes, compile/run the database helper's
+   20 isolated tests and run the inert PowerShell launcher checks before
+   attempting database setup.
+2. Ask for the **existing, working bootstrap password** in a local masked prompt.
+   Verify the server's exact system identifier, port, address, PostgreSQL major
+   version and bootstrap account before any database mutation.
+3. Inspect the dedicated application resources. Reuse a complete valid resource
+   set without password or privilege changes. Otherwise create only the missing
+   restricted owner/runtime roles and `phase1447o_app_dev` database on this
+   cluster, or resume a helper-marked partial setup. Preserve and reject an
+   unrelated or unproven collision; do not reset passwords or delete resources.
+4. For a new runtime account, generate its password and save a Windows
+   DPAPI-encrypted `PSCredential` in the private local application directory
+   **before** creating the role. Existing account credentials are requested
+   locally only if no saved credential is available. No password is printed,
+   placed on a command line or committed.
+5. Prove a fresh connection as `phase1447o_app_runtime`, verifying the
+   application database and effective restrictions. This milestone grants only
+   database `CONNECT`; it runs no schema migrations. The disabled-feature
+   startup and JDBC health check do not require application tables yet.
+6. Start the actual `TradingCoreApplication` in the foreground with explicit
+   `development` profile, UTC, loopback HTTP and the dedicated runtime identity.
+   Kite REST, market data, order execution, live trading, Entra and Redis health
+   remain disabled; PAPER mode and the emergency stop remain enabled. Flyway and
+   SQL initialization remain disabled.
+
+The bootstrap setup and application processes use temporary process settings;
+the command does not change global Java or environment configuration. The
+runtime credential is kept at:
+
+```text
+%LOCALAPPDATA%\KiteLocalDevelopment\postgres18-55434\application\phase1447o-app-runtime.credential.xml
+```
+
+The foreground console stays open while the application runs. Check readiness
+in another local PowerShell window:
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:8080/actuator/health/readiness'
+```
+
+**Done when:** the actual application starts and this endpoint returns
+`status: UP`, including a successful JDBC health check. Record that local
+response before marking this milestone complete.
+
+For subsequent starts, `scripts/Start-LocalApplication.ps1` can reuse the saved
+runtime credential without the bootstrap account. It accepts `-JavaHome` for an
+existing JDK 21 and `-Port` if a different local HTTP port is needed.
+
+The historical `Start-NativeDevelopment.ps1` remains a validation-only
+preparation script. The Docker/Compose-based `Use-DevelopmentInfrastructure.ps1`
+does not apply to this native setup. Neither is the new startup entry point.
+
+### Validation and execution status
+
+- **Passed here:** compilation and 20 executable JDK-only database-helper tests
+  using transaction-aware JDBC fakes; Java source syntax checks; independent
+  source reviews of the helper, launcher, initializer and relevant Spring
+  startup/health configuration.
+- **Pending on Windows:** the four-class Spring/JUnit gate, inert PowerShell
+  execution, actual SQL setup/runtime authentication, Spring Boot startup and
+  HTTP readiness. These are built into or immediately follow the command above.
+- No Windows database setup, application launch or provider request was executed
+  from the remote reviewing chat. This source implementation is ready for local
+  execution; it is not evidence of a running application.
 
 ## Queued milestones
 
@@ -121,3 +167,4 @@ Completed | Verified result | Current blocker | Next action
 
 Update this file when the active milestone advances. Do not claim application
 startup, database connectivity or genuine authentication from source review.
+

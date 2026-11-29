@@ -20,8 +20,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Synthetic property binding only: never starts the application, reads secrets or opens JDBC. */
 class DevelopmentDataSourceGuardTest {
-    private static final String PRIMARY = "jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev";
-    private static final String REGISTRY = "jdbc:postgresql://127.0.0.1:55432/phase1447o_registry_dev";
+    private static final String PRIMARY = "jdbc:postgresql://127.0.0.1:55434/phase1447o_app_dev";
+    private static final String REGISTRY = "jdbc:postgresql://127.0.0.1:55434/phase1447o_registry_dev";
     private static final String PRIMARY_USER = "phase1447o_app_runtime";
     private static final String REGISTRY_USER = "phase1447o_registry_runtime";
     private static final String REGISTRY_FILE = Path.of("target", "synthetic-registry-secret-not-read")
@@ -72,6 +72,34 @@ class DevelopmentDataSourceGuardTest {
         assertDoesNotThrow(() -> DevelopmentDataSourceGuard.validateRegistry(REGISTRY, REGISTRY_USER, REGISTRY_FILE));
     }
 
+    @Test void retired55432TargetsAreRejectedForBothDatasources() {
+        var values = approved();
+        values.put("spring.datasource.url", PRIMARY.replace(":55434/", ":55432/"));
+        assertEquals("Development datasource configuration rejected: primary-target",
+                rejected(environment(values)).getMessage());
+        var registryFailure = assertThrows(IllegalArgumentException.class,
+                () -> DevelopmentDataSourceGuard.validateRegistry(
+                        REGISTRY.replace(":55434/", ":55432/"), REGISTRY_USER, REGISTRY_FILE));
+        assertEquals("Development datasource configuration rejected: registry-target",
+                registryFailure.getMessage());
+    }
+
+    @Test void successfulBootstrapLoginCannotBecomeAnApplicationOrRegistryIdentity() {
+        var values = approved();
+        values.put("spring.datasource.url", "jdbc:postgresql://127.0.0.1:55434/postgres");
+        values.put("spring.datasource.username", "phase1456_cluster_admin");
+        assertEquals("Development datasource configuration rejected: primary-target",
+                rejected(environment(values)).getMessage());
+        values.put("spring.datasource.url", PRIMARY);
+        assertEquals("Development datasource configuration rejected: primary-identity",
+                rejected(environment(values)).getMessage());
+        var registryFailure = assertThrows(IllegalArgumentException.class,
+                () -> DevelopmentDataSourceGuard.validateRegistry(REGISTRY,
+                        "phase1456_cluster_admin", REGISTRY_FILE));
+        assertEquals("Development datasource configuration rejected: registry-identity",
+                registryFailure.getMessage());
+    }
+
     @Test void primaryGuardAlsoAppliesWithoutTheEntraProfileOrRegistry() {
         var values = approved();
         values.keySet().removeIf(name -> name.startsWith("operator.entra-development."));
@@ -85,25 +113,25 @@ class DevelopmentDataSourceGuardTest {
     static Stream<String> unsafePrimaryUrls() {
         return Stream.of(
                 "", " ", "${MISSING_DATABASE_URL}",
-                "jdbc:postgresql://localhost:55432/phase1447o_app_dev",
-                "jdbc:postgresql://127.0.0.2:55432/phase1447o_app_dev",
-                "jdbc:postgresql://database.example.invalid:55432/phase1447o_app_dev",
+                "jdbc:postgresql://localhost:55434/phase1447o_app_dev",
+                "jdbc:postgresql://127.0.0.2:55434/phase1447o_app_dev",
+                "jdbc:postgresql://database.example.invalid:55434/phase1447o_app_dev",
                 "jdbc:postgresql://127.0.0.1:5432/phase1447o_app_dev",
                 "jdbc:postgresql://127.0.0.1:55433/phase1447o_app_dev",
                 "jdbc:postgresql://127.0.0.1/phase1447o_app_dev",
                 "jdbc:postgresql:phase1447o_app_dev",
-                "jdbc:postgresql://127.0.0.1:55432/phase1447o_registry_dev",
-                "jdbc:postgresql://127.0.0.1:55432/phase1447o_fixture",
-                "jdbc:postgresql://127.0.0.1:55432/migration_evidence",
-                "jdbc:postgresql://127.0.0.1:55432/production",
-                "jdbc:mysql://127.0.0.1:55432/phase1447o_app_dev",
+                "jdbc:postgresql://127.0.0.1:55434/phase1447o_registry_dev",
+                "jdbc:postgresql://127.0.0.1:55434/phase1447o_fixture",
+                "jdbc:postgresql://127.0.0.1:55434/migration_evidence",
+                "jdbc:postgresql://127.0.0.1:55434/production",
+                "jdbc:mysql://127.0.0.1:55434/phase1447o_app_dev",
                 PRIMARY + "?user=postgres", PRIMARY + "?password=" + SECRET,
                 PRIMARY + "?socketFactory=untrusted.Factory", PRIMARY + "#fragment",
                 PRIMARY + "/", PRIMARY + ";user=postgres", PRIMARY + "\n",
                 " " + PRIMARY, PRIMARY.replace("app_dev", "app%5fdev"),
-                "jdbc:postgresql://postgres:" + SECRET + "@127.0.0.1:55432/phase1447o_app_dev",
-                "jdbc:postgresql://127.0.0.1:55432,remote.invalid:5432/phase1447o_app_dev",
-                "jdbc:postgresql://[::1]:55432/phase1447o_app_dev",
+                "jdbc:postgresql://postgres:" + SECRET + "@127.0.0.1:55434/phase1447o_app_dev",
+                "jdbc:postgresql://127.0.0.1:55434,remote.invalid:5432/phase1447o_app_dev",
+                "jdbc:postgresql://[::1]:55434/phase1447o_app_dev",
                 "jdbc:postgresql://127.0.0.1:not-a-port/phase1447o_app_dev");
     }
 
@@ -142,8 +170,8 @@ class DevelopmentDataSourceGuardTest {
                 Arguments.of(REGISTRY, null, REGISTRY_FILE),
                 Arguments.of(REGISTRY, REGISTRY_USER, null),
                 Arguments.of(PRIMARY, REGISTRY_USER, REGISTRY_FILE),
-                Arguments.of(REGISTRY.replace("55432", "5432"), REGISTRY_USER, REGISTRY_FILE),
-                Arguments.of(REGISTRY.replace("55432", "55433"), REGISTRY_USER, REGISTRY_FILE),
+                Arguments.of(REGISTRY.replace("55434", "5432"), REGISTRY_USER, REGISTRY_FILE),
+                Arguments.of(REGISTRY.replace("55434", "55433"), REGISTRY_USER, REGISTRY_FILE),
                 Arguments.of(REGISTRY.replace("127.0.0.1", "localhost"), REGISTRY_USER, REGISTRY_FILE),
                 Arguments.of(REGISTRY.replace("registry_dev", "fixture"), REGISTRY_USER, REGISTRY_FILE),
                 Arguments.of(REGISTRY.replace("phase1447o_registry_dev", "migration_evidence"), REGISTRY_USER, REGISTRY_FILE),

@@ -37,7 +37,7 @@ class DevelopmentDataSourceStartupTest {
                     environment.setActiveProfiles("development", "entra-development");
                 })
                 .withUserConfiguration(DevelopmentDataSourceConfiguration.class)
-                .withPropertyValues("spring.datasource.url=jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev",
+                .withPropertyValues("spring.datasource.url=jdbc:postgresql://127.0.0.1:55434/phase1447o_app_dev",
                         "spring.datasource.username=phase1447o_app_runtime", "spring.datasource.password=synthetic-only",
                         "spring.flyway.enabled=false", "spring.sql.init.mode=never");
     }
@@ -63,7 +63,7 @@ class DevelopmentDataSourceStartupTest {
                         assertThat(context).hasNotFailed().hasSingleBean(DataSource.class).doesNotHaveBean(Flyway.class);
                         assertThat(pools.constructed()).hasSize(1);
                         var pool = pools.constructed().getFirst();
-                        verify(pool).setJdbcUrl("jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev");
+                        verify(pool).setJdbcUrl("jdbc:postgresql://127.0.0.1:55434/phase1447o_app_dev");
                         verify(pool).setUsername("phase1447o_app_runtime");
                         verify(pool, never()).getConnection();
                     });
@@ -74,11 +74,14 @@ class DevelopmentDataSourceStartupTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "spring.datasource.url=jdbc:postgresql://127.0.0.1:5432/phase1447o_app_dev",
+            "spring.datasource.url=jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev",
+            "spring.datasource.url=jdbc:postgresql://127.0.0.1:55434/postgres",
             "spring.datasource.username=postgres",
-            "spring.datasource.hikari.jdbc-url=jdbc:postgresql://127.0.0.1:55432/phase1447o_fixture",
+            "spring.datasource.username=phase1456_cluster_admin",
+            "spring.datasource.hikari.jdbc-url=jdbc:postgresql://127.0.0.1:55434/phase1447o_fixture",
             "spring.flyway.enabled=true", "spring.sql.init.mode=always",
             "operator.entra-development.enabled=true", "trading.emergency-stop=false",
-            "operator.entra-development.database-url=jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev",
+            "operator.entra-development.database-url=jdbc:postgresql://127.0.0.1:55434/phase1447o_app_dev",
             "spring.main.lazy-initialization=true"
     })
     void directStartupRejectsBeforePoolOrMigrationConstruction(String override) {
@@ -115,7 +118,7 @@ class DevelopmentDataSourceStartupTest {
 
     @Test void latePropertySourceIsCheckedBeforeSingletonConstruction() throws Exception {
         Path file = directory.resolve("late.properties");
-        Files.writeString(file, "spring.datasource.hikari.jdbc-url=jdbc:postgresql://127.0.0.1:55432/protected\n");
+        Files.writeString(file, "spring.datasource.hikari.jdbc-url=jdbc:postgresql://127.0.0.1:55434/protected\n");
         try (var pools = mockConstruction(HikariDataSource.class)) {
             runner().withPropertyValues("guard.test.override=" + file.toUri())
                     .withUserConfiguration(LateConfiguration.class)

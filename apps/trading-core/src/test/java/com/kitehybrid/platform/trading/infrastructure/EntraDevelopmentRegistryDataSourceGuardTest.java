@@ -23,7 +23,7 @@ import static org.mockito.Mockito.*;
 
 /** Calls only the isolated factory; constructor interception makes any JDBC regression inert. */
 class EntraDevelopmentRegistryDataSourceGuardTest {
-    private static final String URL = "jdbc:postgresql://127.0.0.1:55432/phase1447o_registry_dev";
+    private static final String URL = "jdbc:postgresql://127.0.0.1:55434/phase1447o_registry_dev";
     private static final String USER = "phase1447o_registry_runtime";
     private static final String SECRET = "synthetic-registry-password-not-for-disclosure";
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-01T00:00:00Z"), ZoneOffset.UTC);
@@ -40,7 +40,9 @@ class EntraDevelopmentRegistryDataSourceGuardTest {
                 Arguments.of(null, USER),
                 Arguments.of("", USER),
                 Arguments.of(URL.replace("127.0.0.1", "localhost"), USER),
-                Arguments.of(URL.replace("55432", "5432"), USER),
+                Arguments.of(URL.replace("55434", "5432"), USER),
+                Arguments.of(URL.replace("55434", "55432"), USER),
+                Arguments.of(URL, "phase1456_cluster_admin"),
                 Arguments.of(URL.replace("registry_dev", "app_dev"), USER),
                 Arguments.of(URL.replace("registry_dev", "fixture"), USER),
                 Arguments.of(URL + "?password=" + SECRET, USER),
