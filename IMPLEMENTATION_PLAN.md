@@ -33,74 +33,87 @@ needed to proceed. Follow the latest owner-authorized scope below; preserve
 historical attempt records without applying their consumed approval as a veto
 on a newly authorized operation.
 
-## Active milestone: reset the local database password and verify connection
+## Completed milestone: working local database connection
 
-**Current owner authorization, 28 November 2026:** "better reset password and proceed".
-This expressly authorizes resetting the existing local PostgreSQL bootstrap
-account password and verifying the connection. Do not ask the owner to approve
-the same reset again or route this task back to the consumed read-only attempt.
+**COMPLETE — 29 November 2026, verified from the owner's pasted Windows terminal
+output.** The existing server started successfully, accepted the entered password
+and returned this result inside a read-only transaction:
 
-Target only the existing PostgreSQL 18.6 cluster:
-- Endpoint: `127.0.0.1:55434`
-- Database: `postgres`
-- Role: `phase1456_cluster_admin`
-- System identifier: `7703302551191064340`
-- Data: `C:\Users\Chandram K\AppData\Local\KiteLocalDevelopment\postgres18-55434\data`
+| Field | Verified value |
+| --- | --- |
+| Database user | `phase1456_cluster_admin` |
+| Database | `postgres` |
+| Server address | `127.0.0.1` |
+| Server port | `55434` |
+| System identifier | `7703302551191064340` |
 
-### Execute locally
+The query completed with `BEGIN`, one result row and `ROLLBACK`.
+The rollback intentionally ended the read-only verification transaction; it was
+not an authentication failure. The server was left running by that command.
 
-1. In the existing Windows owner session, verify the exact target and stopped
-   state before recovery. Preserve its databases and existing data. Leave the
-   separate 5432 service and other clusters untouched.
-2. Capture and confirm the **new** password through masked local input while
-   the target is stopped. Do not request the old password or a separate READY
-   acknowledgement. Keep the new value out of chat, Git, command arguments,
-   plaintext files, transcripts and diagnostic output.
-3. Use the installed PostgreSQL's native single-user recovery mode against that
-   verified data directory to change only this role's password, using SCRAM.
-   Pass the properly escaped credential-bearing SQL through private process stdin
-   with statement, duration and error-statement logging suppressed for recovery;
-   never echo it. Do not change `pg_hba.conf` to trust, reinstall, reinitialize,
-   create another cluster, or repurpose the disposable initdb helper.
-4. Start the existing target normally and verify a fresh authenticated TCP
-   connection using the new credential. Validate database, role and system
-   identifier. Handle the credential privately during verification; an offline
-   backend exit code alone is not proof of successful authentication.
-5. Record the sanitized reset and connection outcome, the target's final running
-   or stopped state, and the exact next application-startup action. Do not launch
-   another reset if an outcome is uncertain; inspect that specific failure.
+The entered password works. **Do not reset it or initialize a fresh cluster to
+solve the previous connection refusal.** The pending reset/fresh-setup fallback
+is no longer needed and is superseded by this successful result. Keep the
+credential private and preserve the existing data directory:
+`C:\Users\Chandram K\AppData\Local\KiteLocalDevelopment\postgres18-55434\data`.
 
-This is a new owner-authorized recovery operation, not a replay of window 01 or
-window 02. The historical read-only packet's approval IDs and human-input
-countdown are not the authorization mechanism for this reset. Preserve the old
-packets and evidence unchanged. Required process identity and secret-handling
-checks still apply.
+This record proves the local PostgreSQL connection. It does not claim application
+startup, provisioned application schemas/roles or genuine Kite authentication.
+The remote reviewing chat did not execute the Windows commands.
 
-**Status: reset authorized; Windows execution and authenticated verification
-remain unperformed by this chat.** The current chat has repository access but
-cannot execute Windows processes. Local Codex must perform the reset and report
-the actual result.
+## Active milestone: application startup on the existing Windows machine
 
-### Historical result
+Continue on `develop` using the verified 55434 cluster. Do not reopen password
+recovery or create another infrastructure workstream.
 
-Attempt 01 started PostgreSQL successfully. Its password prompt timed out after
-120 seconds and the query produced no data. Identity-verified shutdown succeeded,
-the expected system identifier and checksum version 1 were observed, the target
-PID/listener were absent, and protected snapshots matched. This does not establish
-that the old password was incorrect. Existing private evidence remains under
-`evidence/phase-14.60i-manual-01/`.
+### Concrete source findings
 
-The previous foreground-readiness workaround is superseded by the owner's reset
-instruction. Do not create another readiness-only plan or numbered approval
-packet before carrying out this authorized recovery.
+- `DevelopmentDataSourceGuard.java` currently pins the application URL to
+  `jdbc:postgresql://127.0.0.1:55432/phase1447o_app_dev` and runtime role
+  `phase1447o_app_runtime`. The old 55432 binding must be deliberately aligned
+  with the verified 55434 cluster while retaining the dedicated application
+  identity and the guard's other checks.
+- `scripts/Start-NativeDevelopment.ps1` is a validation-only preparation script,
+  including without `-DryRun`; it contains no application-start path. Do not
+  report it as a running application.
+- `scripts/Use-DevelopmentInfrastructure.ps1` requires Docker/Compose and writes
+  a 5432 datasource URL. Do not use that loader for this native 55434 setup.
+- Flyway and SQL initialization are disabled in the current configuration.
+  The successful bootstrap connection does not establish that the application
+  database, role, grants or tables exist.
+
+### Next implementation and execution steps
+
+1. Correct the existing native application target to the verified cluster and
+   run the relevant configuration regressions. Preserve the loopback restriction,
+   dedicated runtime identity and trading safeguards; do not remove the guard
+   or configure Spring with the bootstrap superuser to force startup.
+2. Check the existing application database/runtime-role state locally. Reuse
+   existing valid bindings and complete only the application setup required on
+   this same cluster. Keep credentials in the local private configuration.
+3. Use the existing JDK 21 and Maven entry point with an explicitly active
+   `development` profile and the application datasource binding. Use
+   `-Duser.timezone=UTC` for the application JVM. For this initial startup keep
+   Kite REST, market data and order execution disabled, PAPER mode selected,
+   live trading disabled and the emergency stop enabled.
+4. Verify the actual Spring Boot startup and local
+   `/actuator/health/readiness` result with database health included. The basic
+   disabled-feature startup does not require enabling Entra/TLS or Redis.
+
+The Maven entry point, after the configuration is corrected, is
+`mvnw.cmd -pl apps/trading-core -Dspring-boot.run.jvmArguments=-Duser.timezone=UTC spring-boot:run`.
+This is not a claim that the current unmodified 55432 configuration can launch
+against 55434.
+
+**Done when:** the application runs locally with its intended application
+database/runtime role, readiness reports UP, and provider/trading operations
+remain disabled during this startup verification.
 
 ## Queued milestones
 
-1. **Application startup:** start the application on this machine with its
-   verified intended database binding and pass the relevant health checks.
-2. **Genuine Kite authentication:** complete the owner-assisted real login,
+1. **Genuine Kite authentication:** complete the owner-assisted real login,
    callback validation, token exchange and intended encrypted-store readback.
-3. Resume the existing strategy implementation and validation plan.
+2. Resume the existing strategy implementation and validation plan.
 
 ## Session update format
 
