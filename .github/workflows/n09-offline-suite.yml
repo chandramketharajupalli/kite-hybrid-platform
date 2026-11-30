@@ -1,0 +1,70 @@
+# INERT PROPOSAL. Future path: .github/workflows/n09-offline-suite.yml
+# Publication, new host designation and one bound manual run require approval.
+name: N09 synthetic offline suite
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval:
+        description: Approved route/run identifier N09-SUITE-WINDOWS-CI-01
+        required: true
+        type: string
+      expected_commit:
+        description: Reviewed 40-character develop integration commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n09-synthetic-offline-suite
+  cancel-in-progress: false
+
+jobs:
+  suite:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Check manual authorization inputs and commit binding
+        shell: pwsh
+        env:
+          N09_APPROVAL: ${{ inputs.approval }}
+          N09_EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or $env:GITHUB_REF -cne 'refs/heads/develop' -or $env:GITHUB_RUN_ATTEMPT -cne '1') { throw 'MANUAL_ROUTE_CONTEXT_GATE' }
+          if ($env:N09_APPROVAL -cne 'N09-SUITE-WINDOWS-CI-01' -or $env:N09_EXPECTED_COMMIT -cnotmatch '^[A-Fa-f0-9]{40}$' -or -not [string]::Equals($env:GITHUB_SHA,$env:N09_EXPECTED_COMMIT,[StringComparison]::OrdinalIgnoreCase)) { throw 'APPROVAL_COMMIT_GATE' }
+
+      - name: Checkout the bound commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, Node 24
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+          lfs: false
+          clean: false
+          set-safe-directory: false
+
+      - name: Compile and validate the frozen synthetic source suite once
+        id: suite
+        shell: pwsh
+        env:
+          N09_APPROVAL: ${{ inputs.approval }}
+          N09_EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & (Join-Path $env:GITHUB_WORKSPACE 'tools/offline-console-suite/Invoke-OfflineSuiteCi.ps1') -Approval $env:N09_APPROVAL -ExpectedCommit $env:N09_EXPECTED_COMMIT -ManifestSha256 '38357EC8D5ABE05CE058714C7C4B04EBDDD74A0385199031BB077F603164F569'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Retain only the fixed sanitized result JSON
+        if: ${{ always() && steps.suite.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, Node 24
+        with:
+          name: n09-suite-result-${{ github.run_id }}
+          path: ${{ runner.temp }}/n09-offline-suite-01/evidence/result-01.json
+          retention-days: 1
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false

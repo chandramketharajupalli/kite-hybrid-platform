@@ -1,0 +1,57 @@
+{
+  "Format": "N09.SuiteCi.Profile.v1",
+  "ApprovalIdentifier": "N09-SUITE-WINDOWS-CI-01",
+  "Intent": "PROPOSED_NEW_ROUTE_OWNER_APPROVAL_REQUIRED",
+  "Repository": "chandramketharajupalli/kite-hybrid-platform",
+  "ExpectedRef": "refs/heads/develop",
+  "Route": "PROPOSED_GITHUB_HOSTED_WINDOWS2025_X64_SOURCE_VALIDATION",
+  "CaseCount": 19,
+  "ProgramMain": "KiteQueueMetadata.QueueOfflineTests",
+  "OutputBasename": "QueueProbeOfflineTests.v3.exe",
+  "CompilerPath": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe",
+  "Sources": [
+    {
+      "Path": "QueueMetadataProbe.v2.cs",
+      "SHA256": "D5DC2DC35899C9906A14B667CFF638B8604ACBC1040EE9B5693696700D1CD369"
+    },
+    {
+      "Path": "QueueProbeOfflineTests.v3.cs",
+      "SHA256": "2B79CF7BF241E0D5BAE3A2E92A90E4A18639396FD49E0E6F4F613FCF85FFE1D3"
+    }
+  ],
+  "Files": [
+    {
+      "Path": "QueueMetadataProbe.v2.cs",
+      "SHA256": "D5DC2DC35899C9906A14B667CFF638B8604ACBC1040EE9B5693696700D1CD369"
+    },
+    {
+      "Path": "QueueProbeOfflineTests.v3.cs",
+      "SHA256": "2B79CF7BF241E0D5BAE3A2E92A90E4A18639396FD49E0E6F4F613FCF85FFE1D3"
+    },
+    {
+      "Path": "portableSuiteContract.psm1",
+      "SHA256": "1C4CB9FE6F31E275C34CECC99416FC9E8933A640EA8B860F259BCA7CB938CAEE"
+    },
+    {
+      "Path": "Invoke-OfflineSuiteCi.ps1",
+      "SHA256": "9EDBB09A9A5CFDA718D5E5E6189501BCA091FCD47F4FF891CCA674D30BA1A3BA"
+    }
+  ],
+  "ToolchainPolicy": "QUALIFY_EXISTING_MICROSOFT_SIGNED_FRAMEWORK64_CSC_RECORD_IMAGE_COMPILER_CONFIG_CLR_REFERENCE_HASHES_NO_INSTALL_OR_FALLBACK",
+  "InputAndRuntimePolicy": "EXACT_SOURCE_HASHES_EXPLICIT_OFFLINE_MAIN_METADATA_ENTRY_PROOF_NORMAL_HOST_POLICY_EXECUTION_NO_TARGET_REHOSTING",
+  "CaseOutputContract": "EXACT19_ORDERED_PASS_LINES_PLUS_FIXED_SUMMARY_EXIT0_STDERR0_COMPLETE_CAPTURE_VERIFIED_STOP",
+  "QueueSafetyEvidence": "SOURCE_REVIEW_AND_PINNED_ENTRYPOINT_NOT_INSTRUMENTATION",
+  "RuntimeData": "SYNTHETIC_ONLY_NO_BROKER_OR_MARKET_DATA_REQUESTS",
+  "CompilerAttempts": 1,
+  "SuiteAttempts": 1,
+  "AutomaticSuiteOrCompileRetries": 0,
+  "PerChildMilliseconds": 60000,
+  "DirectCreatedChildSupervisionOnly": true,
+  "LocalArtifactAdmissionOrIdentityClaimed": false,
+  "SourceRelease": "EXPLICIT_PUBLIC_RELEASE_APPROVAL_REQUIRED_NON_SECRET_PATH_SID_CONSTANTS_PRESENT",
+  "EvidencePolicy": "ONE_FIXED_SANITIZED_RESULT_JSON_NO_EXE_PDB_TMP_OR_HISTORICAL_EVIDENCE",
+  "ExecutionAuthority": "OWNER_POLICY_ROUTE_RELEASE_PUBLICATION_AND_BOUND_COMMIT_DISPATCH_APPROVAL_REQUIRED_NO_CURRENT_AUTHORIZATION",
+  "HostChannelBinding": "REVIEWED_IMMUTABLE_WORKFLOW_RUNS_ON_WINDOWS2025",
+  "ImageOSVersionPolicy": "RECORDED_PROVIDER_METADATA_NOT_A_STANDALONE_AUTHORITY_CHECK",
+  "FileEncodingPolicy": "UTF8_NO_BOM_LF_MATCH_ROOT_GITATTRIBUTES"
+}
