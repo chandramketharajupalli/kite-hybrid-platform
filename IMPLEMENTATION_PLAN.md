@@ -19,7 +19,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Area | Working result | Next action |
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
-| Genuine Kite authentication | **Blocked at callback state validation.** The registered URL and isolated listener on 8080 were verified. The one owner-interactive login reached the callback without `state`. The app rejected it before token exchange. Local status confirmed authentication and trading authority both false. The profile fix passed 170 offline tests. | Identify where the redirect chain loses `state` using parameter names and presence only. Keep state and cookie binding mandatory. |
+| Genuine Kite authentication | **Blocked at callback state validation.** The app generates `redirect_params` with nested `state` in offline tests. The one live callback arrived without `state` and was rejected before token exchange. The intervening redirects are unverified. The 153 focused offline tests passed. | Locate the omission using retained redirect evidence if available, or confirm forwarding with Zerodha. Keep both state and browser cookie checks mandatory. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -239,15 +239,31 @@ Port 5432, the isolated 55439 listener, and the stopped paper fixture matched
 their recorded identities. The development cluster on 55434 remained cleanly
 stopped. The approved attempt ended at the rejection.
 
-The generated login URL uses the encoded `redirect_params` query described
-in the [official Kite login flow](https://kite.trade/docs/connect/v3/user/#login-flow).
-The inbound callback establishes that state was missing on arrival. The
-specific hop that dropped it remains unknown. Before another live attempt,
-use any available local redirect evidence to identify which hop omitted
-`state`, or ask Zerodha to confirm redirect parameter forwarding for the
-app. Record parameter names and presence only. A future authorized attempt
-must validate state and the browser cookie, complete the token exchange, and
-confirm a fresh encrypted PostgreSQL readback through local status.
+A follow-up checked the completed attempt using parameter names and presence
+only. Kite documents forwarding the keys inside the URL-encoded
+`redirect_params` query. [Official login flow](https://kite.trade/docs/connect/v3/user/#login-flow)
+
+| Boundary | Names and presence | Evidence |
+| --- | --- | --- |
+| Application-generated login redirect | `v`, `api_key`, and `redirect_params` present. One decode of `redirect_params` yields the single key `state`. | Offline adapter tests. The isolated listener uses the same adapter. The live response header from the completed attempt was unavailable. |
+| Broker and browser redirects | `redirect_params` and `state` presence unknown. | The reviewed project files and pasted evidence did not contain a redirect capture. |
+| Final localhost callback | `status`, `request_token`, `action`, and `type` present. `state` absent. | The completed browser callback returned `DIAGNOSTIC_REJECTED`. |
+
+The callback is the first **observed** boundary where state was absent. The
+evidence cannot identify the hop that omitted it. The fresh offline suite
+passed 153 adapter, redirect, cookie-binding, replay, and persistence tests
+with zero failures or skips. The state and browser cookie checks remain
+mandatory, and this follow-up performed no additional login.
+
+If a retained browser recording becomes available, compare these boundaries
+in order. Check the application's redirect and first broker request for
+`redirect_params` and its nested `state` key. Then compare the broker's final
+navigation target with the localhost request for top-level `state`. An
+intermediate URL can omit the parameter while the broker carries it in its
+session. Record names and presence only. If no recording exists, Zerodha can
+check forwarding for this app. A later, separately authorized attempt could
+capture these boundaries. Genuine authentication requires a successful
+exchange and a fresh encrypted PostgreSQL readback through local status.
 
 Resume the existing strategy implementation and validation plan in parallel
 where inputs are already authorized.
