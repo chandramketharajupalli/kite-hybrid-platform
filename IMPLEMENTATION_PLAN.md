@@ -18,7 +18,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 
 | Area | Working result | Next action |
 | --- | --- | --- |
-| Application startup | Existing 55434 cluster matches system ID 7703302551191064340 and is shut down. JDK 21.0.12.1 and cached Maven 3.9.11 work. PowerShell 7 passed seven inert launcher tests, including Windows DPAPI round-trip and removal of inherited settings. Twenty JDK-only database-helper tests passed. | Use the existing startup entry point after the scoped 55434 start and local bootstrap prompt. The saved application runtime credential is absent. Record actual JDBC readiness before declaring startup complete. |
+| Application startup | **Complete.** The existing 55434 cluster started once and matched system ID 7703302551191064340. The restricted application runtime connected successfully. At 13:47:22 IST, loopback HTTP readiness returned 200 with status UP. The application process held ten established JDBC connections to 55434. | Use the confirmed startup as the baseline for the separately authorized owner-interactive Kite login. |
 | Genuine Kite authentication | The 368 focused Java checks passed, including mock callback, cookie, token exchange, startup guards and paper ledger tests. Genuine login and encrypted-store readback remain unverified. | Confirm the exact registered callback and authorized encrypted token store, then use the existing owner-interactive login. Keep the basic startup profile's Kite and live-trading guards in place. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
@@ -29,8 +29,8 @@ databases, and its preservation check passed. N48 passed that readiness gate
 but could not adopt its newly started fixture because its filesystem module
 hash was stale. N49 verified one fast shutdown of 55442 with zero retries.
 The original postmaster and listener are gone, 5432's identity matched, and N49
-verified the pinned evidence and the existing server log prefix. The current
-session performed no operational startup, SQL, or broker requests.
+verified the pinned evidence and the existing server log prefix. The N49
+stop-only run performed no startup, SQL, or broker requests.
 
 The simplest startup route is the existing 55434 cluster and the application
 launcher under the already permitted PowerShell 7 host. Windows PowerShell 5.1
@@ -87,10 +87,23 @@ This record proves the local PostgreSQL connection. It does not claim applicatio
 startup, provisioned application schemas/roles or genuine Kite authentication.
 The remote reviewing chat did not execute the Windows commands.
 
-## Active milestone: application startup on the existing Windows machine
+## Completed milestone: application startup on the existing Windows machine
 
-Continue on `develop` using the verified 55434 cluster. Do not reopen password
-recovery or create another infrastructure workstream.
+On 5 December 2026 the owner launched PostgreSQL 18.6 once from the existing
+data directory on port 55434 and completed the local masked prompt. The
+initializer verified the restricted `phase1447o_app_runtime` connection to
+`phase1447o_app_dev` before launching the development application. Its Windows
+DPAPI credential file is present for subsequent starts. PostgreSQL reports
+the expected system identifier and both the database and application are
+running on loopback. The protected 5432 service matched its recorded identity
+after startup and again after readiness.
+
+At 13:47:22 IST, `http://127.0.0.1:8080/actuator/health/readiness` returned HTTP
+200 and `{"status":"UP"}`. The readiness group includes `readinessState` and
+`db`. Windows independently showed ten established JDBC connections from the
+Java listener to the verified 55434 postmaster. The approved launcher disables
+Flyway, SQL initialization, Kite requests and live trading, and leaves the
+emergency stop enabled.
 
 ### Implemented startup path — 29 November 2026
 
@@ -173,12 +186,12 @@ does not apply to this native setup. Neither is the new startup entry point.
   database-helper tests using transaction-aware JDBC fakes, and the seven
   inert PowerShell checks. The mock session tests used local loopback and the
   cached Mockito test agent at JVM startup.
-- **Pending on Windows:** starting the existing 55434 server, verifying the
-  restricted application role, starting the application, and getting HTTP
-  readiness UP with JDBC. The historical PostgreSQL bootstrap login verifies
-  only the cluster connection.
+- **Passed on Windows:** one start of the existing 55434 server, restricted
+  runtime authentication, foreground application startup, and readiness UP
+  with independently observed JDBC connections. No migration or broker call
+  was part of the startup.
 
-## Queued milestones
+## Next milestone and queued work
 
 1. **Genuine Kite authentication:** complete the owner-assisted real login,
    callback validation, token exchange and intended encrypted-store readback.
