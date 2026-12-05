@@ -21,7 +21,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
 | Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Review the written decision and verify the exact scope before enabling genuine acquisition or retaining aggregates. Full-universe acquisition requires its own permission. |
-| Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. Six isolated INFY policy replays then verified S01–S06 entry and EOD fills and close proofs. | Carry these results into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
+| Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. The durable S01–S06 INFY replay verified six risk denials, 12 fills and the EOD close proof after 60 loopback HTTPS requests. | Carry these results into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
 the old policy to the helper. The attempt initialized and started zero
@@ -711,6 +711,56 @@ No Kite calls or ticket polling occurred, and live trading stayed disabled.
 The next genuine-data step is the bounded INFY backtest once written
 permission is established. The 1 January 2027 target still depends on
 permitted historical coverage, genuine strategy qualification and compliance.
+
+
+#### Durable INFY S01–S06 replay through loopback HTTPS
+
+**Passed on 5 December 2026.** One disposable `55442` run completed from
+19:56:53 to 19:58:33 IST in 99.686 seconds with zero retries. It validated
+all 13 migrations in the isolated `paper_infy_20261205` database and used
+its restricted application role. The earlier EOD and protective-exit
+databases stayed outside the write scope.
+
+The fixture processed 60 TLS-verified requests at `127.0.0.1:18087` and
+replayed the six existing synthetic INFY signals with their original
+timestamps. One account processed them in order `S05, S06, S04, S01, S03,
+S02`. Five positions closed with explicit target fills and S02 closed with an
+explicit EOD fill at 15:10 IST. All six oversized probes returned
+`QUANTITY_LIMIT` without changing the ledger. Six accepted orders reserved
+cash before entry evidence arrived. Fill replay created no duplicate. Two
+transport guard denials occurred before repository access.
+
+After the HTTPS listener closed, a fresh read-only JDBC transaction verified
+all 12 fills, 12 signal receipts, 18 risk receipts and 24 journal entries.
+The replay matched the HTTPS journal and ledger hashes at revision 24 and the
+15:30 IST close proof bound to that ledger. The close replay preserved the
+proof and latched emergency stop. The account ended flat with zero
+reservations, INR 100,008 cash and INR +8 synthetic net P&L. All 120 workflow
+JDBC connections closed, including the rolled-back readback transaction.
+
+An independent check confirmed one clean shutdown of `55442`, exit of its
+postmaster, absence of its PID file and closure of the HTTPS listener.
+The protected `5432` service and listeners retained their identities. The
+prior EOD and protective-exit receipts and N48/N49 seals retained their
+pinned hashes.
+
+The in-memory HTTPS rehearsal needed an authorized loopback execution after
+the workspace sandbox denied its socket. That blocker took about one minute
+and did not consume the disposable attempt. The rehearsal and PostgreSQL
+run produced matching reconciliation and journal hashes. There were zero
+Kite calls or ticket polls, and live trading stayed disabled.
+
+Local cycle receipt `target/infy-paper-https-55442-20261205/cycle-result.json`,
+SHA-256 `61C6638F9D240B58C8FD25D5DEEC36273B803A3B75C77105066109FC8325C578`.
+Reconciliation hash
+`e7417ceb770a540436399a6dcc63ac99711008b48f8f80fb56b15fafe9b57a21`.
+Journal hash
+`0a9c2b396e3759debb6f3ee54b9d4c2dfd4900b8ee13af9341efd75c26ccab45`.
+
+The next genuine-data step is the bounded INFY backtest once written
+permission is established. The 1 January 2027 target still depends on
+permitted historical coverage, genuine strategy qualification and
+compliance.
 
 
 #### Full-family synthetic qualification and reporting
