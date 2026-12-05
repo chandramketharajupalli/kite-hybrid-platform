@@ -20,7 +20,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
-| Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
+| Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests in the earlier full-family check. All 13,380 synthetic combinations completed in 56.875 seconds using six fabricated bars. A separate `NSE:INFY` smoke test ran S01–S06 on 375 fabricated five-minute bars across five complete sessions in memory. Zero genuine combinations qualified. | Verify the app's historical-data entitlement and applicable rights before the first genuine run, or use an existing licensed source that permits this research. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
@@ -408,6 +408,55 @@ unverified while this implementation proceeds independently.
 
 Resume the existing strategy implementation and validation plan in parallel
 where inputs are already authorized.
+
+#### NSE:INFY five-minute backtest permission and smoke test
+
+On 5 December 2026, the historical API reference confirmed five-minute candles
+and a Kite forum administrator identified backtesting as the endpoint's intended
+use. Zerodha's subscription documentation limits historical access to the paid
+plan. Its terms restrict mock-trading apps and making permanent copies of API
+content. A recent forum reply to a private NSE five-minute backtesting and local
+storage question directed the requester to Zerodha for clarification.
+[Kite historical API](https://kite.trade/docs/connect/v3/historical/)
+· [Kite forum guidance](https://kite.trade/forum/discussion/13354/history-data-using-get-market-historical-param-method-is-not-accurate)
+· [Zerodha subscription plans](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/what-are-the-charges-for-kite-apis)
+· [Kite Connect terms](https://kite.trade/terms/)
+· [Comparable permission inquiry](https://kite.trade/forum/discussion/16386/permission-for-private-historical-backtesting-and-local-data-storage)
+
+The profile and instrument checks established authentication and the NSE cash
+mapping. The app's historical entitlement and the permission basis for this
+project's in-memory acquisition, disposal and aggregate-only output remain
+unverified. The genuine-candle gate stayed closed, with zero historical
+requests, login retries, orders or live-trading actions. The existing Java
+and Python acquisition and research gates were kept in force.
+[Acquisition policy](docs/operations/phase-14.36-data-acquisition-policy.md)
+· [Terms decision](docs/operations/phase-14.6-terms-decision.md)
+
+The in-memory fallback used the `NSE:INFY` label, five fabricated 09:15–15:30
+IST sessions, the unchanged S01–S06 registry and
+`Phase1460BSyntheticCausalRoute.v1`. It processed 375 fabricated five-minute
+bars with the existing one-share default and hypothetical test fee schedule.
+The run found no missing or out-of-session bars, rejected entries or unresolved
+exits. It kept bars in process memory and emitted only aggregate results.
+
+| Strategy | Closed simulated trades | Wins | Simulated net INR |
+| --- | ---: | ---: | ---: |
+| S01 | 0 | 0 | 0.00 |
+| S02 | 15 | 10 | 109.36 |
+| S03 | 18 | 18 | 480.25 |
+| S04 | 5 | 5 | 121.22 |
+| S05 | 23 | 18 | 327.54 |
+| S06 | 25 | 20 | 385.91 |
+
+All 35 targeted causal execution and data-use policy tests passed. The first
+test run hit Windows path-length failures in the default sandbox temp directory.
+The rerun passed from a fresh, shorter path in the existing local test area.
+
+These are fixture execution results. Genuine performance and qualification
+remain unmeasured. A genuine one-symbol sample can proceed after confirming
+historical access and documenting the applicable permission for in-memory
+processing and aggregate-only output, or with an existing licensed source that
+grants those rights. The frozen 13,380-combination research family is unchanged.
 
 ## Session update format
 
