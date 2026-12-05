@@ -538,6 +538,22 @@ risk denials, explicit fills, a flat and unreserved ledger, a matching
 session-close proof, listener closure and clean database shutdown. The
 operational database and Kite remain outside this check.
 
+The owner approved one startup and write cycle on 5 December 2026. The retained
+`55442` fixture has system identifier `7715721541580512252` and was confirmed
+cleanly stopped, with HTTPS port `18087` free and the protected `5432` listener
+unchanged. The read-only preflight passed with zero password reads, database
+connections and broker requests. The existing N48 Java workflow and grant SQL
+remain intact. The resume launcher uses the retained cluster and a new local
+evidence directory, so it performs no second initialization and leaves the
+original packet untouched.
+
+At 18:23 IST, the observer found no admission receipt or owner process. The
+single approved run is pending the owner's local hidden password prompts.
+Runtime risk checks, reconciliation and shutdown for this approval are still
+unverified. The inactive fixture preserved the operational service. Assembly
+and preflight took about 12 minutes. Independent research continued during
+the owner handoff.
+
 #### Full-family synthetic qualification and reporting
 
 The existing causal runner processed 2,230 fabricated stock/window inputs for
@@ -548,6 +564,16 @@ Each input contains one fabricated six-bar session. This verifies the
 orchestration and stock-wise reporting path while leaving actual historical
 performance unmeasured. The frozen 70% threshold, profitability, risk and
 out-of-sample rules remain in force. All 16 targeted research tests passed.
+
+A separate in-memory `INFY` rehearsal ran S01–S06 on 9,825 fabricated
+five-minute bars across six simulated months and 19,575 bars across twelve
+simulated months. The runs closed 590 and 1,175 simulated trades, respectively,
+with no rejected fills or unresolved exits. The six-month run took 63.157
+seconds. The initial twelve-month process hit its 120-second cap after S04.
+Separate bounded workers completed only S05 and S06 on the identical fixture,
+in 18.921 and 4.734 seconds of worker time. This establishes a bounded way to
+finish the longer synthetic run. The candles stayed in memory and the result
+qualifies no genuine pairs.
 
 Local run ID `0a3b97fb5a1b375b10864c44d05f1721b9e0829029c4e4cc4f38d62448f8d5de`.
 The reports and fabricated input files remain in the protected local research
