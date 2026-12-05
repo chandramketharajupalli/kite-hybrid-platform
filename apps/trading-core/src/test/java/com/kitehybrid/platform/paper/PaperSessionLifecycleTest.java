@@ -82,6 +82,48 @@ class PaperSessionLifecycleTest{
         assertThrows(IllegalArgumentException.class,()->f.lifecycle.rollover(CONTEXT,ACCOUNT,f.calendar,later,"OWNER",""));
         f.clock.now=later.earliestEntry();assertThrows(IllegalArgumentException.class,()->f.lifecycle.rollover(CONTEXT,ACCOUNT,f.calendar,later,"OWNER",""));
     }
+    @Test void rolloverRejectsExtendingTheCalendarBoundToTheInfyCloseProof() {
+        var retained = PaperEodWorkflowTest.calendar();
+        var previousDay = PaperEodWorkflowTest.DATE;
+        var nextDay = previousDay.plusDays(3);
+        var first = PaperEodWorkflowTest.schedule();
+        assertEquals(TradingCalendar.Status.UNKNOWN_SESSION, retained.day(nextDay).status());
+        assertThrows(IllegalArgumentException.class, () ->
+                PaperSessionSchedule.normal(retained, retained.fingerprint(), APPROVAL, nextDay, d("100000")));
+
+        var closed = new TradingCalendar.Day(TradingCalendar.Status.NON_TRADING_DAY, List.of());
+        var extended = new TradingCalendar(retained.version(), retained.source(), Map.of(
+                previousDay, retained.day(previousDay),
+                previousDay.plusDays(1), closed,
+                previousDay.plusDays(2), closed,
+                nextDay, retained.day(previousDay)));
+        assertNotEquals(retained.fingerprint(), extended.fingerprint());
+
+        var clock = new MutableClock(first.earliestEntry());
+        var store = new SyntheticPaperRiskRepository(ACCOUNT, d("100000"));
+        var risk = new PaperRiskAdmissionCoordinator(store, clock);
+        var lifecycle = new PaperSessionLifecycle(store, clock);
+        var transactions = new PaperTransactionService(store, clock);
+        risk.initializeSyntheticPolicy(CONTEXT, ACCOUNT, PaperApprovedPolicy.policy(), first, APPROVAL);
+        clock.now = first.marketClose();
+        var proof = lifecycle.closeSession(CONTEXT, ACCOUNT, first, "");
+        assertEquals(retained.fingerprint(), proof.calendarFingerprint());
+        var controls = store.control();
+        var ledger = transactions.recover(CONTEXT, ACCOUNT);
+
+        var next = PaperSessionSchedule.normal(extended, extended.fingerprint(), APPROVAL, nextDay, d("100000"));
+        clock.now = next.earliestEntry();
+        var rejected = assertThrows(IllegalArgumentException.class, () ->
+                lifecycle.rollover(CONTEXT, ACCOUNT, extended, next, "SYNTHETIC-ROLLOVER", ""));
+        assertEquals("Paper rollover provenance mismatch", rejected.getMessage());
+        assertEquals(controls, store.control());
+        assertEquals(ledger, transactions.recover(CONTEXT, ACCOUNT));
+        assertEquals(proof, store.inAccountTransaction(ACCOUNT,
+                account -> account.sessionClose(previousDay)).orElseThrow());
+        assertFalse(risk.recovered(controls));
+    }
+
+
     @Test void unresolvedIncidentRequiresExplicitReviewAndSeparateRecoveryEvenAfterFlatClose(){
         var f=new Fixture();f.store.inAccountTransaction(ACCOUNT,locked->{var state=locked.riskControl().orElseThrow();
             locked.replaceRiskControl(state.revision(),state.transition(false,true,false,true,true,state.recoveryEpoch(),state.recoveryStateHash(),"UNRESOLVED",f.clock.instant()));return null;});

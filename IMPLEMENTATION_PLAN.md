@@ -21,7 +21,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
 | Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Review the written decision and verify the exact scope before enabling genuine acquisition or retaining aggregates. Full-universe acquisition requires its own permission. |
-| Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. The durable S01–S06 INFY replay verified six risk denials, 12 fills and an EOD close proof. A read-only restart confirmed all fills and the same EOD proof. | Carry these results into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
+| Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. The durable S01–S06 INFY replay verified six risk denials, 12 fills and an EOD close proof. A read-only restart confirmed all fills and the same EOD proof. Retained-proof rollover is blocked by the one-session calendar. | Use a predeclared multi-session fixture to validate durable rollover without changing the existing provenance guard. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
 the old policy to the helper. The attempt initialized and started zero
@@ -797,6 +797,42 @@ The next genuine-data step is the bounded INFY backtest once written
 permission is established. The 1 January 2027 target still depends on
 permitted historical coverage, genuine strategy qualification and
 compliance.
+
+
+#### Next-session rollover from the retained INFY close
+
+**Blocked before startup on 5 December 2026.** The retained INFY EOD proof
+is bound to a synthetic calendar containing only 27 November 2026. The
+existing lifecycle requires an explicit next session, explicit evidence for
+any intervening non-trading days, and the same calendar fingerprint on the
+current risk control, prior close proof and next schedule. The one-day
+calendar treats all later dates as unknown. Appending dates changes its
+fingerprint and fails the provenance check before a rollover write.
+
+A new in-memory regression recreated the one-session calendar and proved that
+an explicit extension is rejected. The ledger reconciliation, risk control
+and original close proof remained equal, and the recovery gate remained
+closed. The existing predeclared multi-session tests also passed. Their
+successful rollover preserved the emergency stop and risk halt, left entries
+and reductions disabled, and required separate recovery. The focused offline
+selection passed all 29 tests in 18.974 seconds.
+Local log `target/infy-rollover-provenance-20261205/offline-rollover-tests.log`.
+
+The provenance blocker was confirmed within about three minutes. The
+disposable `55442` cluster was never started for this task. An independent
+control-file check confirmed its existing cleanly stopped state and absent
+PID file. The original `5432` service and both listeners retained their
+identities. The retained 12-fill EOD proof, revision 24 and prior receipt
+hashes were preserved. This task performed zero SQL writes, Kite calls or
+ticket polls, and live trading remained disabled.
+
+A fresh isolated fixture with both sessions and any intervening days pinned
+before its first entry is the simplest route to a durable rollover test
+under the existing policy. Continuing this exact retained proof requires a
+reviewed calendar succession rule that retains its original fingerprint and
+requires separate authorization and recovery. The unresolved genuine INFY
+data permission and performance and compliance gates still apply to the
+1 January 2027 target.
 
 
 #### Full-family synthetic qualification and reporting
