@@ -21,7 +21,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
 | Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Review the written decision and verify the exact scope before enabling genuine acquisition or retaining aggregates. Full-universe acquisition requires its own permission. |
-| Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. The durable S01–S06 INFY replay verified six risk denials, 12 fills and an EOD close proof. A read-only restart confirmed all fills and the same EOD proof. Retained-proof rollover is blocked by the one-session calendar. | Use a predeclared multi-session fixture to validate durable rollover without changing the existing provenance guard. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
+| Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. The durable S01–S06 INFY replay verified six risk denials, 12 fills and an EOD close proof. A read-only restart confirmed all fills and the same EOD proof. The fresh multi-session fixture passed HTTPS rollover with the recovery gate closed. Durable readback hit a date-filter defect. | Run the corrected read-only verifier once under separate startup authorization. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
 the old policy to the helper. The attempt initialized and started zero
@@ -833,6 +833,51 @@ reviewed calendar succession rule that retains its original fingerprint and
 requires separate authorization and recovery. The unresolved genuine INFY
 data permission and performance and compliance gates still apply to the
 1 January 2027 target.
+
+
+#### Fresh two-session INFY fixture on disposable PostgreSQL
+
+**HTTPS rollover passed. Fresh durable readback was rejected.** One
+disposable `55442` cycle ran from 20:59:35 to 21:01:18 IST on 5 December 2026,
+taking 102.663 seconds with zero retries. The isolated
+`paper_infy_rollover_20261205` database applied and validated 13 migrations
+and used a new restricted application role. The calendar pinned the first
+session on 27 November, both intervening non-trading days and the next
+session on 30 November before the first replayed trade.
+
+The fixture completed all 63 authenticated loopback HTTPS requests. The first
+session recorded 12 fills and a flat EOD proof. Rollover advanced risk
+revision 4 to 5 with INR 100,008 opening equity and left the ledger at
+revision 24. The HTTPS check matched the prior ledger and journal hashes and
+the complete 27 November close proof. The new session reported
+`RECOVERY_REQUIRED`. The emergency stop and risk halt remained set, entries
+and reductions stayed disabled, and the recovery epoch was empty.
+
+The independent JDBC verifier stopped at `DURABLE_REREAD`. Its archived
+close-proof lookup filtered only by account, so a check for an absent
+30 November proof returned the 27 November row and triggered the integrity
+guard. The final cycle recorded `FAILED`, but all 127 workflow connections
+were accounted for as closed, and the listener closed. An independent
+control-file and listener check verified clean shutdown, no remaining
+`55442` postmaster and original `5432` identities. The earlier INFY proof
+and pinned receipts were preserved. Zero Kite calls or ticket polling
+occurred, and live trading stayed disabled.
+
+Diagnosis and correction took about six minutes. A separate read-only
+verifier now filters the next-day absence check by both account and date.
+An offline regression reproduced the old failure and verified that the
+correction accepts an absent next-day proof and rejects an unexpected row.
+The corrected preflight passed with zero credential reads and database
+connections. The initial failed artifacts were retained. No second
+PostgreSQL start or rollover write occurred.
+
+Local original cycle receipt
+`target/infy-paper-rollover-55442-20261205/cycle-result.json`,
+SHA-256 `90ED5DFC39F5D73481D867B15EADB6C012181EC492E0E529205E210252060D20`.
+The next step is a separately authorized read-only verification of the
+existing rollover fixture. The write path needs no repeat. The genuine INFY
+data permission and the performance and compliance gates still apply to
+the 1 January 2027 target.
 
 
 #### Full-family synthetic qualification and reporting
