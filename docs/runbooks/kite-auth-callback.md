@@ -38,13 +38,49 @@ documentation. This observation does not prove where it was lost. Tests exercise
 our URL and callback behavior; they do not simulate Zerodha's actual redirect chain.
 Persistence fixes lost local session state, not a missing broker query parameter.
 
-After restarting with this code, begin a fresh login from the local endpoint.
-If state is still missing, inspect the browser's network redirects locally:
-check only whether our initial Location includes `redirect_params`, whether its
-value has one encoding layer, and which redirect first loses it. Do not copy or
-share complete URLs, cookies, request tokens, state values, keys or screenshots
-containing them. A shared diagnostic should contain only booleans/reason codes.
-Never enable raw HTTP request, query-string, cookie or JDBC parameter logging.
+### Names-and-presence capture for one approved diagnostic login
+
+Open the [offline redirect worksheet](kite-redirect-capture.html) as a local
+file in a separate browser tab or window. It has fixed choices and generates
+an allowlisted report from those choices. You can rehearse with synthetic
+observations as soon as it opens. Reset all choices to **Unobserved** before
+using it for a real attempt.
+
+1. Once approved, verify the isolated listener is ready for a fresh attempt.
+   Keep port 8080 on the exact registered `localhost` origin. Use the owner
+   prompts in the existing launcher if a fresh listener is needed.
+2. In a dedicated Chrome private window, open DevTools **Network** before
+   any login navigation. Clear old rows, confirm recording is on, and select
+   **Preserve log**. Leave the request type filter on **All** so a response
+   that triggered the final navigation remains visible.
+3. Open the exact local `/api/broker/kite/auth/login` route once. Complete the
+   official sign-in in the same tab, then leave the callback at one visit.
+4. Match the four rows to that attempt. In the local login response and
+   the broker response targeting the registered callback, inspect only
+   **Response Headers → Location**. In the first Kite login GET and the
+   localhost callback GET, use only **Payload → Query String Parameters**.
+   The default decoded view shows nested keys inside `redirect_params`.
+   For a raw Location, `state%3D…` inside `redirect_params` denotes a
+   nested `state` key after one decode. Use **Unobserved** if the shape is
+   ambiguous, duplicated, or the exact response cannot be paired.
+5. Share only the worksheet report and the fixed diagnostic callback code.
+   Keep query values and the raw Network panel local. After recording the
+   names and presence, clear Network and close the private window.
+   [Chrome DevTools Network reference](https://developer.chrome.com/docs/devtools/network/reference/)
+
+The worksheet covers the initial response and first broker request for
+`redirect_params` and nested `state`, then the callback target and actual
+localhost request for top-level `state` and `request_token`. If script-driven
+navigation has no matching Location, its target is unobserved. A parameter
+may be absent from an internal URL while session context retains it.
+Mark **Absent** only for an inspected boundary. Presence cannot establish
+state equality, cookie binding, token exchange, or encrypted readback.
+
+The browser Network panel temporarily contains raw traffic. Keep it local.
+Leave sign-in form data and cookie panes unopened. Keep HAR exports, copied
+URLs, screenshots and raw logger output out of the capture. Check
+`/api/broker/kite/auth/status` separately to verify completion, and stop at
+the result of the one approved browser attempt.
 
 The application deliberately rejects callbacks without state before spending a
 request token, even if the browser cookie and database attempt are valid. Accepting

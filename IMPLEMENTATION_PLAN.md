@@ -19,7 +19,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Area | Working result | Next action |
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
-| Genuine Kite authentication | **Blocked at callback state validation.** The app generates `redirect_params` with nested `state` in offline tests. The one live callback arrived without `state` and was rejected before token exchange. The intervening redirects are unverified. The 153 focused offline tests passed. | Locate the omission using retained redirect evidence if available, or confirm forwarding with Zerodha. Keep both state and browser cookie checks mandatory. |
+| Genuine Kite authentication | **Callback state still unverified in a successful live exchange.** The prior callback omitted `state` and was rejected before exchange. A names-and-presence worksheet is ready to capture the next approved attempt. The worksheet and 153 offline authentication regressions passed. | Approve one owner-interactive login with the prepared capture. Keep the state and cookie checks and verify encrypted readback through local status. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -255,15 +255,29 @@ passed 153 adapter, redirect, cookie-binding, replay, and persistence tests
 with zero failures or skips. The state and browser cookie checks remain
 mandatory, and this follow-up performed no additional login.
 
-If a retained browser recording becomes available, compare these boundaries
-in order. Check the application's redirect and first broker request for
-`redirect_params` and its nested `state` key. Then compare the broker's final
-navigation target with the localhost request for top-level `state`. An
-intermediate URL can omit the parameter while the broker carries it in its
-session. Record names and presence only. If no recording exists, Zerodha can
-check forwarding for this app. A later, separately authorized attempt could
-capture these boundaries. Genuine authentication requires a successful
-exchange and a fresh encrypted PostgreSQL readback through local status.
+#### Capture prepared for one owner-interactive login
+
+The [offline worksheet](docs/runbooks/kite-redirect-capture.html) accepts
+fixed parameter names with **Present**, **Absent**, or **Unobserved** choices.
+Review the [capture procedure](docs/runbooks/kite-auth-callback.md#names-and-presence-capture-for-one-approved-diagnostic-login)
+before starting the browser attempt. It uses the existing Chrome Network
+panel with Preserve log. Only the worksheet report is retained. No HAR,
+query values, cookies, form data, or full URLs are included in the report.
+
+The four observations are the app's redirect, the first Kite login request,
+the broker response targeting the registered callback, and the localhost
+callback request. The worksheet keeps an unseen response distinct from an
+inspected response with a missing parameter. A synthetic rehearsal verified
+the worksheet controls, the boundary conclusions, and rejection of
+non-allowlisted input. The offline Java suite passed 153 tests with zero
+failures, errors, or skips. The capture changes are confined to the runbook
+and offline worksheet. Existing state and cookie checks still gate exchange.
+
+**Approval pending.** No login or listener restart was performed for this
+preparation. After approval, use one owner-interactive attempt on the exact
+registered callback origin and stop at its result. A successful callback
+must be followed by fresh encrypted PostgreSQL readback through local status
+to complete genuine authentication verification.
 
 Resume the existing strategy implementation and validation plan in parallel
 where inputs are already authorized.

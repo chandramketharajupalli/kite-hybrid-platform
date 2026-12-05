@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Kite redirect capture</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px/1.55 system-ui, sans-serif; }
+    body { margin: 2rem auto; padding: 0 1rem; max-width: 52rem; }
+    h1 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.2rem; margin-top: 1.75rem; }
+    fieldset { border: 1px solid GrayText; border-radius: 0.35rem; margin: 0 0 1rem; padding: 0.6rem 0.9rem 0.9rem; }
+    legend { font-weight: 650; }
+    fieldset p { margin-top: 0; }
+    .choices { display: flex; flex-wrap: wrap; gap: 0.65rem 1.5rem; }
+    label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.35rem 0.65rem; }
+    select { font: inherit; }
+    pre { overflow: auto; border: 1px solid GrayText; border-radius: 0.35rem; padding: 0.85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kite redirect capture</h1>
+    <p>Use this offline worksheet for one approved login. It records only your selections. Opening it does not start a login or connect to Kite.</p>
+    <h2>Before the approved login</h2>
+    <p>Open Chrome DevTools in the dedicated private login tab. Select <strong>Network</strong>, enable recording and <strong>Preserve log</strong>, and clear old rows. Keep this worksheet in a separate tab or window. Wait for approval before opening the local login page.</p>
+    <h2>Record the four observations</h2>
+    <p>Use <strong>Absent</strong> only when you inspected the identified request or response. Use <strong>Unobserved</strong> if a row is missing, mismatched, or ambiguous. Copy only the report below. Keep URLs, parameter values, cookies, form data, screenshots, and HAR files private.</p>
+    <fieldset id="localLocation">
+      <legend>Local login response</legend>
+      <p>On the loopback login request, inspect <strong>Response Headers → Location</strong>. Check for <code>redirect_params</code> and its nested <code>state</code> key after one decoding layer.</p>
+    </fieldset>
+    <fieldset id="firstKiteRequest">
+      <legend>First Kite login request</legend>
+      <p>On the corresponding first Kite login GET, use <strong>Payload → Query String Parameters</strong>. The decoded view shows the nested key inside <code>redirect_params</code>. Leave the sign-in POST out of the worksheet.</p>
+    </fieldset>
+    <fieldset id="brokerCallbackTarget">
+      <legend>Broker response targeting the registered callback</legend>
+      <p>Inspect only the <strong>Location</strong> pointing to the exact registered localhost callback. Check the top-level keys. If navigation was script-driven or you cannot pair a response with the callback, leave both choices Unobserved.</p>
+    </fieldset>
+    <fieldset id="localhostCallback">
+      <legend>Localhost callback request</legend>
+      <p>On the resulting callback GET, check the top-level keys in <strong>Payload → Query String Parameters</strong>. Leave the callback request at one visit.</p>
+    </fieldset>
+    <h2>Names-and-presence report</h2>
+    <p>The conclusion identifies an observed boundary. Presence alone cannot verify matching state, browser binding, token exchange, or encrypted readback.</p>
+    <pre id="report" tabindex="0" aria-label="Names-and-presence report"></pre>
+    <p>After transcribing the report, clear the login tab’s Network panel and close its private window.</p>
+  </main>
+  <script>
+    'use strict';
+
+    const statuses = ['Unobserved', 'Present', 'Absent'];
+    const fieldNames = {
+      localLocation: ['redirect_params', 'redirect_params.state'],
+      firstKiteRequest: ['redirect_params', 'redirect_params.state'],
+      brokerCallbackTarget: ['state', 'request_token'],
+      localhostCallback: ['state', 'request_token']
+    };
+
+    function reportFor(inputs) {
+      const observations = {};
+      for (const [boundary, names] of Object.entries(fieldNames)) {
+        observations[boundary] = {};
+        for (const name of names) {
+          const value = inputs[boundary]?.[name];
+          observations[boundary][name] = statuses.includes(value) ? value : 'Unobserved';
+        }
+      }
+      return { observations, conclusion: locateOmission(observations) };
+    }
+
+    function locateOmission({ localLocation, firstKiteRequest, brokerCallbackTarget, localhostCallback }) {
+      const nestedState = 'redirect_params.state';
+      for (const boundary of [localLocation, firstKiteRequest]) {
+        if (boundary.redirect_params === 'Absent' && boundary[nestedState] === 'Present') {
+          return 'An absent redirect_params cannot contain state. Check the selections.';
+        }
+      }
+      if (localhostCallback.request_token !== 'Present' || localhostCallback.state === 'Unobserved') {
+        return 'The callback request needs observations for request_token and state.';
+      }
+      if (localhostCallback.state === 'Present') {
+        return 'State is present at the localhost callback.';
+      }
+      if (brokerCallbackTarget.request_token === 'Present' && brokerCallbackTarget.state === 'Present') {
+        return 'State is present in the observed callback target and absent at localhost.';
+      }
+      if (localLocation[nestedState] === 'Present' && firstKiteRequest[nestedState] === 'Absent') {
+        return 'State is present in the local redirect and absent from the first Kite request.';
+      }
+      if (firstKiteRequest[nestedState] === 'Present' && brokerCallbackTarget.request_token === 'Present' &&
+          brokerCallbackTarget.state === 'Absent') {
+        return 'State reached the first Kite request and is absent from the broker callback target.';
+      }
+      if (localLocation[nestedState] === 'Absent' || localLocation.redirect_params === 'Absent') {
+        return 'State is absent in the observed local login response.';
+      }
+      return 'State is absent at localhost. Earlier observations do not locate the omission.';
+    }
+
+    const choices = {};
+    function renderReport() {
+      const inputs = {};
+      for (const [boundary, names] of Object.entries(choices)) {
+        inputs[boundary] = {};
+        for (const [name, select] of Object.entries(names)) inputs[boundary][name] = select.value;
+      }
+      document.getElementById('report').textContent = JSON.stringify(reportFor(inputs), null, 2);
+    }
+
+    for (const [boundary, names] of Object.entries(fieldNames)) {
+      const row = document.createElement('div');
+      row.className = 'choices';
+      choices[boundary] = {};
+      for (const name of names) {
+        const label = document.createElement('label');
+        const key = document.createElement('code');
+        key.textContent = name;
+        const select = document.createElement('select');
+        for (const status of statuses) {
+          const option = document.createElement('option');
+          option.value = status;
+          option.textContent = status;
+          select.append(option);
+        }
+        select.addEventListener('change', renderReport);
+        choices[boundary][name] = select;
+        label.append(key, select);
+        row.append(label);
+      }
+      document.getElementById(boundary).append(row);
+    }
+    renderReport();
+  </script>
+</body>
+</html>
