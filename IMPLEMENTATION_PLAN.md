@@ -19,7 +19,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Area | Working result | Next action |
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
-| Genuine Kite authentication | **State absent from Kite's final redirect.** The owner checked the `/connect/finish` response's `Location` and confirmed it omitted `state`. The localhost callback rejected the request before token exchange. Encrypted readback remains unverified. The verified 55439 store remains running. | The owner reports posting the [approved Zerodha draft](docs/operations/kite-connect-state-support-draft.md) once. Verify the public discussion permalink when available. Keep state and browser cookie checks mandatory. |
+| Genuine Kite authentication | **Separate owner-assisted console flow implemented.** The prior browser callback remains blocked on state validation. The console flow uses the official token exchange, checks the expected account and API application, and verifies encrypted readback from the isolated 55439 store. | Complete the single approved console attempt. Keep the browser callback state and cookie checks and live-trading disablement in place. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -327,6 +327,37 @@ and no Kite API login was retried.
 The 55439 cluster and isolated listener remain running. The existing 5432
 server and service, stopped 55434 cluster, and retained paper fixture matched
 the preservation checks. No browser login retry or order was performed.
+
+#### Owner-assisted local Kite authentication
+
+The existing browser callback retains its mandatory state and cookie checks.
+The separate Java console flow uses one manual official Kite login with the
+registered loopback callback port free. The owner enters the expected Zerodha
+account, the registered app credentials, and only the request-token value
+at masked local prompts. The console does not open an HTTP endpoint. It
+uses the existing adapter for one token exchange and compares the returned
+account and API key with the owner-supplied values before persistence.
+[Official Kite Connect login flow](https://kite.trade/docs/connect/v3/user/#login-flow)
+
+The console uses the restricted 55439 role and existing PostgreSQL
+AES-256-GCM store under a separate namespace. A fresh guarded readback must
+match the token and timestamps. Only the fixed result is written to ignored
+local output. The console starts without trading authority.
+
+Run `scripts/Start-KiteOwnerConsoleAuthentication.ps1` from a visible local
+PowerShell 7 console. The launcher takes the exact registered loopback URL
+and a unique attempt ID. A request token belongs only in the masked Java
+prompt. The owner completes one official login in a separate browser tab
+after the console reports readiness.
+
+The integrated offline authentication and encryption suite passed 201
+tests with no failures or skips. A direct noninteractive invocation failed
+closed before any exchange. The prior spent isolated web JVM was retired
+by exact process identity. Port 8080 was free afterward, and the retained
+5432 and 55439 PostgreSQL listeners matched their verified identities.
+
+The latest forum reference remained a placeholder. The public post stays
+unverified while this implementation proceeds independently.
 
 Resume the existing strategy implementation and validation plan in parallel
 where inputs are already authorized.

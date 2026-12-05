@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kitehybrid.platform.broker.application.auth.KiteAccessToken;
 import com.kitehybrid.platform.broker.application.auth.KiteAuthenticationException;
 import java.io.IOException;
@@ -57,6 +58,11 @@ class KiteAuthenticationAdapterTest {
             {"status":"success","data":{"api_key":"syntheticApiKey",
             "access_token":"syntheticAccessToken","public_token":"ignoredPublicToken",
             "user_id":"ignoredUserId"}}
+            """;
+    private static final String EXPECTED_USER_ID = "SyntheticOwner123";
+    private static final String OWNER_SUCCESS = """
+            {"status":"success","data":{"api_key":"syntheticApiKey",
+            "access_token":"syntheticAccessToken","user_id":"SyntheticOwner123","broker":"ZERODHA"}}
             """;
 
     @Test
@@ -115,6 +121,91 @@ class KiteAuthenticationAdapterTest {
             assertThat(token.issuedAt()).isEqualTo(NOW);
             assertThat(token.expiresAt()).isEqualTo(Instant.parse("2026-09-21T00:30:00Z"));
             assertThat(token.toString()).doesNotContain(ACCESS_TOKEN, REQUEST_TOKEN, API_SECRET);
+            assertThat(logs.appender.list).isEmpty();
+        }
+        fixture.server().verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void ownerExchangeUsesOfficialPostAndReturnsTokenForExactAccountAndApplication(boolean includeBroker)
+            throws IOException {
+        Fixture fixture = fixture();
+        var body = (ObjectNode) JsonMapper.builder().build().readTree(OWNER_SUCCESS);
+        if (!includeBroker) body.withObject("/data").remove("broker");
+        expectExchange(fixture).andRespond(withSuccess(body.toString(), MediaType.APPLICATION_JSON));
+
+        try (var logs = new ExchangeLogs()) {
+            KiteAccessToken token = fixture.adapter().exchangeForOwner(REQUEST_TOKEN, EXPECTED_USER_ID);
+
+            assertThat(token.value()).isEqualTo(ACCESS_TOKEN);
+            assertThat(token.issuedAt()).isEqualTo(NOW);
+            assertThat(token.expiresAt()).isEqualTo(Instant.parse("2026-09-21T00:30:00Z"));
+            assertThat(logs.appender.list).isEmpty();
+        }
+        fixture.server().verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"user_id", "api_key"})
+    void ownerExchangeFailsClosedWhenARequiredIdentityFieldIsAbsent(String field) throws IOException {
+        Fixture fixture = fixture();
+        var body = (ObjectNode) JsonMapper.builder().build().readTree(OWNER_SUCCESS);
+        body.withObject("/data").remove(field);
+        expectExchange(fixture).andRespond(withSuccess(body.toString(), MediaType.APPLICATION_JSON));
+
+        assertSafe(assertThrows(KiteAuthenticationException.class,
+                () -> fixture.adapter().exchangeForOwner(REQUEST_TOKEN, EXPECTED_USER_ID)), AUTHENTICATION_FAILED);
+        fixture.server().verify();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            user_id | null
+            user_id | 123
+            user_id | "syntheticOwner123"
+            api_key | null
+            api_key | 123
+            api_key | "syntheticWrongApp"
+            broker  | null
+            broker  | true
+            broker  | "OTHER"
+            """)
+    void ownerExchangeFailsClosedOnMalformedOrMismatchedIdentity(String field, String replacement) throws IOException {
+        Fixture fixture = fixture();
+        var mapper = JsonMapper.builder().build();
+        var body = (ObjectNode) mapper.readTree(OWNER_SUCCESS);
+        body.withObject("/data").set(field, mapper.readTree(replacement));
+        expectExchange(fixture).andRespond(withSuccess(body.toString(), MediaType.APPLICATION_JSON));
+
+        try (var logs = new ExchangeLogs()) {
+            assertSafe(assertThrows(KiteAuthenticationException.class,
+                    () -> fixture.adapter().exchangeForOwner(REQUEST_TOKEN, EXPECTED_USER_ID)), AUTHENTICATION_FAILED);
+            assertThat(logs.appender.list).isEmpty();
+        }
+        fixture.server().verify();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"bad user", "owner\nprivate"})
+    void invalidExpectedAccountIsRejectedBeforeHttp(String userId) {
+        Fixture fixture = fixture();
+
+        assertSafe(assertThrows(KiteAuthenticationException.class,
+                () -> fixture.adapter().exchangeForOwner(REQUEST_TOKEN, userId)), CONFIGURATION);
+        fixture.server().verify();
+    }
+
+    @Test
+    void ownerRejectedExchangeNeverLogsOrRetriesTheBrokerResponse() {
+        Fixture fixture = fixture();
+        expectExchange(fixture).andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                .body("{\"status\":\"error\",\"error_type\":\"TokenException\",\"message\":\"Invalid checksum.\"}"));
+
+        try (var logs = new ExchangeLogs()) {
+            assertSafe(assertThrows(KiteAuthenticationException.class,
+                    () -> fixture.adapter().exchangeForOwner(REQUEST_TOKEN, EXPECTED_USER_ID)), EXCHANGE_FAILED);
             assertThat(logs.appender.list).isEmpty();
         }
         fixture.server().verify();
@@ -354,6 +445,8 @@ class KiteAuthenticationAdapterTest {
 
         assertSafe(assertThrows(KiteAuthenticationException.class,
                 () -> fixture.adapter().exchange(token)), INVALID_CALLBACK);
+        assertSafe(assertThrows(KiteAuthenticationException.class,
+                () -> fixture.adapter().exchangeForOwner(token, EXPECTED_USER_ID)), INVALID_CALLBACK);
 
         fixture.server().verify();
     }
@@ -412,6 +505,8 @@ class KiteAuthenticationAdapterTest {
                 () -> fixture.adapter().loginUrl(STATE)), DISABLED);
         assertSafe(assertThrows(KiteAuthenticationException.class,
                 () -> fixture.adapter().exchange(REQUEST_TOKEN)), DISABLED);
+        assertSafe(assertThrows(KiteAuthenticationException.class,
+                () -> fixture.adapter().exchangeForOwner(REQUEST_TOKEN, EXPECTED_USER_ID)), DISABLED);
         fixture.server().verify();
     }
 
@@ -493,7 +588,7 @@ class KiteAuthenticationAdapterTest {
         var stack = new StringWriter();
         error.printStackTrace(new PrintWriter(stack));
         assertThat(stack.toString()).doesNotContain(API_KEY, API_SECRET, ACCESS_TOKEN, REQUEST_TOKEN,
-                UPSTREAM_SECRET, ENCRYPTION_KEY, CHECKSUM, RETURNED_ACCESS_TOKEN);
+                UPSTREAM_SECRET, ENCRYPTION_KEY, CHECKSUM, RETURNED_ACCESS_TOKEN, EXPECTED_USER_ID);
     }
 
     private static final class ExchangeLogs implements AutoCloseable {

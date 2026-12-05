@@ -60,6 +60,16 @@ final class KiteAuthenticationAdapter implements KiteAuthenticationGateway {
     }
 
     @Override public KiteAccessToken exchange(String requestToken) {
+        return exchange(requestToken, null);
+    }
+
+    KiteAccessToken exchangeForOwner(String requestToken, String expectedUserId) {
+        if (expectedUserId == null || !expectedUserId.matches("[A-Za-z0-9]{1,128}"))
+            throw new KiteAuthenticationException(CONFIGURATION);
+        return exchange(requestToken, expectedUserId);
+    }
+
+    private KiteAccessToken exchange(String requestToken, String expectedUserId) {
         requireConfigured();
         if (requestToken == null || !requestToken.matches("[A-Za-z0-9_-]{1,256}"))
             throw new KiteAuthenticationException(INVALID_CALLBACK);
@@ -76,19 +86,26 @@ final class KiteAuthenticationAdapter implements KiteAuthenticationGateway {
                     .exchange((request, response) -> {
                         int status = response.getStatusCode().value();
                         if (status != 200) {
-                            logExchangeFailure(response, status, requestToken, checksum);
+                            if (expectedUserId == null) logExchangeFailure(response, status, requestToken, checksum);
                             throw new KiteAuthenticationException(EXCHANGE_FAILED);
                         }
                         byte[] body = response.getBody().readNBytes(RESPONSE_LIMIT + 1);
                         if (body.length > RESPONSE_LIMIT) throw new KiteAuthenticationException(EXCHANGE_FAILED);
                         var root = JsonMapper.builder().enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                                 .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION).build().readTree(body);
-                        if (root == null || !"success".equals(root.path("status").asText())
-                                || !root.path("data").path("access_token").isTextual()
-                                || !properties.apiKey().equals(root.path("data").path("api_key").asText()))
+                        if (root == null || !"success".equals(root.path("status").asText()))
                             throw new KiteAuthenticationException(EXCHANGE_FAILED);
-                        String token = root.path("data").path("access_token").textValue();
-                        if (!token.matches("[A-Za-z0-9_-]{1,256}"))
+                        var data = root.path("data");
+                        if (expectedUserId != null) {
+                            if (!expectedUserId.equals(data.path("user_id").textValue())
+                                    || !properties.apiKey().equals(data.path("api_key").textValue())
+                                    || (data.has("broker") && !"ZERODHA".equals(data.path("broker").textValue())))
+                                throw new KiteAuthenticationException(AUTHENTICATION_FAILED);
+                        } else if (!properties.apiKey().equals(data.path("api_key").asText())) {
+                            throw new KiteAuthenticationException(EXCHANGE_FAILED);
+                        }
+                        String token = data.path("access_token").textValue();
+                        if (token == null || !token.matches("[A-Za-z0-9_-]{1,256}"))
                             throw new KiteAuthenticationException(EXCHANGE_FAILED);
                         return new KiteAccessToken(token, issuedAt, expiresAt(issuedAt));
                     });
