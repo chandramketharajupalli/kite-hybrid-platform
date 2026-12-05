@@ -474,8 +474,12 @@ historical request, order or live-trading action.
 
 Sent on 5 December 2026 at 17:12:12 IST. Gmail Sent contains exactly one
 matching message with the approved subject, recipient and body.
-Gmail thread reference `1a24603028cdcef1`. Zerodha's written permission
-is pending.
+Gmail thread reference `1a24603028cdcef1`.
+
+Checked at 17:14 IST on 5 December 2026. The thread contained only the outbound
+request, and Gmail returned no incoming message with the same subject. Written
+permission remains pending for both the in-memory `NSE:INFY` backtest and
+retention of private per-strategy aggregates.
 
 **To** `kiteconnect@zerodha.com`
 
