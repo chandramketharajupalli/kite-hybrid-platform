@@ -19,7 +19,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Area | Working result | Next action |
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
-| Genuine Kite authentication | **Callback rejected before exchange.** The retained 55439 cluster passed one approved start with zero retries, and 5432 kept its identity. The browser record links Kite `/connect/finish` to the callback, which arrived without `state`. Encrypted readback remains unverified. | Compare the retained final redirect header with the actual callback if the header is available. Keep state and browser cookie checks mandatory. |
+| Genuine Kite authentication | **State absent from Kite's final redirect.** The owner checked the `/connect/finish` response's `Location` and confirmed it omitted `state`. The localhost callback rejected the request before token exchange. Encrypted readback remains unverified. The verified 55439 store remains running. | Confirm redirect parameter forwarding with Zerodha using the names-only evidence. Keep state and browser cookie checks mandatory. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -296,15 +296,16 @@ fresh isolated listener returned `authenticated=false` and
 same listener independently returned `authenticated=false` and
 `tradingAuthority=false`. Encrypted token readback remains unverified.
 
-The partial browser record shows this attempt's Kite `/connect/finish`
-response (302) as the initiator of the localhost callback (403). The final
-callback has `action`, `type`, `status`, and `request_token` present and
-`state` absent. The state guard therefore rejected the callback before token
-exchange. The initial local redirect and first Kite ingress are unobserved.
-The `/connect/finish` response's `Location` header is unobserved in the
-provided record. This identifies the final provider hop while leaving the
-point of omission unverified. Only parameter names, presence, and route
-metadata are recorded here.
+The browser record shows the Kite `/connect/finish` response (302) as the
+initiator of the localhost callback (403). The owner inspected that
+response's `Location` and confirmed the top-level `state` key was absent.
+The callback contained `action`, `type`, `status`, and `request_token` and
+also lacked `state`. The application rejected it before token exchange.
+
+State was already absent when Kite issued its final redirect. The initial
+local redirect and first Kite ingress were unobserved, so the earlier
+point of omission remains unverified. This update records only the
+parameter names and presence, the routes, and the response statuses.
 
 The 55439 cluster and isolated listener remain running. The existing 5432
 server and service, stopped 55434 cluster, and retained paper fixture matched
