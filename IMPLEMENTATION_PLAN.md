@@ -20,7 +20,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
-| Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests in the earlier full-family check. All 13,380 synthetic combinations completed in 56.875 seconds using six fabricated bars. A separate `NSE:INFY` smoke test ran S01–S06 on 375 fabricated five-minute bars across five complete sessions in memory. Zero genuine combinations qualified. | Verify the app's historical-data entitlement and applicable rights before the first genuine run, or use an existing licensed source that permits this research. |
+| Existing strategies and historical backtesting | Python 3.12.16 passed 145 tests in the earlier research check. All 13,380 synthetic combinations completed in 56.875 seconds. S01–S06 also ran in memory on 375 fabricated five-minute bars labeled `NSE:INFY`. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. Zero genuine combinations qualified. | Review the unsent Zerodha request and document permission for the bounded in-memory sample before fetching genuine candles. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
@@ -424,9 +424,9 @@ storage question directed the requester to Zerodha for clarification.
 · [Comparable permission inquiry](https://kite.trade/forum/discussion/16386/permission-for-private-historical-backtesting-and-local-data-storage)
 
 The profile and instrument checks established authentication and the NSE cash
-mapping. The app's historical entitlement and the permission basis for this
-project's in-memory acquisition, disposal and aggregate-only output remain
-unverified. The genuine-candle gate stayed closed, with zero historical
+mapping. At the time of the smoke test, the app's historical entitlement and
+the permission basis for in-memory acquisition, disposal and aggregate-only
+output were unverified. The genuine-candle gate stayed closed, with zero historical
 requests, login retries, orders or live-trading actions. The existing Java
 and Python acquisition and research gates were kept in force.
 [Acquisition policy](docs/operations/phase-14.36-data-acquisition-policy.md)
@@ -457,6 +457,51 @@ remain unmeasured. A genuine one-symbol sample can proceed after confirming
 historical access and documenting the applicable permission for in-memory
 processing and aggregate-only output, or with an existing licensed source that
 grants those rights. The frozen 13,380-combination research family is unchanged.
+
+#### Registered Kite app entitlement and unsent permission request
+
+On 5 December 2026, the existing signed-in Kite developer console showed the
+app matching the registered loopback callback. Its product label was
+`Kite connect + Historical Chart data`, its status was `Active`, and the
+subscription listed `05 Jan 2027` under expiry. This verifies the app-level
+historical entitlement shown by Zerodha. Permission for the proposed research
+and aggregate retention remains pending. The check used no fresh Kite login,
+historical request, order or live-trading action.
+[Kite developer console](https://developers.kite.trade/apps)
+· [Zerodha Kite Connect FAQ](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/kite-connect-api-faqs)
+
+**Draft for review | Unsent**
+
+**To** `kiteconnect@zerodha.com`
+
+**Subject** Permission for one private in-memory NSE:INFY backtest
+
+> Hello Kite Connect team,
+>
+> Please confirm in writing whether my registered app may make one read-only
+> request to the Kite Connect Historical Data API for up to 375 five-minute
+> OHLCV candles for NSE:INFY, covering up to five completed regular NSE sessions.
+> I would use them once to backtest six strategies (S01–S06) privately on my
+> Windows computer for my own research.
+>
+> The raw candles would stay in memory and be discarded when the run ends.
+> I would keep raw candles out of files, databases, logs and backups. The run
+> would use historical data and local computation only, with no broker orders,
+> live trading or redistribution.
+>
+> May I retain only private per-strategy totals for simulated trades, wins
+> and net P&L after modeled costs? Please confirm any limits on retaining those
+> aggregates, including after subscription expiry, and identify any applicable
+> Zerodha or exchange permissions or conditions. If you need an app identifier,
+> please tell me how to provide it securely.
+>
+> Thank you.
+
+[Kite Connect compliance contact](https://kite.trade/forum/discussion/10622/kite-connect-api-terms-and-conditions)
+· [Zerodha forum referral for comparable data-use questions](https://kite.trade/forum/discussion/16386/permission-for-private-historical-backtesting-and-local-data-storage)
+
+The genuine acquisition gate remains closed pending review and attributable
+permission for this scope. The draft has no app credentials or account identifier.
 
 ## Session update format
 
