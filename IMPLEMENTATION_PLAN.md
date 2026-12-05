@@ -627,6 +627,34 @@ This closes the synthetic HTTPS protective-exit check. The 1 January 2027
 target still depends on permitted historical data, genuine pair qualification
 and applicable compliance requirements. Ticket `599364` was left unpolled.
 
+#### Durable protective exits through loopback HTTPS
+
+The one-attempt `55442` run is **awaiting local owner launch and masked password
+entry**. It reuses the verified 22-request stop-loss and target HTTPS scenario
+and isolates its writes in `paper_protective_20261205` under a separate
+restricted role. The previous EOD database remains outside the write scope.
+After the listener closes, an independent JDBC read-only transaction will
+check all four persisted fills and replay the eight journal entries against
+the HTTPS reconciliation result.
+
+The Java fixture compiled, SQL scope checks passed and offline acceptance
+accepted the previous exit metrics and rejected a missing fill. The startup
+preflight passed. At 19:21 IST on 5 December 2026, system identifier
+`7715721541580512252` was still shut down with no postmaster PID file.
+Neither `55442` nor `18087` was listening, both `5432` listeners retained their
+process identity, and the run had no admission receipt. The previous
+in-memory pass remains the latest protective-exit execution evidence.
+Durability and shutdown verification are pending the local run.
+
+The pending local step is one launch of
+`target/paper-protective-db-20261205/Invoke-ProtectiveExit55442.ps1` with zero
+automatic retries, followed by verification of the workflow and shutdown
+receipts. Preflight found no technical blocker. The owner interaction remained
+pending after about seven minutes of observation. Ticket `599364` was left
+unpolled. The 1 January 2027 target still depends on permitted historical data,
+genuine strategy qualification and compliance.
+
+
 #### Full-family synthetic qualification and reporting
 
 The existing causal runner processed 2,230 fabricated stock/window inputs for
