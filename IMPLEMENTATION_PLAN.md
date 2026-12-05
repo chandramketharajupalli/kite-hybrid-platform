@@ -20,7 +20,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
-| Existing strategies and historical backtesting | Python 3.12.16 passed 145 tests in the earlier research check. All 13,380 synthetic combinations completed in 56.875 seconds. S01–S06 also ran in memory on 375 fabricated five-minute bars labeled `NSE:INFY`. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. Zero genuine combinations qualified. | Zerodha acknowledged ticket `599364`. Wait for its written decision on in-memory use and aggregate retention before fetching genuine candles. |
+| Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic stock–strategy–window qualification rows in 147.125 seconds. All rows were `INSUFFICIENT_EVIDENCE` and zero genuine combinations qualified. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Proceed with the INFY sample only after its scope is permitted in writing. Full-universe acquisition requires its own permission. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified reconciliation after restart. The offline suite now verifies a populated synthetic account through the HTTP controller and market-close scheduler. N48 stopped before its end-of-day workflow. | Run one synthetic risk and end-of-day session through the existing loopback HTTPS application path and disposable PostgreSQL fixture after scoped approval. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
@@ -513,7 +513,9 @@ per-strategy aggregates remain pending.
 · [Zerodha forum referral for comparable data-use questions](https://kite.trade/forum/discussion/16386/permission-for-private-historical-backtesting-and-local-data-storage)
 
 The genuine acquisition gate remains closed until written permission covers
-this scope. The message included no app credentials or account identifier.
+this scope. The message included no app credentials or account identifier. Do
+not poll ticket `599364` again until a response notification arrives or the
+stated 24 working hours elapse. Continue independent synthetic work meanwhile.
 
 #### Paper validation while ticket 599364 is pending
 
@@ -535,6 +537,23 @@ fixture on 55442 after identity and state checks and scoped approval. Verify
 risk denials, explicit fills, a flat and unreserved ledger, a matching
 session-close proof, listener closure and clean database shutdown. The
 operational database and Kite remain outside this check.
+
+#### Full-family synthetic qualification and reporting
+
+The existing causal runner processed 2,230 fabricated stock/window inputs for
+1,115 stocks, both six- and twelve-month labels, and S01–S06. It published and
+verified all 13,380 stock–strategy–window rows in CSV and JSON in 147.125 seconds.
+All rows reported `INSUFFICIENT_EVIDENCE`, with zero genuine qualifications.
+Each input contains one fabricated six-bar session. This verifies the
+orchestration and stock-wise reporting path while leaving actual historical
+performance unmeasured. The frozen 70% threshold, profitability, risk and
+out-of-sample rules remain in force. All 16 targeted research tests passed.
+
+Local run ID `0a3b97fb5a1b375b10864c44d05f1721b9e0829029c4e4cc4f38d62448f8d5de`.
+The reports and fabricated input files remain in the protected local research
+evidence directory. The 1 January 2027 launch target still depends on permitted
+actual historical coverage, genuine pair qualification and the remaining
+paper and compliance checks.
 
 ## Session update format
 

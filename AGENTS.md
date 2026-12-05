@@ -17,18 +17,25 @@
 - Market data must use the existing authenticated KiteSession, remain disabled by default, and never start real broker streaming in automated tests. Live diagnostics require explicit user action.
 - Never run real Kite diagnostics as part of normal tests; report mock and real validation separately.
 
-# Current delivery focus
+# Delivery focus and implementation discipline
 
-- Read `IMPLEMENTATION_PLAN.md` when resuming implementation; it holds the active milestone and current status.
-- Complete the active milestone before starting optional improvements or unrelated workstreams.
-- Update that same plan with verified outcomes, the next action and any concrete blocker; distinguish mock checks from local runtime results.
+- Target operational readiness for the existing Kite Connect intraday strategies by **1 January 2027**. Before starting a task, confirm that it directly contributes to this objective and defer unrelated work.
+- Focus on genuine Kite integration, the six existing strategies (S01–S06), backtesting the frozen 1,115-stock universe over six- and twelve-month windows, all 13,380 stock–strategy–window combinations, stock-wise qualification and reporting, automated paper validation, and compliant intraday readiness. Require at least a 70% success rate for every qualifying stock–strategy pair alongside the existing profitability and risk criteria.
+- Keep live trading disabled until mandatory operational, performance, risk and compliance requirements pass. Retain essential safeguards and use the existing strategies and architecture. Defer optional security and advanced backup, recovery, scalability and infrastructure upgrades until after the initial launch.
+- Work only on the existing Windows machine with installed software and working configuration. Do not introduce additional machines, Linux servers, cloud deployments or unnecessary infrastructure.
+- Treat verified PostgreSQL connectivity, application startup, genuine Kite authentication, encrypted token storage, profile API and NSE instrument access as completed. Reopen one only when a new concrete defect warrants it.
+- While a data-use decision is pending, advance the existing pipeline with synthetic fixtures, validate all six strategies, complete full-family orchestration and stock-wise qualification reporting, validate paper order execution, stop-loss, target and end-of-day square-off, fix integration defects, and prepare genuine execution within its existing safeguards. Keep synthetic results separate from genuine qualification. Acquire genuine data only within documented permission. Permission for the INFY sample does not extend to the full universe.
+- Record pending provider responses as external dependencies and continue independent implementation. Avoid repeated email, ticket and forum checks. For acknowledged Zerodha ticket 599364, check only after a response notification arrives or its stated response window of 24 working hours has elapsed.
+- Limit initial blocker analysis to 15 minutes, identify practical alternatives within 30 minutes, and cap resolution work on each technical blocker at two hours. If unresolved, record the exact cause, choose a safe alternative and proceed with independent work. Repeat investigations or create another diagnostic package only when materially new evidence justifies it.
+- Use `IMPLEMENTATION_PLAN.md` as the single implementation status record. In each meaningful session, record completed functionality, actual execution results, time spent on blockers, pending external dependencies, the next task and impact on the 1 January 2027 target. Distinguish offline or mock results from runtime evidence. Follow the existing plan, avoid separate roadmaps and use documentation and tests to support working functionality.
 - Preserve existing local changes and reuse valid authorization within its approved scope. A consumed one-attempt approval is not a retry authorization.
 
 # Git and interaction policy
 
 - The owner directs all implementation work to `develop`. Use the existing `develop` checkout; do not create feature or preservation branches.
 - The owner authorizes merging the existing feature work into `develop` and reviewed implementation commits and pushes to `develop` within the agreed scope.
+- Commit and push completed, tested, reviewed changes on `develop` promptly under existing authorization.
 - Preserve staged/unstaged changes and existing history. Do not reset, discard, force-push or delete branches without separate authorization.
-- Continue routine implementation, relevant checks and authorized Git operations without asking for the same permission again.
-- Ask only for a genuinely unresolved decision, a required private interaction or an action outside existing authorization. Keep any necessary question short, explain its specific cause, and consolidate related missing inputs.
+- Make routine engineering decisions independently. Continue implementation, relevant checks and authorized Git operations without asking for the same permission again or adding approval gates for routine work.
+- Ask only for credentials, interactive broker login, a material business decision or an operation outside existing authorization. Keep any necessary question short, explain its specific cause, and consolidate related missing inputs.
 - Keep credentials private, live trading disabled and explicit execution limits intact. An owner password prompt requires owner attendance; a Git instruction does not renew a consumed database attempt.
