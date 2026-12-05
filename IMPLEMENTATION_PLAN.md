@@ -21,7 +21,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
 | Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Review the written decision and verify the exact scope before enabling genuine acquisition or retaining aggregates. Full-universe acquisition requires its own permission. |
-| Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. | Carry these results into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
+| Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. Six isolated INFY policy replays then verified S01–S06 entry and EOD fills and close proofs. | Carry these results into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
 the old policy to the helper. The attempt initialized and started zero
@@ -668,6 +668,49 @@ blocker. The next genuine-data step remains the bounded INFY sample after
 written permission is established. Ticket `599364` was left unpolled. The
 1 January 2027 target still depends on permitted historical coverage, genuine
 strategy qualification and applicable compliance requirements.
+
+
+#### Synthetic INFY strategy replay through paper execution
+
+**Passed on 5 December 2026.** The existing Python exporter evaluated the
+frozen S01–S06 definitions on fabricated five-minute INFY candles for a
+normal NSE session. Each emitted one BUY from completed bars. Perturbing the
+next future bar left each export unchanged. Java independently bound the
+synthetic qualification fingerprints and parsed the six existing
+`PaperSignalRequest.v1` envelopes. These fixtures have zero genuine strategy
+qualifications.
+
+The Java replay used the approved paper risk policy and six independent,
+in-memory INFY sessions to preserve per-strategy attribution. For each
+strategy, an oversized order was rejected with `QUANTITY_LIMIT` and unchanged
+ledger reconciliation. The accepted signal reserved cash for one unit and
+produced no fill until explicit evidence arrived. At 15:10 IST, the EOD workflow admitted
+one owned-unit reduction and settled it only with separate synthetic sell
+evidence. Fill replay created no duplicate. At 15:30 IST, scheduler close
+recorded a proof matching replay at ledger revision 4. A second close
+preserved the proof and ledger and left the emergency stop latched.
+
+All six sessions ended flat with zero reservations. They recorded six buy
+fills and six sell fills, 24 journal entries across the sessions, and six
+reconciled close proofs. Matching entry and exit prices with INR 1 charges
+per fill produced INR 99,998 cash and INR −2 net P&L per session. No database
+or application listener was started in this replay. The previous durable
+`55442` receipt was unchanged.
+
+The six-case replay passed in 0.915 seconds within the 28-test offline Java
+selection, which passed in 8.466 seconds. All 14 existing Python producer
+tests passed in 5.12 seconds. The broader Java run stalled in the existing
+MockMvc test and was stopped after 4 minutes 30 seconds. The focused run
+used the same risk and EOD services and verified every replay
+case. The cause of the MockMvc stall remains unconfirmed.
+
+The fixture is `contracts/fixtures/v1/paper-signal.infy-six.synthetic.json`,
+SHA-256 `233B9B863E6A1459F3545BACD82F9C7C12BC6A3D24A719150A8F3A1171651891`.
+The local Java log is `target/infy-paper-replay-20261205/java-replay-tests.log`.
+No Kite calls or ticket polling occurred, and live trading stayed disabled.
+The next genuine-data step is the bounded INFY backtest once written
+permission is established. The 1 January 2027 target still depends on
+permitted historical coverage, genuine strategy qualification and compliance.
 
 
 #### Full-family synthetic qualification and reporting

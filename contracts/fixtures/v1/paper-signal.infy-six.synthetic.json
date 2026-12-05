@@ -1,0 +1,212 @@
+[
+  {
+    "account_id": "f1460f00-0000-4000-8000-000000000001",
+    "cash_bound": "111.550",
+    "event_type": "PaperSignalRequest",
+    "expires_at": "2026-11-27T05:55:05Z",
+    "indicator_warmup_complete": true,
+    "qualification_fingerprint": "7c52be134b9c93edc70f38ab75562ce934beef18758f4ae7750fc955ccea2a23",
+    "research": {
+      "execution_version": "Phase1418BCausalExecution.v1",
+      "history_window_months": 6,
+      "hypothesis_family_size": 13380,
+      "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+      "route_version": "Phase1460BSyntheticCausalRoute.v1",
+      "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+    },
+    "scenario": "signal-workflow-fixture",
+    "schema_version": 1,
+    "scope": "SYNTHETIC_ONLY",
+    "signal_event": {
+      "event_id": "be41d37d-445f-580d-9076-3281cb4319e9",
+      "event_timestamp": "2026-11-27T05:55:00Z",
+      "event_type": "SignalEvent",
+      "payload": {
+        "instrument_id": "fa8f801c-958a-3344-8bbf-48fa386fa6ea",
+        "quantity": 1,
+        "reference_price": "110",
+        "side": "BUY",
+        "signal_id": "53f29c64-873a-5fd1-883e-5c327b45bcbc",
+        "strategy_id": "S01"
+      },
+      "schema_version": 1
+    },
+    "strategy_fingerprint": "ddd7a01e56e51851b4e14bba4da54ca92fc4cb3be86f0677146f8015025a7c71",
+    "strategy_version": "1"
+  },
+  {
+    "account_id": "f1460f00-0000-4000-8000-000000000001",
+    "cash_bound": "104.515",
+    "event_type": "PaperSignalRequest",
+    "expires_at": "2026-11-27T06:00:05Z",
+    "indicator_warmup_complete": true,
+    "qualification_fingerprint": "b9bf1d700e7a6c4cb1967a83c1af9322db7cad2ebca45e0db3edc601cb63cf99",
+    "research": {
+      "execution_version": "Phase1418BCausalExecution.v1",
+      "history_window_months": 6,
+      "hypothesis_family_size": 13380,
+      "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+      "route_version": "Phase1460BSyntheticCausalRoute.v1",
+      "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+    },
+    "scenario": "signal-workflow-fixture",
+    "schema_version": 1,
+    "scope": "SYNTHETIC_ONLY",
+    "signal_event": {
+      "event_id": "3cc94dde-64f1-5117-afa8-31f10ea83821",
+      "event_timestamp": "2026-11-27T06:00:00Z",
+      "event_type": "SignalEvent",
+      "payload": {
+        "instrument_id": "fa8f801c-958a-3344-8bbf-48fa386fa6ea",
+        "quantity": 1,
+        "reference_price": "103",
+        "side": "BUY",
+        "signal_id": "b85d6f6c-98d5-5099-8faa-20a74a60b332",
+        "strategy_id": "S02"
+      },
+      "schema_version": 1
+    },
+    "strategy_fingerprint": "8dfe1547639eb4a58ada27da20525d1f67131c47a08d11e75e59da963cf4751c",
+    "strategy_version": "1"
+  },
+  {
+    "account_id": "f1460f00-0000-4000-8000-000000000001",
+    "cash_bound": "116.575",
+    "event_type": "PaperSignalRequest",
+    "expires_at": "2026-11-27T05:55:05Z",
+    "indicator_warmup_complete": true,
+    "qualification_fingerprint": "e5c5333b9fde5ad9f2ee79408849d1973f70d04903647bf2050375586617e696",
+    "research": {
+      "execution_version": "Phase1418BCausalExecution.v1",
+      "history_window_months": 6,
+      "hypothesis_family_size": 13380,
+      "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+      "route_version": "Phase1460BSyntheticCausalRoute.v1",
+      "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+    },
+    "scenario": "signal-workflow-fixture",
+    "schema_version": 1,
+    "scope": "SYNTHETIC_ONLY",
+    "signal_event": {
+      "event_id": "858074dc-56a0-5643-b765-36eed6e5a255",
+      "event_timestamp": "2026-11-27T05:55:00Z",
+      "event_type": "SignalEvent",
+      "payload": {
+        "instrument_id": "fa8f801c-958a-3344-8bbf-48fa386fa6ea",
+        "quantity": 1,
+        "reference_price": "115",
+        "side": "BUY",
+        "signal_id": "c1ce7901-f900-555b-a011-588c53f53887",
+        "strategy_id": "S03"
+      },
+      "schema_version": 1
+    },
+    "strategy_fingerprint": "089ba371462e6ab3397860c7172558e4276ec49173ec776fb10b11455686ef0d",
+    "strategy_version": "1"
+  },
+  {
+    "account_id": "f1460f00-0000-4000-8000-000000000001",
+    "cash_bound": "101.500",
+    "event_type": "PaperSignalRequest",
+    "expires_at": "2026-11-27T05:45:05Z",
+    "indicator_warmup_complete": true,
+    "qualification_fingerprint": "eb4b7b158cdf542c693787413319bbefa06e7956a552362d20d85cc6c2ef0a78",
+    "research": {
+      "execution_version": "Phase1418BCausalExecution.v1",
+      "history_window_months": 6,
+      "hypothesis_family_size": 13380,
+      "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+      "route_version": "Phase1460BSyntheticCausalRoute.v1",
+      "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+    },
+    "scenario": "signal-workflow-fixture",
+    "schema_version": 1,
+    "scope": "SYNTHETIC_ONLY",
+    "signal_event": {
+      "event_id": "8a725e81-3398-5c90-9a60-4a31fb9dcf05",
+      "event_timestamp": "2026-11-27T05:45:00Z",
+      "event_type": "SignalEvent",
+      "payload": {
+        "instrument_id": "fa8f801c-958a-3344-8bbf-48fa386fa6ea",
+        "quantity": 1,
+        "reference_price": "100",
+        "side": "BUY",
+        "signal_id": "5d26a5f1-406b-590f-9cb4-15b45cfc7c0c",
+        "strategy_id": "S04"
+      },
+      "schema_version": 1
+    },
+    "strategy_fingerprint": "41e1db07a5d187a77f1b09145db5c7e87ffc7a9d73137fcb17b0a64f316718b8",
+    "strategy_version": "1"
+  },
+  {
+    "account_id": "f1460f00-0000-4000-8000-000000000001",
+    "cash_bound": "104.515",
+    "event_type": "PaperSignalRequest",
+    "expires_at": "2026-11-27T04:05:05Z",
+    "indicator_warmup_complete": true,
+    "qualification_fingerprint": "9d8dfeec8085006dcb94e950e6b154ba77f12baccc02c090e21d99fa2c0a21fc",
+    "research": {
+      "execution_version": "Phase1418BCausalExecution.v1",
+      "history_window_months": 6,
+      "hypothesis_family_size": 13380,
+      "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+      "route_version": "Phase1460BSyntheticCausalRoute.v1",
+      "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+    },
+    "scenario": "signal-workflow-fixture",
+    "schema_version": 1,
+    "scope": "SYNTHETIC_ONLY",
+    "signal_event": {
+      "event_id": "fbbd139e-30a1-5bb8-97b5-4a46ab0a401c",
+      "event_timestamp": "2026-11-27T04:05:00Z",
+      "event_type": "SignalEvent",
+      "payload": {
+        "instrument_id": "fa8f801c-958a-3344-8bbf-48fa386fa6ea",
+        "quantity": 1,
+        "reference_price": "103",
+        "side": "BUY",
+        "signal_id": "55b258ff-b549-5e04-b609-cac062cae434",
+        "strategy_id": "S05"
+      },
+      "schema_version": 1
+    },
+    "strategy_fingerprint": "930a9896408d7028de58d87ef99ea0971643527be1d5ddcf10227e940ccc7e06",
+    "strategy_version": "1"
+  },
+  {
+    "account_id": "f1460f00-0000-4000-8000-000000000001",
+    "cash_bound": "104.515",
+    "event_type": "PaperSignalRequest",
+    "expires_at": "2026-11-27T04:05:05Z",
+    "indicator_warmup_complete": true,
+    "qualification_fingerprint": "f7bc98767ede3151057b364251cd6bd2143912006d88f10878f682c130607a2c",
+    "research": {
+      "execution_version": "Phase1418BCausalExecution.v1",
+      "history_window_months": 6,
+      "hypothesis_family_size": 13380,
+      "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+      "route_version": "Phase1460BSyntheticCausalRoute.v1",
+      "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+    },
+    "scenario": "signal-workflow-fixture",
+    "schema_version": 1,
+    "scope": "SYNTHETIC_ONLY",
+    "signal_event": {
+      "event_id": "fc3959e4-f1ec-59be-9497-6ceb99e67f70",
+      "event_timestamp": "2026-11-27T04:05:00Z",
+      "event_type": "SignalEvent",
+      "payload": {
+        "instrument_id": "fa8f801c-958a-3344-8bbf-48fa386fa6ea",
+        "quantity": 1,
+        "reference_price": "103",
+        "side": "BUY",
+        "signal_id": "7fd4b7ce-4ae3-5d47-8961-be9e633ff2d2",
+        "strategy_id": "S06"
+      },
+      "schema_version": 1
+    },
+    "strategy_fingerprint": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+    "strategy_version": "1"
+  }
+]
