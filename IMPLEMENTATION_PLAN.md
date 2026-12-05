@@ -21,7 +21,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
 | Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Review the written decision and verify the exact scope before enabling genuine acquisition or retaining aggregates. Full-universe acquisition requires its own permission. |
-| Paper validation | **Durable synthetic EOD session passed.** The retained disposable `55442` fixture passed risk denials, explicit fills, pending-entry cancellation, end-of-day reconciliation and close-proof replay through loopback HTTPS. Both fixture listeners closed cleanly and `5432` was preserved. | Carry this evidence into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
+| Paper validation | **Durable synthetic EOD session passed.** The disposable `55442` fixture verified risk denials, fills, cancellation, EOD reconciliation and close-proof replay. A separate in-memory HTTPS run verified both protective exit triggers, explicit fills and ledger reconciliation. The fixture listeners closed and `5432` was preserved. | Carry these results into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
 the old policy to the helper. The attempt initialized and started zero
@@ -596,6 +596,36 @@ also matched. No Kite request, operational application start or live-trading
 action ran. The local cycle receipt is
 `target/paper-eod-55442-20261205/cycle-result.json`, SHA-256
 `6045979DF5A40767F471EA639229C772D764F632B84C18E7F93F9469C3AE806D`.
+
+#### Synthetic stop-loss and target through loopback HTTPS
+
+On 5 December 2026, the existing Spring-filtered paper workflow processed 22
+TLS-verified requests on `127.0.0.1:18087`. The test reused the N48 listener,
+controller, admission filter and HTTPS client with a fresh in-memory synthetic
+ledger and separate local sandbox. The sealed source was preserved. The JVM
+completed in 5.802 seconds with no runtime blocker or retry.
+
+| Trigger | Explicit buy | Explicit sell | Realized net INR |
+| --- | --- | --- | ---: |
+| Stop-loss | 10 units at INR 100 | 10 units at INR 97 | −32 |
+| Target | 5 units at INR 200 | 5 units at INR 205 | +23 |
+
+Both triggers reserved owned units while leaving fills and cash unchanged.
+The controller rejected a mismatched fill for each exit with HTTP 400 and no
+ledger or journal mutation. Matching fills settled both positions, and replay
+returned the same fill receipts without a second mutation. Reconciliation
+matched the ledger and journal at revision 8. The account ended flat with
+four simulated orders, four explicit fills, no reservations, INR 99,991 cash
+and INR −9 realized net P&L after INR 1 per fill.
+
+The HTTPS listener closed. The `5432` service and both listeners matched their
+preflight identities. This run used zero PostgreSQL connections and zero Kite
+requests. Live trading stayed disabled. The local receipt is
+`target/paper-protective-exits-20261205/result-01.json`, SHA-256
+`F38A6F40994C5763A0DC99CF19C67A550FF9A7EA095349A85B284607D99EC6F8`.
+This closes the synthetic HTTPS protective-exit check. The 1 January 2027
+target still depends on permitted historical data, genuine pair qualification
+and applicable compliance requirements. Ticket `599364` was left unpolled.
 
 #### Full-family synthetic qualification and reporting
 
