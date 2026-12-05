@@ -21,7 +21,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
 | Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic stock–strategy–window qualification rows in 147.125 seconds. All rows were `INSUFFICIENT_EVIDENCE` and zero genuine combinations qualified. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Proceed with the INFY sample only after its scope is permitted in writing. Full-universe acquisition requires its own permission. |
-| Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified reconciliation after restart. The offline suite now verifies a populated synthetic account through the HTTP controller and market-close scheduler. N48 stopped before its end-of-day workflow. | Run one synthetic risk and end-of-day session through the existing loopback HTTPS application path and disposable PostgreSQL fixture after scoped approval. |
+| Paper validation | **Durable synthetic EOD session passed.** The retained disposable `55442` fixture passed risk denials, explicit fills, pending-entry cancellation, end-of-day reconciliation and close-proof replay through loopback HTTPS. Both fixture listeners closed cleanly and `5432` was preserved. | Carry this evidence into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
 the old policy to the helper. The attempt initialized and started zero
@@ -531,12 +531,9 @@ is flat and unreserved, the emergency stop is set, and a second tick changes
 neither the proof, ledger nor risk revision. The test used an in-memory store
 and opened no application network listener or database connection.
 
-The next runtime check is one synthetic session through the existing loopback
-HTTPS workflow and disposable PostgreSQL fixture. Reuse the retained N48
-fixture on 55442 after identity and state checks and scoped approval. Verify
-risk denials, explicit fills, a flat and unreserved ledger, a matching
-session-close proof, listener closure and clean database shutdown. The
-operational database and Kite remain outside this check.
+The runtime check reused the existing loopback HTTPS workflow on the retained
+N48 disposable PostgreSQL fixture. The operational database and Kite remained
+outside the check.
 
 The owner approved one startup and write cycle on 5 December 2026. The retained
 `55442` fixture has system identifier `7715721541580512252` and was confirmed
@@ -547,12 +544,29 @@ remain intact. The resume launcher uses the retained cluster and a new local
 evidence directory, so it performs no second initialization and leaves the
 original packet untouched.
 
-At 18:23 IST, the observer found no admission receipt or owner process. The
-single approved run is pending the owner's local hidden password prompts.
-Runtime risk checks, reconciliation and shutdown for this approval are still
-unverified. The inactive fixture preserved the operational service. Assembly
-and preflight took about 12 minutes. Independent research continued during
-the owner handoff.
+Assembly and preflight took about 12 minutes. Independent research continued
+while the owner prepared for the local password prompts. The one approved
+attempt ran from 18:32:24 to 18:34:20 IST on 5 December 2026 and returned `PASS`
+with zero retries. It applied and validated 13 migrations in the disposable
+database, seeded one synthetic account and verified the restricted app role.
+All 73 workflow JDBC connections closed.
+
+The fixture processed 35 requests through TLS-verified loopback HTTPS on
+`18087`. It verified three risk denials and three HTTP denial cases with zero
+repository transactions for the HTTP denial cases. The ledger recorded three
+simulated orders, two explicit fills, one pending-entry cancellation and six
+journal entries. It ended flat with zero reservations, INR 100,028 cash and
+INR 28 realized net P&L. The stored close proof and its replay matched the
+reconciled ledger at revision 6.
+
+Independent post-run checks confirmed the exact `55442` cluster was shut down,
+its recorded postmaster exited, its PID file was absent, and ports `55442` and
+`18087` had no listeners. The `5432` service and both listener identities
+matched their preflight values. The `55439` listener and original N48/N49 seals
+also matched. No Kite request, operational application start or live-trading
+action ran. The local cycle receipt is
+`target/paper-eod-55442-20261205/cycle-result.json`, SHA-256
+`6045979DF5A40767F471EA639229C772D764F632B84C18E7F93F9469C3AE806D`.
 
 #### Full-family synthetic qualification and reporting
 
