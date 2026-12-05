@@ -21,7 +21,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 tests in the earlier research check. All 13,380 synthetic combinations completed in 56.875 seconds. S01–S06 also ran in memory on 375 fabricated five-minute bars labeled `NSE:INFY`. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. Zero genuine combinations qualified. | Zerodha acknowledged ticket `599364`. Wait for its written decision on in-memory use and aggregate retention before fetching genuine candles. |
-| Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
+| Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified reconciliation after restart. The offline suite now verifies a populated synthetic account through the HTTP controller and market-close scheduler. N48 stopped before its end-of-day workflow. | Run one synthetic risk and end-of-day session through the existing loopback HTTPS application path and disposable PostgreSQL fixture after scoped approval. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
 the old policy to the helper. The attempt initialized and started zero
@@ -514,6 +514,27 @@ per-strategy aggregates remain pending.
 
 The genuine acquisition gate remains closed until written permission covers
 this scope. The message included no app credentials or account identifier.
+
+#### Paper validation while ticket 599364 is pending
+
+On 5 December 2026, 14 Python tests verified the synthetic signal producer and
+pinned cross-language fixture. The 83 targeted offline Java tests passed,
+covering fixture import, risk admission, explicit fills, HTTP access controls,
+reconciliation and end-of-day processing.
+
+`PaperControlWorkflowHttpTest` now advances the injected market clock on the
+same synthetic account populated through MockMvc. The market-close scheduler
+records a proof bound to the reconciled ledger hash and revision. The account
+is flat and unreserved, the emergency stop is set, and a second tick changes
+neither the proof, ledger nor risk revision. The test used an in-memory store
+and opened no application network listener or database connection.
+
+The next runtime check is one synthetic session through the existing loopback
+HTTPS workflow and disposable PostgreSQL fixture. Reuse the retained N48
+fixture on 55442 after identity and state checks and scoped approval. Verify
+risk denials, explicit fills, a flat and unreserved ledger, a matching
+session-close proof, listener closure and clean database shutdown. The
+operational database and Kite remain outside this check.
 
 ## Session update format
 

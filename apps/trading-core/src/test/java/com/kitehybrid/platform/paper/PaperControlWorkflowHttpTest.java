@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class PaperControlWorkflowHttpTest {
-    @SuppressWarnings("unchecked") @Test void actualHttpCommandBoundaryDrivesSyntheticEntryAndEvidenceAndReconciliation() throws Exception {
+    @SuppressWarnings("unchecked") @Test void httpCommandWorkflowReconcilesAndRecordsMarketClose() throws Exception {
         var account=new PaperAccount.Id(PaperRuntimeGuard.ACCOUNT);var f=new PaperSignalWorkflowTest.Fixture(account);
         var handle="synthetic_session_binding_1234567890";var now=f.clock.instant();
         var permissions=Set.of(Permission.POSITIONS_READ,Permission.ORDERS_READ,Permission.RISK_READ,Permission.PAPER_CONTROL);
@@ -65,6 +65,33 @@ class PaperControlWorkflowHttpTest {
             assertEquals(0,f.store.snapshot().positions().get(signal.signal().instrumentId()).quantity());
             call(mvc,mapper,http,"reconcile",new PaperControlController.SessionRequest(f.context.scenario(),PaperEodWorkflowTest.DATE,d("100000"),"test",""));
             assertEquals(2,f.store.snapshot().fills().size());
+
+            var reconciled = f.store.snapshot();
+            var ledgerHash = PaperLedgerFingerprint.of(reconciled);
+            var riskSession = f.store.control().session();
+            var sessionDay = PaperEodWorkflowTest.DATE;
+            assertTrue(f.store.inAccountTransaction(account, locked -> locked.sessionClose(sessionDay)).isEmpty());
+
+            var scheduler = PaperRuntimeSchedulerTest.scheduler(f);
+            f.clock.now = PaperEodWorkflowTest.schedule().marketClose();
+            var close = scheduler.tick();
+            assertEquals("SESSION_CLOSED", close.status());
+            assertTrue(close.closeRecorded());
+            var proof = f.store.inAccountTransaction(account, locked -> locked.sessionClose(sessionDay)).orElseThrow();
+            assertEquals(ledgerHash, proof.ledgerStateHash());
+            assertEquals(reconciled.account().revision(), proof.ledgerRevision());
+            assertEquals(ledgerHash, PaperLedgerFingerprint.of(f.store.snapshot()));
+            assertTrue(f.store.snapshot().reservations().isEmpty());
+            assertTrue(f.store.control().emergencyStop());
+            assertEquals("", f.store.control().recoveryEpoch());
+            assertEquals(riskSession, f.store.control().session());
+
+            var riskRevision = f.store.control().revision();
+            f.clock.now = f.clock.now.plusSeconds(1);
+            assertEquals("SESSION_CLOSED", scheduler.tick().status());
+            assertEquals(proof, f.store.inAccountTransaction(account, locked -> locked.sessionClose(sessionDay)).orElseThrow());
+            assertEquals(ledgerHash, PaperLedgerFingerprint.of(f.store.snapshot()));
+            assertEquals(riskRevision, f.store.control().revision());
         }finally{SecurityContextHolder.clearContext();}
     }
     private static void call(org.springframework.test.web.servlet.MockMvc mvc,ObjectMapper mapper,MockHttpSession session,String action,Object body)throws Exception{
