@@ -52,12 +52,20 @@ function Invoke-LocalApplicationBuildEnvironment {
     $previous = @{}
     foreach ($name in $names) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
     try {
-        foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
+        foreach ($name in $names) {
+            [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
+        }
         [Environment]::SetEnvironmentVariable('JAVA_HOME', $SelectedJdk, 'Process')
         [Environment]::SetEnvironmentVariable('MAVEN_SKIP_RC', 'true', 'Process')
         & $Action
     } finally {
-        foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }
+        foreach ($name in $names) {
+            if ($null -eq $previous[$name]) {
+                [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
+            } else {
+                [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
+            }
+        }
     }
 }
 
@@ -117,7 +125,11 @@ function New-LocalApplicationPrivateDirectory([string]$Path) {
         $acl.AddAccessRule($rule)
     }
     $directory = [IO.DirectoryInfo]::new($Path)
-    $directory.Create($acl)
+    if ($PSVersionTable.PSEdition -eq 'Core') {
+        [IO.FileSystemAclExtensions]::Create($directory, $acl)
+    } else {
+        $directory.Create($acl)
+    }
     Assert-LocalApplicationPrivatePath $Path
 }
 
@@ -228,8 +240,8 @@ function Initialize-LocalApplication {
     param([Security.SecureString]$AdminPassword, [string]$RequestedJdk,
           [int]$HttpPort = 8080, [switch]$StartAfterSetup)
     $ErrorActionPreference = 'Stop'
-    if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT -or $PSVersionTable.PSEdition -ne 'Desktop') {
-        throw 'Run this command in Windows PowerShell 5.1 on the existing Windows machine.'
+    if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+        throw 'Run this command on Windows with PowerShell 7 or Windows PowerShell 5.1.'
     }
     $repositoryRoot = Split-Path -Parent $PSScriptRoot
     $launcher = Join-Path $PSScriptRoot 'Start-LocalApplication.ps1'

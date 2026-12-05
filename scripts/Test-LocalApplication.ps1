@@ -1,6 +1,7 @@
-# Inert launcher regressions: no Java, Maven, database, broker or credential file.
+# Inert launcher regressions. The credential fixture uses synthetic input and is deleted.
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Start-LocalApplication.ps1')
+. (Join-Path $PSScriptRoot 'Initialize-LocalApplication.ps1')
 
 function Assert-LocalApplication([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw $Message }
@@ -9,7 +10,7 @@ function Assert-LocalApplication([bool]$Condition, [string]$Message) {
 $fixture = ConvertTo-SecureString 'synthetic-runtime-password-fixture' -AsPlainText -Force
 $touched = @('SPRING_APPLICATION_JSON', 'SPRING_CONFIG_LOCATION', 'SPRING_PROFILES_ACTIVE',
     'KITE_REST_ENABLED', 'KITE_API_SECRET', 'OPERATOR_ENTRA_DEVELOPMENT_ENABLED',
-    'DB_PASSWORD', 'JAVA_HOME', 'JDK_JAVA_OPTIONS', 'MAVEN_ARGS', 'PGPASSWORD',
+    'DB_PASSWORD', 'JAVA_HOME', 'JDK_JAVA_OPTIONS', 'MAVEN_ARGS', 'MAVEN_SKIP_RC', 'PGPASSWORD',
     'LOCAL_APPLICATION_TEST_KEEP')
 $before = @{}
 foreach ($name in $touched) { $before[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
@@ -100,8 +101,50 @@ try {
         Assert-LocalApplication $rejected 'Empty credential was accepted.'
     } finally { $empty.Dispose() }
     $passed++
+
+    if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
+        $repository = Split-Path -Parent $PSScriptRoot
+        $fixtureRoot = Join-Path $repository 'apps/trading-core/target'
+        $null = New-Item -ItemType Directory -Path $fixtureRoot -Force
+        $fixtureDirectory = Join-Path $fixtureRoot ('local-application-test-' + [Guid]::NewGuid().ToString('N'))
+        $credentialPath = Join-Path $fixtureDirectory 'synthetic.credential.xml'
+        $recovered = $null
+        try {
+            New-LocalApplicationPrivateDirectory $fixtureDirectory
+            Save-LocalApplicationCredential $credentialPath $fixture
+            $ciphertext = Get-Content -LiteralPath $credentialPath -Raw
+            Assert-LocalApplication (-not $ciphertext.Contains('synthetic-runtime-password-fixture')) 'Credential fixture contains cleartext.'
+            $recovered = Read-LocalApplicationCredential $credentialPath
+            Assert-LocalApplication ((ConvertTo-LocalApplicationSecretLine $recovered) -ceq
+                (ConvertTo-LocalApplicationSecretLine $fixture)) 'Windows credential did not round-trip.'
+        } finally {
+            if ($null -ne $recovered) { $recovered.Dispose() }
+            if (Test-Path -LiteralPath $credentialPath -PathType Leaf) {
+                Remove-Item -LiteralPath $credentialPath
+            }
+            if (Test-Path -LiteralPath $fixtureDirectory -PathType Container) {
+                [IO.Directory]::Delete($fixtureDirectory, $false)
+            }
+        }
+        $passed++
+    }
+    [Environment]::SetEnvironmentVariable('DB_PASSWORD', [NullString]::Value, 'Process')
+    [Environment]::SetEnvironmentVariable('MAVEN_SKIP_RC', [NullString]::Value, 'Process')
+    Invoke-LocalApplicationEnvironment $settings $fixture 'synthetic-selected-jdk' {}
+    Assert-LocalApplication ($null -eq [Environment]::GetEnvironmentVariable('DB_PASSWORD', 'Process')) 'An absent runtime password setting was not restored.'
+    Invoke-LocalApplicationBuildEnvironment 'synthetic-selected-jdk' {
+        Assert-LocalApplication ($null -eq [Environment]::GetEnvironmentVariable('SPRING_APPLICATION_JSON', 'Process')) 'An inherited override reached the build.'
+    }
+    Assert-LocalApplication ($null -eq [Environment]::GetEnvironmentVariable('MAVEN_SKIP_RC', 'Process')) 'An absent build setting was not restored.'
+    $passed++
     Write-Output "LOCAL_APPLICATION_INERT_TESTS_PASS cases=$passed"
 } finally {
-    foreach ($name in $touched) { [Environment]::SetEnvironmentVariable($name, $before[$name], 'Process') }
+    foreach ($name in $touched) {
+        if ($null -eq $before[$name]) {
+            [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
+        } else {
+            [Environment]::SetEnvironmentVariable($name, $before[$name], 'Process')
+        }
+    }
     $fixture.Dispose()
 }

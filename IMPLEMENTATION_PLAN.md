@@ -14,6 +14,31 @@ milestone; involve the owner for private password entry, broker login or a
 genuinely missing decision. Timebox a concrete blocker to two hours, then report
 the cause and simplest same-machine alternative without repeatedly retrying.
 
+## Verified on Windows, 5 December 2026
+
+| Area | Working result | Next action |
+| --- | --- | --- |
+| Application startup | Existing 55434 cluster matches system ID 7703302551191064340 and is shut down. JDK 21.0.12.1 and cached Maven 3.9.11 work. PowerShell 7 passed seven inert launcher tests, including Windows DPAPI round-trip and removal of inherited settings. Twenty JDK-only database-helper tests passed. | Use the existing startup entry point after the scoped 55434 start and local bootstrap prompt. The saved application runtime credential is absent. Record actual JDBC readiness before declaring startup complete. |
+| Genuine Kite authentication | The 368 focused Java checks passed, including mock callback, cookie, token exchange, startup guards and paper ledger tests. Genuine login and encrypted-store readback remain unverified. | Confirm the exact registered callback and authorized encrypted token store, then use the existing owner-interactive login. Keep the basic startup profile's Kite and live-trading guards in place. |
+| Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
+| Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
+
+N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
+the old policy to the helper. The attempt initialized and started zero
+databases, and its preservation check passed. N48 passed that readiness gate
+but could not adopt its newly started fixture because its filesystem module
+hash was stale. N49 verified one fast shutdown of 55442 with zero retries.
+The original postmaster and listener are gone, 5432's identity matched, and N49
+verified the pinned evidence and the existing server log prefix. The current
+session performed no operational startup, SQL, or broker requests.
+
+The simplest startup route is the existing 55434 cluster and the application
+launcher under the already permitted PowerShell 7 host. Windows PowerShell 5.1
+reports Restricted on this machine. The launcher now supports Windows
+PowerShell 7 under the existing execution policy. Reuse the retained
+bootstrap password in the local masked prompt and the restricted application
+role created or reused by the initializer.
+
 ## Working branch
 
 Use **`develop` only**, as directed by the owner on 28 November 2026.
@@ -21,11 +46,12 @@ The committed feature work through `5478b5442ed54672089068f0b945a79e99d12f0c`
 was integrated into remote `develop` by fast-forward, preserving all 38 commits.
 No feature or preservation branch is to be created for subsequent work.
 
-The latest local report lists six staged files and an existing preservation
-branch. A remote merge does not move or commit those local files. The local
-Codex session must preserve them, update the existing `develop` checkout without
-discarding work, and incorporate reviewed local changes there. Keep existing
-history; do not delete branches or use reset/force-push to make the checkout clean.
+The original working tree has overlapping local edits against remote
+`develop`. The 5 December changes were tested in a clean `develop` checkout
+under the ignored workspace target directory so the original work and
+evidence could stay in place. Integrate reviewed local changes when
+synchronizing the original checkout without discarding work. Keep existing
+history and use ordinary fast-forward pushes.
 
 Routine work already authorized by the owner continues without repeated
 confirmation. Request only the specific private interaction or missing decision
@@ -74,11 +100,10 @@ Four affected configuration test classes include explicit rejection of the
 retired 55432 port and bootstrap identities.
 
 The executable entry point is now `scripts/Initialize-LocalApplication.ps1`.
-Run it in **Windows PowerShell 5.1**, from the existing `develop` checkout after
-synchronizing this change while preserving the existing staged/unstaged work:
+Run it in an allowed **PowerShell 7** session on Windows from the reviewed
+`develop` checkout. Windows PowerShell 5.1 is also supported where authorized:
 
 ```powershell
-Set-Location 'D:\Yogendra\kite-hybrid-platform'
 .\scripts\Initialize-LocalApplication.ps1 -Start
 ```
 
@@ -144,16 +169,14 @@ does not apply to this native setup. Neither is the new startup entry point.
 
 ### Validation and execution status
 
-- **Passed here:** compilation and 20 executable JDK-only database-helper tests
-  using transaction-aware JDBC fakes; Java source syntax checks; independent
-  source reviews of the helper, launcher, initializer and relevant Spring
-  startup/health configuration.
-- **Pending on Windows:** the four-class Spring/JUnit gate, inert PowerShell
-  execution, actual SQL setup/runtime authentication, Spring Boot startup and
-  HTTP readiness. These are built into or immediately follow the command above.
-- No Windows database setup, application launch or provider request was executed
-  from the remote reviewing chat. This source implementation is ready for local
-  execution; it is not evidence of a running application.
+- **Passed on Windows:** the four startup binding test classes, the 20 JDK-only
+  database-helper tests using transaction-aware JDBC fakes, and the seven
+  inert PowerShell checks. The mock session tests used local loopback and the
+  cached Mockito test agent at JVM startup.
+- **Pending on Windows:** starting the existing 55434 server, verifying the
+  restricted application role, starting the application, and getting HTTP
+  readiness UP with JDBC. The historical PostgreSQL bootstrap login verifies
+  only the cluster connection.
 
 ## Queued milestones
 

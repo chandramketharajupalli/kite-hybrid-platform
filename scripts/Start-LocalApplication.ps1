@@ -70,7 +70,9 @@ function Invoke-LocalApplicationEnvironment {
         $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
     }
     try {
-        foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $null, 'Process') }
+        foreach ($name in $names) {
+            [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
+        }
         foreach ($name in $Settings.Keys) {
             [Environment]::SetEnvironmentVariable($name, [string]$Settings[$name], 'Process')
         }
@@ -82,7 +84,11 @@ function Invoke-LocalApplicationEnvironment {
         & $Action
     } finally {
         foreach ($name in $names) {
-            [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
+            if ($null -eq $previous[$name]) {
+                [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')
+            } else {
+                [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process')
+            }
         }
     }
 }
