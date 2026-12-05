@@ -20,7 +20,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
-| Existing strategies and historical backtesting | Python 3.12.16 passed 145 tests in the earlier research check. All 13,380 synthetic combinations completed in 56.875 seconds. S01–S06 also ran in memory on 375 fabricated five-minute bars labeled `NSE:INFY`. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. Zero genuine combinations qualified. | Review the unsent Zerodha request and document permission for the bounded in-memory sample before fetching genuine candles. |
+| Existing strategies and historical backtesting | Python 3.12.16 passed 145 tests in the earlier research check. All 13,380 synthetic combinations completed in 56.875 seconds. S01–S06 also ran in memory on 375 fabricated five-minute bars labeled `NSE:INFY`. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. Zero genuine combinations qualified. | The Zerodha permission request was sent once. Wait for written permission for the bounded in-memory sample before fetching genuine candles. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
@@ -458,7 +458,7 @@ historical access and documenting the applicable permission for in-memory
 processing and aggregate-only output, or with an existing licensed source that
 grants those rights. The frozen 13,380-combination research family is unchanged.
 
-#### Registered Kite app entitlement and unsent permission request
+#### Registered Kite app entitlement and permission request
 
 On 5 December 2026, the existing signed-in Kite developer console showed the
 app matching the registered loopback callback. Its product label was
@@ -470,7 +470,12 @@ historical request, order or live-trading action.
 [Kite developer console](https://developers.kite.trade/apps)
 · [Zerodha Kite Connect FAQ](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/kite-connect-api-faqs)
 
-**Draft for review | Unsent**
+**Sent once | Awaiting written permission**
+
+Sent on 5 December 2026 at 17:12:12 IST. Gmail Sent contains exactly one
+matching message with the approved subject, recipient and body.
+Gmail thread reference `1a24603028cdcef1`. Zerodha's written permission
+is pending.
 
 **To** `kiteconnect@zerodha.com`
 
@@ -500,8 +505,8 @@ historical request, order or live-trading action.
 [Kite Connect compliance contact](https://kite.trade/forum/discussion/10622/kite-connect-api-terms-and-conditions)
 · [Zerodha forum referral for comparable data-use questions](https://kite.trade/forum/discussion/16386/permission-for-private-historical-backtesting-and-local-data-storage)
 
-The genuine acquisition gate remains closed pending review and attributable
-permission for this scope. The draft has no app credentials or account identifier.
+The genuine acquisition gate remains closed until written permission covers
+this scope. The message included no app credentials or account identifier.
 
 ## Session update format
 
