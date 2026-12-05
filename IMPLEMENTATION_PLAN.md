@@ -18,8 +18,8 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 
 | Area | Working result | Next action |
 | --- | --- | --- |
-| Application startup | **Complete.** The existing 55434 cluster started once and matched system ID 7703302551191064340. The restricted application runtime connected successfully. At 13:47:22 IST, loopback HTTP readiness returned 200 with status UP. The application process held ten established JDBC connections to 55434. | Use the confirmed startup as the baseline for the separately authorized owner-interactive Kite login. |
-| Genuine Kite authentication | **Isolated auth store ready.** The dedicated restricted role passed a rolled-back synthetic storage check on 55439. The paper fixture, 5432, and 55434 matched their recorded identities. The focused isolated-route suite passed 26 offline tests. The registered callback and genuine token readback remain unverified. | Confirm the exact developer-console Redirect URL before starting the existing isolated Java flow. |
+| Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
+| Genuine Kite authentication | **Blocked at callback state validation.** The registered URL and isolated listener on 8080 were verified. The one owner-interactive login reached the callback without `state`. The app rejected it before token exchange. Local status confirmed authentication and trading authority both false. The profile fix passed 170 offline tests. | Identify where the redirect chain loses `state` using parameter names and presence only. Keep state and cookie binding mandatory. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -195,13 +195,13 @@ does not apply to this native setup. Neither is the new startup entry point.
 
 ### Genuine Kite authentication
 
-The owner approved one genuine login with no orders or live trading. The
-startup transcript and live localhost status confirm the application at
-`127.0.0.1:8080` is ready with Kite disabled. The isolated login application
-requires the restricted `kite_auth_diagnostic_app` role and
-`kite_auth_diagnostic` database on loopback port 55439. The authentication
-guard excludes the running 55434 cluster. No provider request or login attempt
-was made.
+The owner approved one genuine login with orders and live trading disabled.
+The isolated login application uses the restricted
+`kite_auth_diagnostic_app` role and `kite_auth_diagnostic` database on loopback
+port 55439. Releasing port 8080 by stopping the foreground development console
+also stopped 55434. Its control file confirmed the recorded identity and a
+clean shutdown. Port 5432 continued under the same service and listener, and
+the stopped N26 paper fixture's control and configuration hashes matched.
 
 The owner then approved a fresh auth-only PostgreSQL directory on 55439. The
 local initializer uses the installed server, loopback SCRAM, and the two
@@ -215,19 +215,39 @@ policy and completed once, with zero retries. `KITE_AUTH_STORE_READY` was
 verified against the running loopback postmaster, private data directory,
 and system ID `7715739081908755272`. The 5432 and 55434 identities still
 matched, and the stopped N26 paper fixture's control and configuration hashes
-matched. The isolated store remains running while the account's registered
-callback is pending.
+matched. The isolated store remains running.
 
-The owner checks the Redirect URL for the same app in the Kite Connect developer
-console. Verify its exact scheme, host, port and callback path against the
-configured isolated listener. If the registered port is already occupied,
-resolve that before generating a login URL. After the isolated store and
-callback are verified, open `/api/broker/kite/auth/login` on that exact origin
-once and complete the official login in the same browser. The callback must
-return `DIAGNOSTIC_AUTHENTICATED` and the local status must subsequently report
-`authenticated=true` and `tradingAuthority=false`. The isolated route gates
-success on saving ciphertext to PostgreSQL, reading it back through JDBC,
-decrypting it, and comparing the token and timestamps locally.
+The owner confirmed `http://localhost:8080/api/broker/kite/auth/callback` from
+the Kite Connect developer console. The scheme, host, port and path match the
+isolated launcher, and the URL has no query or fragment. The first isolated
+application startup inherited a JDBC readiness contributor that is absent
+from its application context and exited before accepting a login. The
+isolated profile now includes only its readiness state. The development
+profile retains JDBC readiness. The local configuration regression and
+related authentication and datasource tests passed (170 tests).
+The corrected standalone application started on loopback. At 14:40:36 IST,
+its status endpoint returned HTTP 200 with authentication and trading
+authority both false.
+
+The owner completed one interactive sign-in. The browser reached the exact
+registered callback with a request token and a success status. The query
+omitted `state`, and the callback returned `DIAGNOSTIC_REJECTED`. The
+isolated state guard runs before exchange, so this run issued and stored no
+access token. At 14:47:59 IST, an independent HTTP status check against the
+same process returned `authenticated=false` and `tradingAuthority=false`.
+Port 5432, the isolated 55439 listener, and the stopped paper fixture matched
+their recorded identities. The development cluster on 55434 remained cleanly
+stopped. The approved attempt ended at the rejection.
+
+The generated login URL uses the encoded `redirect_params` query described
+in the [official Kite login flow](https://kite.trade/docs/connect/v3/user/#login-flow).
+The inbound callback establishes that state was missing on arrival. The
+specific hop that dropped it remains unknown. Before another live attempt,
+use any available local redirect evidence to identify which hop omitted
+`state`, or ask Zerodha to confirm redirect parameter forwarding for the
+app. Record parameter names and presence only. A future authorized attempt
+must validate state and the browser cookie, complete the token exchange, and
+confirm a fresh encrypted PostgreSQL readback through local status.
 
 Resume the existing strategy implementation and validation plan in parallel
 where inputs are already authorized.
