@@ -37,6 +37,7 @@ public final class Phase114CorpusAcquisition {
         halted();
     }
     public static void main(String[] args) throws Exception {
+        com.kitehybrid.platform.historical.application.HistoricalDataUsePolicy.denyGenuineAcquisition();
         boolean success=false;
         try { runtimeGuard(); before=databaseEvidence("DB_BEFORE"); success=run(); }
         catch(BrokerReadException e) { output("STOP",Map.of("reason",e.category().name(),"historicalReadiness","NOT_READY")); }

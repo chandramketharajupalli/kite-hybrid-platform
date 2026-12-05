@@ -41,6 +41,8 @@ public final class KiteHistoricalAdapter implements HistoricalMarketDataProvider
         this.clock=Objects.requireNonNull(clock); this.confirmedStartConvention=confirmedStartConvention;
         this.pacing=Objects.requireNonNull(pacing);
     }
+    boolean fixtureTransport() { return !transport.officialOrigin(); }
+
     @Override public Batch fetch(HistoricalWindow window) {
         if(window.interval()==BarInterval.FIVE_MINUTE && !fiveMinuteEnabled)
             throw new HistoricalDataException(INVALID_REQUEST);

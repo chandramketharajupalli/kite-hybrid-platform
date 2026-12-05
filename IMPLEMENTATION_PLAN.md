@@ -20,7 +20,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
-| Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic stock–strategy–window qualification rows in 147.125 seconds. All rows were `INSUFFICIENT_EVIDENCE` and zero genuine combinations qualified. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Proceed with the INFY sample only after its scope is permitted in writing. Full-universe acquisition requires its own permission. |
+| Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Review the written decision and verify the exact scope before enabling genuine acquisition or retaining aggregates. Full-universe acquisition requires its own permission. |
 | Paper validation | **Durable synthetic EOD session passed.** The retained disposable `55442` fixture passed risk denials, explicit fills, pending-entry cancellation, end-of-day reconciliation and close-proof replay through loopback HTTPS. Both fixture listeners closed cleanly and `5432` was preserved. | Carry this evidence into paper readiness. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
@@ -516,6 +516,35 @@ The genuine acquisition gate remains closed until written permission covers
 this scope. The message included no app credentials or account identifier. Do
 not poll ticket `599364` again until a response notification arrives or the
 stated 24 working hours elapse. Continue independent synthetic work meanwhile.
+
+#### Permission-gated in-memory INFY sample
+
+On 5 December 2026, the existing Java `KiteHistoricalAdapter` parsed one mocked
+five-minute response for a completed regular `NSE:INFY` session. One session
+fits the existing one-day request bound and the ticket's one-request limit.
+The adapter path checks the instrument mapping, calendar, session boundary and
+all 75 expected candles. Missing, duplicate and unordered candles fail closed.
+
+The explicit offline integration test transferred a bounded tariff line and
+the versioned sample frame to the Python runner over stdin. The existing
+causal S01–S06 route processed the fabricated candles and returned only
+per-strategy simulated trade counts, wins and net P&L. S05 and S06 each closed
+one simulated trade. No candle files, database connections or broker requests
+were involved, and no genuine qualification was recorded.
+
+The production adapter and transport still deny historical acquisition before
+credential use or network dispatch. The Python runner also rejects genuine
+input. The legacy direct acquisition command now checks the same data-use
+policy before reading configuration or reaching the database. Ticket `599364`
+was left unpolled. The next execution step depends on a written decision that
+covers handling the candles in memory and retaining the requested aggregates.
+The 1 January 2027 target still depends on genuine qualification and compliance.
+
+All 43 targeted Java and 32 Python tests passed, including the cross-language
+pipe and denial regressions. Ruff and mypy passed on the new Python files.
+About five minutes of troubleshooting covered the mock registry lookup, the
+legacy entry guard and Windows removal of JSON quotes from a child argument.
+The tariff now travels over stdin alongside the separate bounded candle frame.
 
 #### Paper validation while ticket 599364 is pending
 
