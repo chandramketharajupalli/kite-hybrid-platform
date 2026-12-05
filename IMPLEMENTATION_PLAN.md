@@ -19,7 +19,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Area | Working result | Next action |
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
-| Genuine Kite authentication | **Approved attempt unused.** The previous callback omitted `state`. The names-only capture is ready. Releasing the old 8080 listener also cleanly stopped the isolated 55439 store. | Restart the retained 55439 store under its own startup scope, then verify a fresh listener before the one approved login. |
+| Genuine Kite authentication | **Callback rejected before exchange.** The retained 55439 cluster passed one approved start with zero retries, and 5432 kept its identity. The browser record links Kite `/connect/finish` to the callback, which arrived without `state`. Encrypted readback remains unverified. | Compare the retained final redirect header with the actual callback if the header is available. Keep state and browser cookie checks mandatory. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -273,7 +273,7 @@ non-allowlisted input. The offline Java suite passed 153 tests with zero
 failures, errors, or skips. The capture changes are confined to the runbook
 and offline worksheet. Existing state and cookie checks still gate exchange.
 
-**One captured login approved, still unused.** On 5 December 2026 the
+**Approved capture execution.** On 5 December 2026 the
 prior, spent isolated process was identified on port 8080. Although the
 process ancestry differed, releasing that listener also triggered a fast
 shutdown of the isolated 55439 store. Its log confirmed clean shutdown at
@@ -282,12 +282,33 @@ The old postmaster, pidfile, and 55439 listener were gone. Port 5432 kept its
 verified service and listener identities, 55434 stayed stopped, and the
 retained paper fixture matched its control and configuration checks.
 
-The next step is one scoped start of the existing 55439 cluster. The
-prepared worksheet and launcher have been verified. The approved browser
-attempt waits for fresh isolated status on the exact registered origin.
-A successful callback must be followed by fresh encrypted PostgreSQL
-readback through local status to complete genuine authentication
-verification.
+The owner approved one start of the retained auth store. At 15:10:39 IST,
+`pg_ctl` completed that start with zero retries. The system identifier,
+data directory, loopback listener, and original log prefix matched. The
+5432 server and service identities matched before and after startup. The
+operation performed no initialization, provisioning, migration, or SQL.
+
+The prior owner launcher entry stopped at the auth-store identity gate
+when 55439 was down. It did not reach the browser. At 15:14:26 IST the
+fresh isolated listener returned `authenticated=false` and
+`tradingAuthority=false` on the exact registered origin. The owner reported
+`DIAGNOSTIC_REJECTED` for the single browser attempt. At 15:19:53 IST the
+same listener independently returned `authenticated=false` and
+`tradingAuthority=false`. Encrypted token readback remains unverified.
+
+The partial browser record shows this attempt's Kite `/connect/finish`
+response (302) as the initiator of the localhost callback (403). The final
+callback has `action`, `type`, `status`, and `request_token` present and
+`state` absent. The state guard therefore rejected the callback before token
+exchange. The initial local redirect and first Kite ingress are unobserved.
+The `/connect/finish` response's `Location` header is unobserved in the
+provided record. This identifies the final provider hop while leaving the
+point of omission unverified. Only parameter names, presence, and route
+metadata are recorded here.
+
+The 55439 cluster and isolated listener remain running. The existing 5432
+server and service, stopped 55434 cluster, and retained paper fixture matched
+the preservation checks. No browser login retry or order was performed.
 
 Resume the existing strategy implementation and validation plan in parallel
 where inputs are already authorized.
