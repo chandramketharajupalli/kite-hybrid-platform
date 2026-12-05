@@ -35,9 +35,9 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 /** Standalone private console flow. No web server, callback handler or trading session. */
 public final class KiteOwnerConsoleAuthentication {
     static final String APPROVAL = "KITE-OWNER-CONSOLE-AUTH-01";
-    private static final Pattern API_KEY = Pattern.compile("[A-Za-z0-9]{1,128}");
-    private static final Pattern ACCOUNT_ID = Pattern.compile("[A-Za-z0-9]{1,128}");
-    private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{1,256}");
+    static final Pattern API_KEY = Pattern.compile("[A-Za-z0-9]{1,128}");
+    static final Pattern ACCOUNT_ID = Pattern.compile("[A-Za-z0-9]{1,128}");
+    static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{1,256}");
     private static final String READY = "KITE_OWNER_CONSOLE_READY";
 
     private KiteOwnerConsoleAuthentication() { }
@@ -66,8 +66,7 @@ public final class KiteOwnerConsoleAuthentication {
         String result = checks.result();
         if (receipt != null) {
             try {
-                Files.writeString(receipt, result + System.lineSeparator(), StandardCharsets.UTF_8,
-                        StandardOpenOption.CREATE_NEW);
+                writeResult(receipt, result);
             } catch (IOException | RuntimeException unavailable) {
                 checks.stage = Stage.RESULT_RECEIPT;
                 result = checks.result();
@@ -80,12 +79,7 @@ public final class KiteOwnerConsoleAuthentication {
     private static void authenticate(String[] args, Map<String, String> environment, MaskedInput console,
                                      Services services, PrintStream output, Checks checks)
             throws IOException, SQLException {
-        if (args.length != 0 || console == null || !APPROVAL.equals(environment.get("KITE_OWNER_CONSOLE_APPROVAL"))
-                || !"false".equalsIgnoreCase(environment.getOrDefault("ENABLE_LIVE_TRADING", "false"))
-                || !"false".equalsIgnoreCase(environment.getOrDefault("TRADING_ENABLE_LIVE_TRADING", "false"))
-                || !environment.getOrDefault("KITE_ACCESS_TOKEN", "").isBlank()) {
-            throw new IllegalStateException();
-        }
+        checkConsole(args, environment, console, APPROVAL);
         String systemIdentifier = environment.getOrDefault("KITE_DIAGNOSTIC_SYSTEM_IDENTIFIER", "");
         String password = environment.getOrDefault("KITE_DIAGNOSTIC_DATABASE_PASSWORD", "");
         if (!systemIdentifier.matches("[0-9]{19,20}") || password.isBlank()) throw new IllegalStateException();
@@ -141,7 +135,16 @@ public final class KiteOwnerConsoleAuthentication {
         checks.stage = Stage.VERIFIED;
     }
 
-    private static Path resultPath(String value) {
+    static void checkConsole(String[] args, Map<String, String> environment, MaskedInput console, String approval) {
+        if (args.length != 0 || console == null || !approval.equals(environment.get("KITE_OWNER_CONSOLE_APPROVAL"))
+                || !"false".equalsIgnoreCase(environment.getOrDefault("ENABLE_LIVE_TRADING", "false"))
+                || !"false".equalsIgnoreCase(environment.getOrDefault("TRADING_ENABLE_LIVE_TRADING", "false"))
+                || !environment.getOrDefault("KITE_ACCESS_TOKEN", "").isBlank()) {
+            throw new IllegalStateException();
+        }
+    }
+
+    static Path resultPath(String value) {
         if (value == null || value.isBlank()) throw new IllegalStateException();
         try {
             Path path = Path.of(value);
@@ -159,23 +162,33 @@ public final class KiteOwnerConsoleAuthentication {
         }
     }
 
+    static void writeResult(Path receipt, String result) throws IOException {
+        Files.writeString(receipt, result + System.lineSeparator(), StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE_NEW);
+    }
+
     private static Session prepareSession(KiteProperties properties, KiteAuthenticationProperties auth,
                                           String systemIdentifier, String password, Clock clock) throws SQLException {
-        var source = new DriverManagerDataSource(
-                "jdbc:postgresql://127.0.0.1:55439/kite_auth_diagnostic?connectTimeout=5&socketTimeout=10",
-                "kite_auth_diagnostic_app", password);
-        var guarded = new KiteDiagnosticGuardedDataSource(source, systemIdentifier);
-        try (var connection = guarded.getConnection()) {
-            // Acquiring the connection verifies cluster, database and restricted role.
-        }
-        var store = new PostgresKiteAccessTokenStore(new JdbcTemplate(guarded),
-                KiteAuthenticationAdapter.digest("kite-owner-console-v1:" + properties.apiKey()),
-                auth.encryptionKey());
+        var store = ownerStore(properties.apiKey(), auth.encryptionKey(), systemIdentifier, password, false);
         var adapter = new KiteAuthenticationAdapter(properties, auth, KiteRestTransport.productionClient(), clock);
         return new Session(adapter::exchangeForOwner, store);
     }
 
-    private static void disableLogging() {
+    static KiteAccessTokenStore ownerStore(String apiKey, String encryptionKey, String systemIdentifier,
+                                          String password, boolean readOnly) throws SQLException {
+        String url = "jdbc:postgresql://127.0.0.1:55439/kite_auth_diagnostic?connectTimeout=5&socketTimeout=10";
+        if (readOnly) url += "&readOnly=true&readOnlyMode=always";
+        var source = new DriverManagerDataSource(url, "kite_auth_diagnostic_app", password);
+        var guarded = new KiteDiagnosticGuardedDataSource(source, systemIdentifier);
+        try (var connection = guarded.getConnection()) {
+            // Acquiring the connection verifies cluster, database and restricted role.
+            if (readOnly && !connection.isReadOnly()) throw new IllegalStateException();
+        }
+        return new PostgresKiteAccessTokenStore(new JdbcTemplate(guarded),
+                KiteAuthenticationAdapter.digest("kite-owner-console-v1:" + apiKey), encryptionKey);
+    }
+
+    static void disableLogging() {
         if (!(LoggerFactory.getILoggerFactory() instanceof LoggerContext context)) throw new IllegalStateException();
         context.reset();
         context.getLogger(Logger.ROOT_LOGGER_NAME).setLevel(Level.OFF);
@@ -193,7 +206,7 @@ public final class KiteOwnerConsoleAuthentication {
         }
     }
 
-    private static String readMasked(MaskedInput console, String prompt, Pattern pattern) {
+    static String readMasked(MaskedInput console, String prompt, Pattern pattern) {
         char[] input = console.read(prompt);
         if (input == null) throw new IllegalStateException();
         try {

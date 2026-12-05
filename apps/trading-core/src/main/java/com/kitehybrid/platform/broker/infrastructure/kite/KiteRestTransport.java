@@ -21,6 +21,7 @@ final class KiteRestTransport {
     enum Endpoint {
         PROFILE("/user/profile", 64 * 1024),
         INSTRUMENTS("/instruments", 32 * 1024 * 1024),
+        NSE_INSTRUMENTS("/instruments/NSE", 32 * 1024 * 1024),
         ORDERS("/orders", 4 * 1024 * 1024),
         TRADES("/trades", 4 * 1024 * 1024),
         POSITIONS("/portfolio/positions", 4 * 1024 * 1024),

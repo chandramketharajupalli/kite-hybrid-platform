@@ -1,9 +1,9 @@
-# Launch one owner-assisted Kite token exchange with a real Java console.
+# Launch an owner-assisted Kite exchange or read-only check with a real Java console.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)] [ValidateSet('KITE-OWNER-CONSOLE-AUTH-01')] [string]$Approval,
+    [Parameter(Mandatory)] [ValidateSet('KITE-OWNER-CONSOLE-AUTH-01','KITE-OWNER-READ-CHECK-01')] [string]$Approval,
     [Parameter(Mandatory)] [ValidatePattern('^[a-z0-9][a-z0-9-]{0,47}$')] [string]$AttemptId,
-    [Parameter(Mandatory)] [string]$RegisteredRedirectUrl,
+    [string]$RegisteredRedirectUrl,
     [string]$JavaHome = 'C:\Program Files\Java\jdk-21.0.12.1'
 )
 
@@ -11,12 +11,13 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT -or
     $PSVersionTable.PSEdition -ne 'Core' -or [Console]::IsInputRedirected -or [Console]::IsOutputRedirected) {
-    throw 'Run the owner-assisted exchange directly in a visible Windows PowerShell 7 console.'
+    throw 'Run the owner-assisted command directly in a visible Windows PowerShell 7 console.'
 }
+$readOnlyCheck = $Approval -ceq 'KITE-OWNER-READ-CHECK-01'
 $callback = $null
-if (-not [Uri]::TryCreate($RegisteredRedirectUrl, [UriKind]::Absolute, [ref]$callback) -or
+if (-not $readOnlyCheck -and (-not [Uri]::TryCreate($RegisteredRedirectUrl, [UriKind]::Absolute, [ref]$callback) -or
     $RegisteredRedirectUrl -cnotmatch '^http://(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?/api/broker/kite/auth/callback$' -or
-    $callback.Port -lt 1 -or $callback.Port -gt 65535) {
+    $callback.Port -lt 1 -or $callback.Port -gt 65535)) {
     throw 'Enter the exact previously verified loopback callback URL without query or fragment.'
 }
 
@@ -47,7 +48,7 @@ $db = @($listeners | Where-Object Port -eq 55439)
 if ($db.Count -ne 1 -or -not $db[0].Address.Equals([Net.IPAddress]::Loopback)) {
     throw 'The isolated auth store must listen only on 127.0.0.1:55439.'
 }
-if (@($listeners | Where-Object Port -eq $callback.Port).Count) {
+if (-not $readOnlyCheck -and @($listeners | Where-Object Port -eq $callback.Port).Count) {
     throw 'The callback port must be free. This console workflow does not receive the callback over HTTP.'
 }
 
@@ -93,20 +94,26 @@ try {
             KITE_DIAGNOSTIC_SYSTEM_IDENTIFIER = $identifier
             KITE_DIAGNOSTIC_DATABASE_PASSWORD = ([Net.NetworkCredential]::new('', $password)).Password
             KITE_TOKEN_ENCRYPTION_KEY = ([Net.NetworkCredential]::new('', $key)).Password
-            KITE_REDIRECT_URL = $RegisteredRedirectUrl
             ENABLE_LIVE_TRADING = 'false'
             TRADING_ENABLE_LIVE_TRADING = 'false'
             EMERGENCY_STOP = 'true'
+        }
+        if ($readOnlyCheck) {
+            $main = 'com.kitehybrid.platform.broker.infrastructure.kite.KiteOwnerConsoleReadCheck'
+            $returnMarker = 'KITE_OWNER_READ_CHECK_RETURN'
+        } else {
+            $settings.KITE_REDIRECT_URL = $RegisteredRedirectUrl
+            $main = 'com.kitehybrid.platform.broker.infrastructure.kite.KiteOwnerConsoleAuthentication'
+            $returnMarker = 'KITE_OWNER_CONSOLE_RETURN'
         }
         try {
             foreach ($name in $settings.Keys) {
                 [Environment]::SetEnvironmentVariable($name, [string]$settings[$name], 'Process')
             }
-            & $java '-Duser.timezone=UTC' '-Dsun.net.http.retryPost=false' -cp $classpath `
-                com.kitehybrid.platform.broker.infrastructure.kite.KiteOwnerConsoleAuthentication
+            & $java '-Duser.timezone=UTC' '-Dsun.net.http.retryPost=false' -cp $classpath $main
             $javaExit = $LASTEXITCODE
-            Write-Host "KITE_OWNER_CONSOLE_RETURN ExitCode=$javaExit"
-            if ($javaExit -ne 0) { throw 'The owner-assisted Kite exchange did not verify. Leave the attempt at one.' }
+            Write-Host "$returnMarker ExitCode=$javaExit"
+            if ($javaExit -ne 0) { throw 'The owner-assisted Kite command did not verify. Leave the attempt at one.' }
         } finally {
             foreach ($name in $settings.Keys) {
                 [Environment]::SetEnvironmentVariable($name, [NullString]::Value, 'Process')

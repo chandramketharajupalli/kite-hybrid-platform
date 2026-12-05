@@ -8,8 +8,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
@@ -98,6 +100,57 @@ class KiteInstrumentMappingTest {
         var session = new KiteSession(new KiteProperties("dummykey", "", "dummytoken", true));
         var adapter = new KiteInstrumentMasterAdapter(new KiteRestTransport(builder.build(), session));
         assertThat(adapter.retrieve()).hasSize(1);
+        server.verify();
+    }
+
+    @Test void providerMakesOneAuthenticatedNseGetAndMapsOnlyTheRequestedCashInstrument() {
+        var builder = RestClient.builder().baseUrl("https://api.kite.trade");
+        var server = MockRestServiceServer.bindTo(builder).build();
+        String unrelated = CASH.replace(",ABC,", ",OTHER,").replace("0.05000001", "0");
+        server.expect(ExpectedCount.once(), requestTo("https://api.kite.trade/instruments/NSE"))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("Authorization", "token dummykey:dummytoken"))
+                .andExpect(content().string(""))
+                .andRespond(withSuccess(HEADER + unrelated + CASH, MediaType.valueOf("text/csv")));
+        var session = new KiteSession(new KiteProperties("dummykey", "", "dummytoken", true));
+        var adapter = new KiteInstrumentMasterAdapter(new KiteRestTransport(builder.build(), session));
+
+        var instrument = adapter.retrieveNseCash(" abc ");
+
+        assertThat(instrument.exchange()).isEqualTo("NSE");
+        assertThat(instrument.type()).isEqualTo(InstrumentType.CASH);
+        assertThat(instrument.tradingSymbol()).isEqualTo("ABC");
+        server.verify();
+    }
+
+    static Stream<String> invalidSingleNseCashCsv() {
+        return Stream.of(
+                HEADER,
+                HEADER + CASH.replace(",ABC,", ",OTHER,"),
+                HEADER + CASH + CASH.replace("256,1,", "512,2,"),
+                HEADER + CASH.replace("0.05000001", "0"),
+                HEADER + CASH.replace(",EQ,NSE,NSE", ",EQ,BSE,BSE"),
+                HEADER + CASH.replace(",EQ,NSE,NSE", ",EQ,INDICES,NSE"),
+                HEADER.replace("exchange_token", "instrument_token") + CASH
+        );
+    }
+
+    @ParameterizedTest @MethodSource("invalidSingleNseCashCsv")
+    void nseCheckRejectsMissingDuplicateMalformedOrWrongMarketTargets(String body) {
+        assertThatThrownBy(() -> mapper.mapSingleNseCash(body, "ABC"))
+                .isInstanceOfSatisfying(BrokerReadException.class,
+                        error -> assertThat(error.category()).isEqualTo(BrokerReadException.Category.INVALID_RESPONSE));
+    }
+
+    @Test void nseCheckRejectsAnInvalidSymbolBeforeAnyHttpRequest() {
+        var builder = RestClient.builder().baseUrl("https://api.kite.trade");
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var session = new KiteSession(new KiteProperties("dummykey", "", "dummytoken", true));
+        var adapter = new KiteInstrumentMasterAdapter(new KiteRestTransport(builder.build(), session));
+
+        assertThatThrownBy(() -> adapter.retrieveNseCash("ABC\n"))
+                .isInstanceOfSatisfying(BrokerReadException.class,
+                        error -> assertThat(error.category()).isEqualTo(BrokerReadException.Category.CONFIGURATION));
         server.verify();
     }
 }

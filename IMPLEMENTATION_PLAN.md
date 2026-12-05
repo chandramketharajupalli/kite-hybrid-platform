@@ -370,6 +370,27 @@ service, the running isolated 55439 store, the stopped 55434 cluster, and
 the retained paper fixture. The login through the existing callback was
 not retried.
 
+#### Read-only profile and NSE instrument check
+
+The owner authorized one profile check and one NSE instrument check using
+the verified owner-console token. The read-only Java entry point loads it
+from the existing isolated 55439 namespace. The existing adapters issue a
+profile GET and validate the expected Zerodha account and NSE access
+before a GET of the NSE instrument master. The instrument check looks for
+the published sample symbol `INFY` and validates its NSE cash mapping in
+memory. The result contains only the checks and request counts.
+[Kite profile API](https://kite.trade/docs/connect/v3/user/#user-profile)
+[Kite instruments API](https://kite.trade/docs/connect/v3/market-quotes/#instruments)
+
+The launcher uses the existing masked local prompts for the restricted
+database password, API key and independently known account ID. The
+read-only flow opens no HTTP listener, starts no browser or Kite login,
+and creates no trading session outside its process. No raw response or
+catalog rows are retained.
+
+The integrated offline suite passed 233 tests with no failures or skips.
+A noninteractive invocation failed closed with zero broker requests.
+
 The latest forum reference remained a placeholder. The public post stays
 unverified while this implementation proceeds independently.
 

@@ -1,6 +1,7 @@
 package com.kitehybrid.platform.broker.infrastructure.kite;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.MappingIterator;
 import com.fasterxml.jackson.dataformat.csv.*;
 import com.kitehybrid.platform.broker.application.BrokerReadException;
 import com.kitehybrid.platform.instrument.domain.*;
@@ -22,18 +23,44 @@ final class KiteInstrumentCsvMapper {
                     CsvParser.Feature.ALLOW_TRAILING_COMMA, CsvParser.Feature.SKIP_EMPTY_LINES).build();
 
     List<Instrument> map(String body) {
-        try (var rows = csv.readerFor(new TypeReference<Map<String, String>>() {})
-                .with(CsvSchema.emptySchema().withHeader()).<Map<String, String>>readValues(new StringReader(body))) {
-            List<String> headers = ((CsvSchema) rows.getParserSchema()).getColumnNames();
-            if (headers.stream().anyMatch(h -> h == null || h.isBlank())
-                    || new HashSet<>(headers).size() != headers.size() || !headers.containsAll(REQUIRED))
-                throw new BrokerReadException(INVALID_RESPONSE);
+        try (var rows = openRows(body)) {
+            validateHeaders(rows);
             var instruments = new ArrayList<Instrument>();
             while (rows.hasNextValue()) instruments.add(mapRecord(rows.nextValue()));
             if (instruments.isEmpty()) throw new BrokerReadException(INVALID_RESPONSE);
             return List.copyOf(instruments);
         } catch (BrokerReadException safe) { throw safe; }
         catch (IOException | RuntimeException invalid) { throw new BrokerReadException(INVALID_RESPONSE); }
+    }
+
+    Instrument mapSingleNseCash(String body, String symbol) {
+        try (var rows = openRows(body)) {
+            validateHeaders(rows);
+            Instrument match = null;
+            while (rows.hasNextValue()) {
+                var row = rows.nextValue();
+                if (!symbol.equalsIgnoreCase(row.get("tradingsymbol"))) continue;
+                if (match != null) throw new BrokerReadException(INVALID_RESPONSE);
+                match = mapRecord(row);
+                if (!"NSE".equals(match.exchange()) || match.type() != InstrumentType.CASH)
+                    throw new BrokerReadException(INVALID_RESPONSE);
+            }
+            if (match == null) throw new BrokerReadException(INVALID_RESPONSE);
+            return match;
+        } catch (BrokerReadException safe) { throw safe; }
+        catch (IOException | RuntimeException invalid) { throw new BrokerReadException(INVALID_RESPONSE); }
+    }
+
+    private MappingIterator<Map<String, String>> openRows(String body) throws IOException {
+        return csv.readerFor(new TypeReference<Map<String, String>>() {})
+                .with(CsvSchema.emptySchema().withHeader()).readValues(new StringReader(body));
+    }
+
+    private static void validateHeaders(MappingIterator<?> rows) {
+        List<String> headers = ((CsvSchema) rows.getParserSchema()).getColumnNames();
+        if (headers.stream().anyMatch(h -> h == null || h.isBlank())
+                || new HashSet<>(headers).size() != headers.size() || !headers.containsAll(REQUIRED))
+            throw new BrokerReadException(INVALID_RESPONSE);
     }
 
     Instrument mapRecord(Map<String, String> row) {
