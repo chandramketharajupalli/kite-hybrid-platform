@@ -19,7 +19,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Area | Working result | Next action |
 | --- | --- | --- |
 | Application startup | **Complete.** The existing 55434 cluster started once and matched system ID 7703302551191064340. The restricted application runtime connected successfully. At 13:47:22 IST, loopback HTTP readiness returned 200 with status UP. The application process held ten established JDBC connections to 55434. | Use the confirmed startup as the baseline for the separately authorized owner-interactive Kite login. |
-| Genuine Kite authentication | **Approved, waiting for local setup.** Port 55439 is vacant and the retained paper fixture matched its hashes. The focused isolated-route suite passed 26 offline tests. The account's registered callback, auth database setup and genuine token readback remain unverified. | Run the locally prepared auth store initializer once and confirm the exact developer-console Redirect URL. Start the existing isolated Java flow only after both checks pass. |
+| Genuine Kite authentication | **Approved, local launch blocked before setup.** Windows PowerShell 5.1 policy rejected the script. Port 55439 is vacant and the retained paper fixture matched its hashes. The focused isolated-route suite passed 26 offline tests. The account's registered callback, auth database setup and genuine token readback remain unverified. | Use the installed Microsoft PowerShell 7.6.9 host with its existing policy for a newly authorized local launch. Confirm the exact developer-console Redirect URL before starting the existing isolated Java flow. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -210,9 +210,12 @@ local initializer uses the installed server, loopback SCRAM, and the two
 existing authentication table definitions. It uses masked password prompts,
 grants the dedicated application role only the required access, and checks the
 role with a synthetic transaction that rolls back. The PowerShell source
-passed syntax checks. Setup has not started and the local scripts await the
-real Windows runtime check before publication. The existing 5432 and 55434
-listeners and the stopped paper fixture were rechecked.
+passed syntax checks. One local Windows PowerShell 5.1 invocation was denied
+under Restricted before the script ran. No directory, database, listener or
+role verification marker appeared. The installed Microsoft PowerShell 7.6.9
+host was verified under its existing RemoteSigned policy. The local scripts
+await the real Windows runtime check before publication. The 5432 and 55434
+identities and the stopped paper fixture hashes were rechecked.
 
 The owner checks the Redirect URL for the same app in the Kite Connect developer
 console. Verify its exact scheme, host, port and callback path against the
