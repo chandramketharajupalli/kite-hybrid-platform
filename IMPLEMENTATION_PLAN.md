@@ -19,7 +19,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Area | Working result | Next action |
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
-| Genuine Kite authentication | **Owner-assisted console flow verified.** One real Kite token exchange matched the expected Zerodha account and API application. The console verified encrypted PostgreSQL persistence and matching readback from the isolated 55439 store. Trading authority remained false. | Keep the browser callback state and cookie checks mandatory. Use the verified owner-assisted flow within the isolated authentication scope. |
+| Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -390,6 +390,18 @@ catalog rows are retained.
 
 The integrated offline suite passed 233 tests with no failures or skips.
 A noninteractive invocation failed closed with zero broker requests.
+
+At 16:40:55 IST on 5 December 2026, the owner-assisted read-only run
+reported `VERIFIED` and exited. The persisted token authenticated exactly
+one `GET /user/profile`. The returned account matched the expected
+Zerodha account and the profile included NSE access. One
+`GET /instruments/NSE` confirmed a unique valid `NSE:INFY` cash mapping.
+Only the result checks and attempt counts were retained. The run made no
+login or order request and reported no trading authority.
+
+Afterward, the 5432 service and isolated 55439 listener matched their prior
+identities. The development cluster on 55434 remained stopped and port
+8080 remained free.
 
 The latest forum reference remained a placeholder. The public post stays
 unverified while this implementation proceeds independently.
