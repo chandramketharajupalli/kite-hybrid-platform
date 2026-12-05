@@ -19,7 +19,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | Area | Working result | Next action |
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
-| Genuine Kite authentication | **State absent from Kite's final redirect.** The owner checked the `/connect/finish` response's `Location` and confirmed it omitted `state`. The localhost callback rejected the request before token exchange. Encrypted readback remains unverified. The verified 55439 store remains running. | Review the [Zerodha support draft](docs/operations/kite-connect-state-support-draft.md) before sending or retrying. Keep state and browser cookie checks mandatory. |
+| Genuine Kite authentication | **State absent from Kite's final redirect.** The owner checked the `/connect/finish` response's `Location` and confirmed it omitted `state`. The localhost callback rejected the request before token exchange. Encrypted readback remains unverified. The verified 55439 store remains running. | The [approved Zerodha draft](docs/operations/kite-connect-state-support-draft.md) awaits authorization for the public developer forum. Keep state and browser cookie checks mandatory. |
 | Existing strategies and historical backtesting | Python 3.12.16 passed 145 backtest, causal execution, research import and signal tests. The six existing strategies completed all 13,380 synthetic combinations in 56.875 seconds. Six fabricated bars were used and zero genuine combinations qualified. | Use the existing strategy and causal execution contracts. Obtain permitted five-minute data and confirm the applicable acquisition and retention terms before genuine qualification. |
 | Paper validation | N25 verified halted paper startup and access controls. N33 verified the synthetic loopback HTTPS workflow, and N40 verified matching ledger reconciliation after restart. N48 initialized its disposable database but stopped before any workflow or end-of-day check. | Continue with the existing paper ledger and controlled synthetic inputs. Verify a complete risk and end-of-day session through the application path. |
 
@@ -307,12 +307,18 @@ local redirect and first Kite ingress were unobserved, so the earlier
 point of omission remains unverified. This update records only the
 parameter names and presence, the routes, and the response statuses.
 
-The [Zerodha support ticket draft](docs/operations/kite-connect-state-support-draft.md)
-asks why the final redirect omitted `state` and requests the supported
-method for returning it. The draft distinguishes the offline URL checks
-from the observed callback and contains only names and presence as query
-evidence. Owner review is pending. No support message was sent and no
-login was retried.
+The owner approved the exact [Zerodha support draft](docs/operations/kite-connect-state-support-draft.md)
+on 5 December 2026. The draft distinguishes the offline URL checks from
+the observed callback and includes only names and presence as query
+evidence.
+
+Zerodha directs Kite Connect technical inquiries to its public developer
+forum. Its support ticket system does not handle Kite Connect API support.
+[Official API FAQ](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/kite-connect-api-faqs)
+[Public developer forum](https://kite.trade/forum/discussions)
+
+Public posting authorization is pending. Submission count is zero, so
+there is no ticket or discussion reference. No login was retried.
 
 The 55439 cluster and isolated listener remain running. The existing 5432
 server and service, stopped 55434 cluster, and retained paper fixture matched
