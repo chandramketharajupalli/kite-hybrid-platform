@@ -7,9 +7,9 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from strategy_engine.backtest.dataset import digest
+from strategy_engine.backtest.dataset import NSE, digest
 from strategy_engine.domain import SignalEvent
-from strategy_engine.phase14.engine import Series
+from strategy_engine.phase14.engine import FIVE, Series
 from strategy_engine.phase14.universe import normalize, records
 from strategy_engine.phase1415.hardening import ROOT, frozen_policy
 from strategy_engine.phase1415.strategies import entry_signal, registry
@@ -86,8 +86,19 @@ def export_fixture_signal(
     if len(sessions) != 1:
         raise ValueError("EXPLICIT_SESSION_REQUIRED")
     session = sessions[0]
+    if now >= session.end:
+        return None
+    if strategy_id == "S06" and (
+        session.start.astimezone(NSE).strftime("%H:%M") != "09:15"
+        or session.end - session.start < 4 * FIVE
+    ):
+        raise ValueError("OPENING_RANGE_REQUIRES_REGULAR_SESSION")
     bars = tuple(bar for bar in completed if session.start <= bar.start and bar.end <= session.end)
-    if any(left.end != right.start for left, right in zip(bars, bars[1:], strict=False)):
+    if (
+        bars[0].start != session.start
+        or now - last.end >= FIVE
+        or any(left.end != right.start for left, right in zip(bars, bars[1:], strict=False))
+    ):
         raise ValueError("CONTIGUOUS_COMPLETED_BARS_REQUIRED")
     if not entry_signal(bars, definition):
         return None

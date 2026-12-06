@@ -1051,6 +1051,28 @@ evidence directory. The 1 January 2027 launch target still depends on permitted
 actual historical coverage, genuine pair qualification and the remaining
 paper and compliance checks.
 
+#### Paper signal session boundaries — 6 December 2026
+
+The synthetic paper signal exporter could treat the first available candle as
+the session open. For S06, dropping a high opening candle lowered the apparent
+opening range and allowed a false breakout. The exporter now requires every
+completed five-minute candle from the declared session open through decision
+time. S06 applies the research executor's 09:15 IST opening-range rule. At or
+after the session close the exporter returns no entry.
+
+Five regression cases failed before the fix. All 20 exporter tests passed after
+the fix in 5.80 seconds, including the existing Python-to-Java fixture match.
+Ruff lint and formatting and strict mypy passed on both changed Python files.
+About five minutes went to resolving a test-helper typing issue and selecting
+mypy's file cache after Windows application control blocked its SQLite module.
+Verification used synthetic data only. This cycle made no broker requests,
+started no database and left live trading disabled.
+
+The next planned execution is the bounded in-memory INFY backtest once
+Zerodha's written decision on ticket `599364` covers the requested use. The
+1 January 2027 target still requires separately permitted universe coverage,
+genuine qualification and applicable compliance clearance.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
