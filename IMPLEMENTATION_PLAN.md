@@ -1289,6 +1289,42 @@ bounded in-memory INFY backtest after written permission under ticket
 1 January 2027 target still depends on permission for full-universe coverage,
 genuine qualification and compliance clearance.
 
+#### Bounded 50-stock synthetic qualification run — 6 December 2026
+
+The existing causal backtest ran S01–S06 over both windows for 50 stock
+labels from the frozen universe. The cohort kept the previous 25 labels
+and added 25. Each stock used 9,825 fabricated five-minute candles over
+131 weekdays for six months and 19,575 over 261 weekdays for twelve months.
+Both windows ended at the 1 December 2026 IST boundary and shared identical
+candles on overlapping dates. Candles stayed in memory. All 100 jobs
+finished with zero retries and at most 12 concurrent workers. Execution
+and export took 22 minutes 51 seconds.
+
+| Synthetic window | Verified qualification rows | Closed simulated trades |
+| --- | ---: | ---: |
+| Six months | 300 | 23,996 |
+| Twelve months | 300 | 47,828 |
+
+The independent verifier reconciled every stock–strategy–window key,
+trade totals, costs and fold metrics across the CSV and JSON reports.
+All 600 combinations closed simulated trades and reported
+`INSUFFICIENT_EVIDENCE`, with zero genuine qualifications. The previous
+25 stocks reproduced their trade counts and net results. The frozen
+13,380-combination family and qualification policy were retained. No Kite
+calls or ticket polling occurred, and live trading stayed disabled.
+
+Local evidence is under `target/synthetic-50-stock-20261206/report/`.
+The SHA-256 of `qualification-ledger.csv` is
+`9FF748AC1E4029EEB2B61F51EBF2F80FE78967F8465DC35CFA489C0E98EAE05D`.
+The SHA-256 of `verification-result.json` is
+`A079C534FB80BB3604A4E00FB3E1DD4433ABCA130EFC7FF8184D6AF4B2415ADC`.
+
+No backtest blocker arose. The next genuine run remains the bounded
+in-memory INFY backtest after written permission under ticket `599364`
+covers the intended data use and aggregate retention. The 1 January 2027
+target still depends on permission for full-universe coverage, genuine
+qualification and compliance clearance.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
