@@ -1093,11 +1093,27 @@ took about four minutes. The corrected execution files are in
 `target/infy-paper-recovery-readback-ready-55442-20261206-r2` with seal
 SHA-256 `BF17F7D5CFD161F8581D335B21C72DD432C5E4C7A693BAC75CA2095BF3F0FC2B`.
 
-55442 is stopped and post-restart durable readback awaits a separately
-approved cycle with owner attendance at the local password prompt.
-There were zero SQL writes, application starts, Kite calls or ticket
-polls. The 1 January 2027 target continues to depend on written genuine
-data permission, qualification and compliance clearance.
+The owner separately approved the corrected R2 seal. Read-only preflight
+passed. During execution, the launcher passed the R2 approval label
+to the readiness helper, whose validator still required the original
+label. The helper exited before displaying the readiness dialog. The
+cycle recorded `PASSWORD_READINESS_HELPER_REJECTED`, with zero password
+timer starts and no JDBC connection. Preflight did not exercise the
+launcher-to-helper argument binding.
+
+The cycle took 16.6 seconds. The owner and cycle receipts matched,
+with one startup and one verified clean shutdown. Independent checks
+found 55442 stopped, replay ports free, 5432 unchanged and earlier
+evidence hashes intact. Cycle receipt
+`target/infy-paper-recovery-readback-ready-55442-20261206-r2/cycle-result.json`,
+SHA-256 `9EB0C14584CDF31F66B57E0B321F43DCE1F3941086FF7DB69D5FC8D4AD9230CE`.
+
+Post-restart verification of 14 fills and both EOD proofs remains
+pending. The next readiness test must exercise the launcher's actual
+arguments against the helper's validator. There were zero retries,
+SQL writes, application starts, Kite calls or ticket polls. The
+1 January 2027 target continues to depend on permitted genuine data,
+qualification and compliance clearance.
 
 #### Full-family synthetic qualification and reporting
 
