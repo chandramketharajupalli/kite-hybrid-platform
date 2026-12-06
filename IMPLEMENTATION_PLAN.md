@@ -1251,6 +1251,44 @@ intended data use and aggregate retention. The 1 January 2027 target still
 depends on permission for full-universe coverage, genuine qualification
 and compliance clearance.
 
+#### Bounded 25-stock synthetic qualification run — 6 December 2026
+
+The existing causal backtest completed S01–S06 for both windows across 25
+frozen-universe stock labels. The run kept the prior ten labels and added
+ASIANPAINT, BAJFINANCE, BHARTIARTL, CIPLA, DRREDDY, HCLTECH, NTPC, ONGC,
+POWERGRID, SUNPHARMA, TATACONSUM, TATASTEEL, TECHM, TITAN and WIPRO.
+
+Each stock used 9,825 fabricated five-minute bars across 131 weekdays for
+six months and 19,575 bars across 261 weekdays for twelve months. Both
+windows ended at the 1 December 2026 IST boundary and shared identical
+overlapping candles. Candles stayed in memory. The run and report export
+took 727.7 seconds with at most ten concurrent workers and zero retries.
+
+| Synthetic window | Verified qualification rows | Closed simulated trades |
+| --- | ---: | ---: |
+| Six months | 150 | 11,997 |
+| Twelve months | 150 | 23,911 |
+
+The independent verifier matched every CSV and JSON qualification row,
+recomputed trade and fold metrics, and checked the report hashes. Every
+combination closed simulated trades and reported `INSUFFICIENT_EVIDENCE`.
+Zero genuine pairs qualified. Trade counts and net results for the original
+ten stocks matched the earlier run. The frozen 13,380-combination policy
+remained in force. No Kite calls or ticket polling occurred, and live
+trading stayed disabled.
+
+Local evidence is under `target/synthetic-25-stock-20261206/report/`.
+The SHA-256 of `qualification-ledger.csv` is
+`03DFA7A8333CF92F10DBF037DAD40A4EB8E56A83186FFA4950FDD0A2DC83FB64`.
+The SHA-256 of `verification-result.json` is
+`8924BBACEABDA599CF7AEA6BFB2C68BA55EA04F270E17C6BE56099ECF7AFB436`.
+
+No time was spent on technical blockers. The next genuine run remains the
+bounded in-memory INFY backtest after written permission under ticket
+`599364` covers the intended data use and aggregate retention. The
+1 January 2027 target still depends on permission for full-universe coverage,
+genuine qualification and compliance clearance.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
