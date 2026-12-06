@@ -1024,6 +1024,30 @@ written permission under ticket `599364`. The 1 January 2027 target
 still depends on permitted genuine data, qualification and compliance
 clearance.
 
+#### Read-only restart of the R2 recovery fixture
+
+On 6 December 2026, the sealed verifier bound the R2 cycle, workflow,
+runtime exit and prior postmaster receipts. Preflight verified the stopped
+55442 cluster and protected 5432 listeners. The single approved restart
+reached the local password prompt. The verifier returned `REJECTED` at
+`PASSWORD` with one password-read attempt and zero JDBC connection
+attempts. The receipt cannot distinguish an expired read from locally
+rejected input. PostgreSQL authentication and the 14 fills and two EOD
+proofs were therefore unverified for this restart. The successful R2
+same-cycle durable readback remains valid.
+
+The attempt ended in 78.7 seconds with one verified clean shutdown and
+zero retries, SQL writes, application starts or broker requests. Independent
+read-only checks confirmed the stopped control state, free replay ports,
+original 5432 listener identities and preserved R2 evidence. The cycle
+receipt is `target/infy-paper-recovery-readback-55442-20261206/cycle-result.json`,
+SHA-256 `222FBB40563A43D283F0D560702CED28B15E0A35A459AC3B42D6FC4B8FCB0F76`.
+
+Post-restart readback remains pending. No ticket polling occurred. The next
+genuine step remains the bounded INFY backtest after written data-use
+permission. The 1 January 2027 target still depends on permitted genuine
+data, strategy qualification and compliance clearance.
+
 #### Full-family synthetic qualification and reporting
 
 The existing causal runner processed 2,230 fabricated stock/window inputs for
