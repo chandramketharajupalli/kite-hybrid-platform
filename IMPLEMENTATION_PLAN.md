@@ -916,6 +916,27 @@ permission. The 1 January 2027 target still depends on permitted historical
 coverage, genuine strategy qualification and applicable compliance.
 
 
+#### Explicit recovery and next-session synthetic INFY execution
+
+On 6 December 2026, a two-session in-memory Java workflow verified that
+rollover blocks fresh entries with `RECOVERY_REQUIRED`. Explicit recovery
+bound the new risk state to the first session's close proof. Previously
+approved and denied signals replayed their original outcomes without adding
+orders. An unseen expired signal was rejected. A fresh S06 signal after
+recovery reserved capital, and explicit synthetic fills completed the next
+session through the existing paper and EOD services. The fixture finished
+with four fills, eight journal entries, two preserved close proofs, cash
+of ₹99,996, zero open units or reservations, and the emergency stop latched.
+
+All 41 targeted offline tests passed in 19.333 seconds. No technical blocker
+required investigation. This run used one in-memory fixture. It did not
+start PostgreSQL, execute SQL, call Kite, or poll ticket `599364`.
+
+The next genuine execution is the bounded in-memory INFY backtest once written
+permission covers its scope. The 1 January 2027 target still depends on that
+decision, separately permitted universe coverage, genuine strategy
+qualification and applicable compliance clearance.
+
 #### Full-family synthetic qualification and reporting
 
 The existing causal runner processed 2,230 fabricated stock/window inputs for

@@ -28,11 +28,13 @@ class PaperSignalWorkflowTest {
         final PaperAutomatedFixtureBook book;
         final PaperAutomatedWorkflow workflow;
         Fixture() throws Exception { this(new PaperAccount.Id(UUID.randomUUID())); }
-        Fixture(PaperAccount.Id account) throws Exception {
+        Fixture(PaperAccount.Id account) throws Exception { this(account, PaperEodWorkflowTest.schedule()); }
+        Fixture(PaperAccount.Id account, PaperSessionSchedule schedule) throws Exception {
+            clock.now = schedule.earliestEntry().plusSeconds(60);
             this.account=account;
             universe=universe();store=new SyntheticPaperRiskRepository(account,d("100000"));
             risk=new PaperRiskAdmissionCoordinator(store,clock);
-            risk.initializeSyntheticPolicy(context,account,PaperEodWorkflowTest.policy(),PaperEodWorkflowTest.schedule(),PaperEodWorkflowTest.APPROVAL);
+            risk.initializeSyntheticPolicy(context,account,PaperEodWorkflowTest.policy(),schedule,PaperEodWorkflowTest.APPROVAL);
             resume(risk,account);signals=new PaperSignalAdmissionCoordinator(store,risk,clock,universe);
             book=new PaperAutomatedFixtureBook(clock);workflow=new PaperAutomatedWorkflow(store,risk,signals,book,clock);
         }
@@ -49,9 +51,12 @@ class PaperSignalWorkflowTest {
         }
         void mark(String symbol,String price) { marks(Map.of(PaperSignalUniverse.syntheticInstrument(symbol),new PaperAdmissionPolicy.Mark(d(price),clock.now))); }
         PaperFill entry(PaperSignalRequest request,String price,String key) {
+            return entry(request, price, key, PaperEodWorkflowTest.schedule());
+        }
+        PaperFill entry(PaperSignalRequest request, String price, String key, PaperSessionSchedule schedule) {
             var fill=new PaperFill(UUID.randomUUID(),account,request.orderId(),request.signal().instrumentId(),OrderSide.BUY,
                     request.signal().quantity(),d(price),BigDecimal.ONE,key,"explicit-synthetic-model.v1",clock.now);
-            workflow.recordEntryEvidence(request,key,fill,PaperEodWorkflowTest.schedule());return fill;
+            workflow.recordEntryEvidence(request,key,fill,schedule);return fill;
         }
     }
     static void resume(PaperRiskAdmissionCoordinator risk,PaperAccount.Id account) {
@@ -66,6 +71,90 @@ class PaperSignalWorkflowTest {
                 q.familySize(),q.historyMonths(),q.outOfSampleStart(),boundaries,q.outOfSample(),q.folds(),q.adjustedWilsonLower(),q.markedDrawdown(),
                 q.reportSynthetic(),q.reportChecksPassed(),reasons);
     }
+    @Test void nextInfySessionRequiresExplicitRecoveryAndFreshSignalsAfterRollover() throws Exception {
+        var calendar = PaperSessionLifecycleTest.calendar();
+        var firstDay = PaperSessionLifecycleTest.FIRST;
+        var nextDay = PaperSessionLifecycleTest.NEXT;
+        var approval = PaperApprovedPolicy.REFERENCE;
+        var first = PaperSessionSchedule.normal(calendar, calendar.fingerprint(), approval, firstDay, d("100000"));
+        var next = PaperSessionSchedule.normal(calendar, calendar.fingerprint(), approval, nextDay, d("99998"));
+        var f = new Fixture(new PaperAccount.Id(UUID.randomUUID()), first);
+        var lifecycle = new PaperSessionLifecycle(f.store, f.clock);
+
+        var firstSignal = f.request("INFY", "S01", 1, "100");
+        var unseenFirstSignal = f.request("INFY", "S02", 1, "100");
+        f.mark("INFY", "100");
+        var firstAdmission = f.workflow.onSignal(firstSignal);
+        assertTrue(firstAdmission.paperEligible());
+        f.entry(firstSignal, "100", "first-entry", first);
+        var firstClose = closeInfySession(f, lifecycle, firstSignal, first, "first-exit");
+        var priorLedger = f.workflow.reconcile(f.context, f.account);
+        assertEquals(4L, firstClose.ledgerRevision());
+
+        f.clock.now = next.earliestEntry();
+        var rolled = lifecycle.rollover(f.context, f.account, calendar, next, "SYNTHETIC-ROLLOVER", "");
+        assertTrue(rolled.emergencyStop());
+        assertFalse(f.risk.recovered(rolled));
+
+        f.mark("INFY", "100");
+        var beforeRecovery = f.request("INFY", "S06", 1, "100");
+        var denied = f.workflow.onSignal(beforeRecovery);
+        assertEquals(PaperSignalReceipt.Reason.RISK_REJECTED, denied.reason());
+        assertEquals(PaperAdmissionPolicy.Reason.RECOVERY_REQUIRED, denied.admission().reason());
+        assertEquals(priorLedger, f.workflow.reconcile(f.context, f.account));
+
+        var recovery = f.risk.recover(f.account, new PaperRiskAdmissionCoordinator.RecoveryAuthorization(
+                "SYNTHETIC-NEXT-SESSION-RECOVERY", true, true, true, true));
+        assertEquals(rolled.revision() + 1, recovery.revision());
+        assertTrue(f.risk.recovered(recovery));
+        assertEquals(firstClose.ledgerStateHash(), recovery.recoveryStateHash());
+
+        assertEquals(denied, f.workflow.onSignal(beforeRecovery));
+        assertEquals(firstAdmission, f.workflow.onSignal(firstSignal));
+        assertEquals(PaperSignalReceipt.Reason.EXPIRED_SIGNAL, f.workflow.onSignal(unseenFirstSignal).reason());
+        assertEquals(priorLedger, f.workflow.reconcile(f.context, f.account));
+
+        var nextSignal = f.request("INFY", "S06", 1, "100");
+        assertTrue(f.workflow.onSignal(nextSignal).paperEligible());
+        assertEquals(PaperOrder.State.RESERVED, f.store.snapshot().orders().get(nextSignal.orderId()).state());
+        assertEquals(2, f.store.snapshot().fills().size(), "admission does not fabricate execution evidence");
+        f.entry(nextSignal, "100", "next-entry", next);
+        var nextClose = closeInfySession(f, lifecycle, nextSignal, next, "next-exit");
+
+        var ledger = f.store.snapshot();
+        var finalReplay = f.workflow.reconcile(f.context, f.account);
+        assertEquals(4, ledger.fills().size());
+        assertEquals(0L, ledger.positions().get(nextSignal.signal().instrumentId()).quantity());
+        assertTrue(ledger.reservations().isEmpty());
+        assertEquals(0, d("99996").compareTo(ledger.account().cash()));
+        assertEquals(8L, finalReplay.sequence());
+        assertEquals(8L, nextClose.ledgerRevision());
+        assertEquals(finalReplay.stateHash(), nextClose.ledgerStateHash());
+        assertEquals(firstClose, f.store.inAccountTransaction(f.account, locked -> locked.sessionClose(firstDay)).orElseThrow());
+        assertEquals(nextClose, f.store.inAccountTransaction(f.account, locked -> locked.sessionClose(nextDay)).orElseThrow());
+        assertTrue(f.store.control().emergencyStop());
+        assertFalse(f.risk.recovered(f.store.control()));
+    }
+
+    private static PaperSessionClose closeInfySession(Fixture f, PaperSessionLifecycle lifecycle,
+            PaperSignalRequest entry, PaperSessionSchedule schedule, String fillKey) {
+        var instrument = entry.signal().instrumentId();
+        f.clock.now = schedule.initiateExits();
+        var required = f.workflow.advanceEod(f.context, f.account, schedule);
+        assertEquals(Map.of(instrument, 1L), required.reductionsRequired());
+        f.mark("INFY", "100");
+        var instruction = new PaperAutomatedWorkflow.ExitInstruction(UUID.randomUUID(), f.clock.now, 1, d("0.02"), d("0.02"));
+        var exit = f.workflow.onExitObservation(entry, instruction, schedule);
+        assertEquals(PaperAutomatedWorkflow.ExitReason.EOD, exit.reason());
+        assertTrue(exit.admission().approved());
+        var fill = new PaperFill(UUID.randomUUID(), f.account, exit.admission().request().order().id(),
+                instrument, OrderSide.SELL, 1, d("100"), BigDecimal.ONE, fillKey, "explicit-synthetic-model.v1", f.clock.now);
+        f.workflow.recordExitEvidence(entry, instruction, fillKey, fill, schedule);
+        f.clock.now = schedule.marketClose();
+        return lifecycle.closeSession(f.context, f.account, schedule, "");
+    }
+
+
     @Test void twoInstrumentsFlowThroughSignalsRiskExplicitFillsStopsTargetsEodAndReconciliation() throws Exception {
         var f=new Fixture();var a=f.request("AARTIIND","S01",10,"100");var b=f.request("ABB","S06",5,"200");
         f.marks(Map.of(a.signal().instrumentId(),new PaperAdmissionPolicy.Mark(d("100"),f.clock.now),b.signal().instrumentId(),new PaperAdmissionPolicy.Mark(d("200"),f.clock.now)));
