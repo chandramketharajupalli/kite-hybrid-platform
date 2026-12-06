@@ -973,6 +973,36 @@ Written INFY data-use permission remains external under ticket `599364`.
 No Kite calls or ticket polling occurred. The 1 January 2027 target still
 depends on genuine data coverage, strategy qualification and compliance.
 
+#### Fresh recorded INFY recovery replay
+
+On 6 December 2026, a new local replay directory retained the same
+disposable 55442 identity, restricted fixture database and role, and
+acceptance checks for 14 durable fills, both date-scoped EOD proofs,
+matching reconciliation and verified clean shutdown. The recorder uses
+the existing N46 native adapter with the owner console attached. It writes
+pre-admission and dispatch receipts before child startup, verifies bound
+runtime and native exit receipts, and writes a terminal owner receipt.
+The original launch-unverified packet and prior proof remain preserved.
+
+The recorder seal and read-only preflight passed. Twenty offline checks
+passed, including a real inert child, duplicate dispatch rejection,
+child identity binding, and rejection of tampered ledger proof. An
+isolated outer launch rejected before dispatch and left durable
+pre-admission and exit receipts. The fresh in-memory HTTPS rehearsal
+passed all 82 requests with 14 fills, 28 journal entries, both EOD proofs
+and matching reconciliation. The copied private-file helper's obsolete
+runtime path was rebound to the signed PowerShell 7.7.0 assembly in
+under 2 minutes. No operational startup was needed.
+
+The local packet is `target/infy-paper-recovery-55442-20261206-r2`, with
+recorder seal SHA-256
+`DF7F212201C0BEACCC890588C4651593FFFE1B271B314AA470798EFEF65FE79F`.
+The execution receipt directory is unused, 55442 is stopped, and the
+5432 listener identities were preserved. Execution and durable readback
+await the next authorized owner launch. No Kite calls or ticket polling
+occurred. The 1 January 2027 target still depends on permitted genuine
+data, qualification and compliance clearance.
+
 #### Full-family synthetic qualification and reporting
 
 The existing causal runner processed 2,230 fabricated stock/window inputs for
