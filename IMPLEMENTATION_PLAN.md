@@ -1325,6 +1325,43 @@ covers the intended data use and aggregate retention. The 1 January 2027
 target still depends on permission for full-universe coverage, genuine
 qualification and compliance clearance.
 
+#### Bounded 100-stock synthetic qualification run — 6 December 2026
+
+The existing causal backtest ran S01–S06 afresh over both windows for 100
+stocks. The cohort kept the previous 50 labels and added the first 50
+remaining enabled NSE labels with alphanumeric symbols in frozen-universe
+file order. Each stock used 9,825 fabricated five-minute candles over
+131 weekdays for six months and 19,575 over 261 weekdays for twelve months.
+Both windows ended at the 1 December 2026 IST boundary. Candle hashes
+matched over the shared dates for all 100 stocks, and candles stayed in
+memory. The 200 jobs ran with at most 14 concurrent workers and zero
+retries. The run and export took 35 minutes 35 seconds.
+
+| Synthetic window | Verified qualification rows | Closed simulated trades |
+| --- | ---: | ---: |
+| Six months | 600 | 47,989 |
+| Twelve months | 600 | 95,655 |
+
+The independent verifier reconciled all 1,200 stock–strategy–window keys,
+trade totals, costs and fold metrics across the CSV and JSON reports.
+Every combination closed simulated trades and reported
+`INSUFFICIENT_EVIDENCE`, with zero genuine qualifications. The previous
+50 stocks reproduced their trade counts and net results. The frozen
+13,380-combination family and qualification policy remained in force.
+No Kite calls or ticket polling occurred, and live trading stayed disabled.
+
+Local evidence is under `target/synthetic-100-stock-20261206/report/`.
+The SHA-256 of `qualification-ledger.csv` is
+`CCE2DFED0F013CF077FD282864B6A4D75FB530955A380CA8A8A4C4604735CA26`.
+The SHA-256 of `verification-result.json` is
+`2C6C77F0BC817E4E84DAE9463548E78EF5E11687F071BF8CF303874B004F058D`.
+
+No runtime blocker arose. The next genuine run remains the bounded
+in-memory INFY backtest after written permission under ticket `599364`
+covers the intended data use and aggregate retention. The 1 January 2027
+target still depends on permission for full-universe coverage, genuine
+qualification and compliance clearance.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
