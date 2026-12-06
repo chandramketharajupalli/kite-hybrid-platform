@@ -1217,6 +1217,40 @@ the intended data use and aggregate retention. The 1 January 2027 target still
 depends on permitted historical coverage for the full universe, genuine
 qualification and compliance clearance.
 
+#### Bounded ten-stock synthetic qualification run — 6 December 2026
+
+S01–S06 completed both windows for AXISBANK, HDFCBANK, HINDUNILVR, ICICIBANK,
+INFY, ITC, LT, RELIANCE, SBIN and TCS using the existing causal backtest
+runner. Each stock used 9,825 fabricated five-minute bars over 131 weekdays
+in the six-month window and 19,575 bars over 261 weekdays in the twelve-month
+window. Both windows ended at the 1 December 2026 IST boundary, used identical
+candles where they overlapped, and kept candles in memory. The 20 workers
+completed in 276.6 seconds with up to six concurrent workers and zero retries.
+
+| Synthetic window | Verified qualification rows | Closed simulated trades |
+| --- | ---: | ---: |
+| Six months | 60 | 4,799 |
+| Twelve months | 60 | 9,565 |
+
+The independent verifier checked all 120 unique stock–strategy–window keys,
+recomputed trade and fold metrics, and reconciled the CSV and JSON
+qualification reports. Every combination closed simulated trades and reported
+`INSUFFICIENT_EVIDENCE`. Zero pairs qualified for genuine trading. The
+frozen 13,380-combination policy remained in force. There were no Kite calls
+or ticket polls, and live trading stayed disabled.
+
+Local evidence is under `target/synthetic-ten-stock-20261206/report/`.
+The SHA-256 of `qualification-ledger.csv` is
+`6507AF18993C4BEF628BE5BF73314CA028EFFE5E9C47736F8B4682B8AD10F847`.
+The SHA-256 of `verification-result.json` is
+`388FF02915866423F58C9A7F41C9F36CA8CCD367FDCBC914FEF9FCD3F9B19F9D`.
+
+No backtest blocker arose. The next genuine run is the bounded in-memory
+INFY backtest once written permission under ticket `599364` covers the
+intended data use and aggregate retention. The 1 January 2027 target still
+depends on permission for full-universe coverage, genuine qualification
+and compliance clearance.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
