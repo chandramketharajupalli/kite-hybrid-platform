@@ -937,6 +937,31 @@ permission covers its scope. The 1 January 2027 target still depends on that
 decision, separately permitted universe coverage, genuine strategy
 qualification and applicable compliance clearance.
 
+#### Next-session INFY recovery over loopback HTTPS
+
+On 6 December 2026, the synthetic in-memory HTTPS rehearsal passed 82
+requests for the two pinned sessions. The rollover blocked entry before
+explicit recovery. Original acceptance and denial receipts replayed
+unchanged, an expired prior-session signal was rejected, and the fresh S06
+signal produced one buy and one EOD sell. Both close proofs verified. The
+fixture reconciled 14 fills and 28 journal entries with ₹100,006 cash,
+₹6 net realized P&L, zero open units or reservations and both risk halts
+latched at the final close.
+
+The local sandbox blocked the initial loopback connection. The same-machine
+loopback run exposed a one-second difference between the fill timestamp and
+its fixture mark. Replaying with a matching fresh mark passed 108 seconds
+after that failure. The fresh read-only JDBC verifier compiled, and preflight
+confirmed the disposable 55442 system identity and clean stopped state,
+HTTPS port availability and the protected 5432 listener. No startup receipt
+had arrived at the time of this update. Durable fills, both stored close
+proofs and post-run shutdown still require the approved single owner launch.
+
+The next executable step is the local disposable replay and readback.
+Written INFY data-use permission remains external under ticket `599364`.
+No Kite calls or ticket polling occurred. The 1 January 2027 target still
+depends on genuine data coverage, strategy qualification and compliance.
+
 #### Full-family synthetic qualification and reporting
 
 The existing causal runner processed 2,230 fabricated stock/window inputs for
