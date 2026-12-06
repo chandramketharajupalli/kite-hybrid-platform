@@ -997,11 +997,32 @@ under 2 minutes. No operational startup was needed.
 The local packet is `target/infy-paper-recovery-55442-20261206-r2`, with
 recorder seal SHA-256
 `DF7F212201C0BEACCC890588C4651593FFFE1B271B314AA470798EFEF65FE79F`.
-The execution receipt directory is unused, 55442 is stopped, and the
-5432 listener identities were preserved. Execution and durable readback
-await the next authorized owner launch. No Kite calls or ticket polling
-occurred. The 1 January 2027 target still depends on permitted genuine
-data, qualification and compliance clearance.
+**R2 passed on 6 December 2026** in 92.1 seconds from pre-admission
+to the owner exit receipt. The single approved cycle applied and validated
+13 fixture migrations, verified the restricted application role, and
+completed 82 synthetic loopback HTTPS requests. Fresh read-only JDBC
+readback before shutdown confirmed 14 fills, 14 orders, 28 journal
+entries, and both EOD proofs for 27 and 30 November. The first proof
+digest matched the prior verified rollover. The second proof's ledger
+hash matched the stored state and reconciliation hashes. The fixture
+closed flat with
+₹100,006 cash and ₹6 net realized P&L. Risk revisions 5, 6 and 9 verified
+the rollover gate, explicit recovery and final halt. All 160 workflow
+JDBC connections closed.
+
+The owner, native and runtime receipts bound the same attempt and child
+exit code 0. One startup and one clean shutdown were verified. A separate
+read-only control and listener check confirmed 55442 stopped, 18087
+released, and the original 5432 listener process preserved. Prior
+evidence hashes matched. Zero retries, Kite requests or ticket polls
+occurred. No blocker required investigation during the executed cycle.
+
+Cycle receipt `target/infy-paper-recovery-55442-20261206-r2/cycle-result.json`,
+SHA-256 `6449BE9BD53A52B41B095BB15DDD7A23F0799502117495B69D3959043B8A0BA2`.
+The next genuine step remains the bounded in-memory INFY backtest after
+written permission under ticket `599364`. The 1 January 2027 target
+still depends on permitted genuine data, qualification and compliance
+clearance.
 
 #### Full-family synthetic qualification and reporting
 
