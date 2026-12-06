@@ -1132,11 +1132,29 @@ during testing.
 
 Sealed packet `target/infy-paper-recovery-readback-ready-55442-20261206-r3`,
 SHA-256 `93D4C48A13B38621417DD5925C9F8723951BB335B43A21B43643A895A97CF030`.
-Read-only preflight passed, 55442 remains stopped, and 5432 and the R2
-evidence were preserved. The one-attempt packet awaits execution
-approval for durable readback of 14 fills, both EOD proofs, matching
-reconciliation and clean shutdown. No SQL writes, Kite calls or ticket
-polling occurred. The 1 January 2027 target still depends on permitted
+Read-only preflight passed. The owner then approved the exact R3 seal
+and ran it once on 6 December 2026. The verifier bound the recorded
+Yes to the owner session and started one hidden password timer
+3,141 milliseconds after confirmation. A single JDBC connection
+verified a newer postmaster, server default read-only and a read-only
+transaction. The connection closed after rollback.
+
+The durable readback matched the R2 baseline across 14 fills, 14 orders,
+28 journal entries, and both EOD proofs for 27 and 30 November. Both proof
+digests and the reconciliation hash matched. The account remained flat
+and unreserved with ₹100,006 cash and ₹6 realized P&L.
+
+The cycle passed in 49.1 seconds with one startup, one verified
+clean shutdown and zero retries. Independent checks verified the owner
+process exited, 55442 stopped, 18087 was free, and 5432 and the prior
+evidence were preserved. Zero SQL writes, application starts, Kite calls
+or ticket polls occurred. No blocker arose during the executed cycle.
+
+Cycle receipt
+`target/infy-paper-recovery-readback-ready-55442-20261206-r3/cycle-result.json`,
+SHA-256 `511E3B41036D057E255F5C6D1DFDA844FCB952E4772725EDCF8A4060F7514EDB`.
+The next genuine step remains the bounded INFY backtest after written
+data-use permission. The 1 January 2027 target still depends on permitted
 genuine data, qualification and compliance clearance.
 
 #### Full-family synthetic qualification and reporting
