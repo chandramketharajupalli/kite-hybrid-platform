@@ -1403,6 +1403,49 @@ covers the intended data use and aggregate retention. The 1 January 2027
 target still depends on permission for full-universe coverage, genuine
 qualification and compliance clearance.
 
+#### Bounded 400-stock synthetic qualification run — 6 December 2026
+
+The existing causal backtest covered S01–S06 in both windows for 400
+stock labels. For the original 200 stocks, the engine revalidated
+400 stock-window checkpoints against the regenerated candles,
+configuration and policy. Their result hashes matched the previous
+verified report. The next 200 enabled NSE labels with alphanumeric
+symbols in frozen-universe file order ran both windows afresh.
+All 4,800 qualification rows were regenerated. The run and export
+took 44 minutes 11 seconds with at most 14 concurrent workers and zero
+retries.
+
+Each stock used 9,825 fabricated five-minute candles over 131 weekdays
+for six months and 19,575 over 261 weekdays for twelve months. Both
+windows ended at the 1 December 2026 IST boundary, and the candle hashes
+matched on shared dates for all 400 stocks. Candles stayed in memory.
+
+| Synthetic window | Verified qualification rows | Closed simulated trades |
+| --- | ---: | ---: |
+| Six months | 2,400 | 191,964 |
+| Twelve months | 2,400 | 382,630 |
+
+The independent verifier reconciled all 4,800 CSV and JSON
+stock–strategy–window keys, trade counts, costs and fold metrics. It
+verified 400 fresh jobs and 400 verified checkpoint jobs. Every
+combination closed simulated trades and reported `INSUFFICIENT_EVIDENCE`,
+with zero genuine qualifications. The retained stocks matched their
+prior trade counts and net results. The frozen 13,380-combination policy
+remained in force. No Kite calls or ticket polling occurred, and live
+trading stayed disabled.
+
+Local evidence is under `target/synthetic-400-stock-20261206/report/`.
+The SHA-256 of `qualification-ledger.csv` is
+`DB358BA4BBDD6BB40F852C29F6CF117D9D899D9EE63109664507E6770422EDB1`.
+The SHA-256 of `verification-result.json` is
+`FE3627AB53185330387AA58467BFDFEEA06C301468A0182D2CC4F68C5D26C5EC`.
+
+No backtest blocker arose. The next genuine run remains the bounded
+in-memory INFY backtest after written permission under ticket `599364`
+covers the intended data use and aggregate retention. The 1 January 2027
+target still depends on permission for full-universe coverage, genuine
+qualification and compliance clearance.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
