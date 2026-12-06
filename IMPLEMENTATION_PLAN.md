@@ -1074,10 +1074,30 @@ The fresh packet is `target/infy-paper-recovery-readback-ready-55442-20261206`
 with seal SHA-256
 `D1D5EA70E7C584E57302360CC1209D7A9429FE6F1D8A88FFB50556886CBCA910`.
 
-55442 is stopped. Post-restart durable readback awaits separate
-execution approval. No SQL writes, Kite calls or ticket polling
-occurred. The 1 January 2027 target continues to depend on written
-genuine data permission, qualification and compliance clearance.
+The owner approved one cycle on 6 December 2026. The launcher recorded
+the owner's Yes and Java then rejected the readiness receipt before
+starting the password timer or attempting JDBC. The cluster shut down
+cleanly. The protected 5432 listeners and prior evidence were preserved.
+The cycle took about 25 seconds and had one startup, one shutdown and
+zero retries. The receipt is
+`target/infy-paper-recovery-readback-ready-55442-20261206/cycle-result.json`
+with SHA-256
+`744D9F815523DC6118CBF733340712C5F5E9AD3F0BD8BC0E19A7D26719702BF5`.
+
+The recorded receipt reproduced the Java failure offline. PowerShell
+included `Category`, which the verifier's field allowlist omitted.
+The corrected verifier requires `Category` to equal `YES_SELECTED`.
+It accepted the recorded receipt and rejected missing, different and
+stale readiness evidence. The correction and stopped-fixture preflight
+took about four minutes. The corrected execution files are in
+`target/infy-paper-recovery-readback-ready-55442-20261206-r2` with seal
+SHA-256 `BF17F7D5CFD161F8581D335B21C72DD432C5E4C7A693BAC75CA2095BF3F0FC2B`.
+
+55442 is stopped and post-restart durable readback awaits a separately
+approved cycle with owner attendance at the local password prompt.
+There were zero SQL writes, application starts, Kite calls or ticket
+polls. The 1 January 2027 target continues to depend on written genuine
+data permission, qualification and compliance clearance.
 
 #### Full-family synthetic qualification and reporting
 
