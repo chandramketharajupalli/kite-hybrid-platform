@@ -953,11 +953,20 @@ loopback run exposed a one-second difference between the fill timestamp and
 its fixture mark. Replaying with a matching fresh mark passed 108 seconds
 after that failure. The fresh read-only JDBC verifier compiled, and preflight
 confirmed the disposable 55442 system identity and clean stopped state,
-HTTPS port availability and the protected 5432 listener. No startup receipt
-had arrived at the time of this update. Durable fills, both stored close
-proofs and post-run shutdown still require the approved single owner launch.
+HTTPS port availability and the protected 5432 listener.
 
-The next executable step is the local disposable replay and readback.
+The owner reported one local launch. A 30-second receipt watch and
+read-only checks found no admission, runtime or exit receipt, no matching
+runner process, and no 55442 or 18087 listener. The launcher, manifest and PowerShell host hashes
+matched. The two 5432 listeners retained their original process identity.
+The 55442 control file reported a clean stopped state with the expected
+system identifier and no postmaster PID file. Execution, durable readback
+and shutdown of the reported attempt remain unverified. The run was left
+at one launch with zero retries.
+
+The fixed result from the existing console is needed to identify the
+stage the launch reached.
+
 Written INFY data-use permission remains external under ticket `599364`.
 No Kite calls or ticket polling occurred. The 1 January 2027 target still
 depends on genuine data coverage, strategy qualification and compliance.
