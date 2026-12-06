@@ -1115,6 +1115,30 @@ SQL writes, application starts, Kite calls or ticket polls. The
 1 January 2027 target continues to depend on permitted genuine data,
 qualification and compliance clearance.
 
+#### Read-only restart launcher handoff correction
+
+The R3 launcher forwards the approval label, stage, policy, seal and
+owner identity from the readiness frame to the dialog helper. The R3
+approval for the one database cycle and Java verifier stays scoped to
+that execution. The helper and its validator are unchanged.
+
+The offline handoff test captured the arguments from the actual R2 and
+R3 launcher functions and passed them through the helper's parameter
+binding and validator. The R2 label reproduced the rejection. The R3
+frame passed, while the tampered operational label was rejected.
+All five cases passed, including explicit No and Cancel. No dialogs,
+database startups, password prompts or JDBC connections occurred
+during testing.
+
+Sealed packet `target/infy-paper-recovery-readback-ready-55442-20261206-r3`,
+SHA-256 `93D4C48A13B38621417DD5925C9F8723951BB335B43A21B43643A895A97CF030`.
+Read-only preflight passed, 55442 remains stopped, and 5432 and the R2
+evidence were preserved. The one-attempt packet awaits execution
+approval for durable readback of 14 fills, both EOD proofs, matching
+reconciliation and clean shutdown. No SQL writes, Kite calls or ticket
+polling occurred. The 1 January 2027 target still depends on permitted
+genuine data, qualification and compliance clearance.
+
 #### Full-family synthetic qualification and reporting
 
 The existing causal runner processed 2,230 fabricated stock/window inputs for
