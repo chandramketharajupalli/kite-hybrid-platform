@@ -1184,6 +1184,39 @@ evidence directory. The 1 January 2027 launch target still depends on permitted
 actual historical coverage, genuine pair qualification and the remaining
 paper and compliance checks.
 
+#### Bounded three-stock synthetic qualification run — 6 December 2026
+
+The existing causal backtest runner completed S01–S06 for synthetic INFY, TCS
+and RELIANCE in 247.8 seconds. Each stock used 9,825 fabricated five-minute
+bars across 131 simulated weekdays in the six-month window and 19,575 bars
+across 261 simulated weekdays in the twelve-month window. Both windows ended
+at the 1 December 2026 IST boundary and shared identical candles where they
+overlapped. The candles stayed in memory.
+
+| Synthetic stock | Closed trades, six months | Closed trades, twelve months |
+| --- | ---: | ---: |
+| INFY | 479 | 953 |
+| TCS | 481 | 959 |
+| RELIANCE | 476 | 956 |
+
+An independent verifier reconciled all 36 stock–strategy–window keys, trade
+counts, fees, net results and fold metrics across the CSV and JSON reports.
+All six strategies closed trades in every stock/window run. All 36
+qualification rows were `INSUFFICIENT_EVIDENCE`, with zero genuinely qualified
+pairs. The run retained the frozen qualification policy for the 13,380-row
+family. No worker retries, Kite calls, ticket polling or live trading occurred.
+
+Local reports and the passing verification receipt are under
+`target/synthetic-multistock-20261206/report/`. The SHA-256 of
+`qualification-ledger.csv` is
+`FDFE1AA021228DC4F31415ADB602C058FE2D4B70B54882AD1C0431AC3FC0D443`.
+
+No technical blocker arose. The next genuine backtest remains the bounded
+in-memory INFY run after ticket `599364` provides written permission covering
+the intended data use and aggregate retention. The 1 January 2027 target still
+depends on permitted historical coverage for the full universe, genuine
+qualification and compliance clearance.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
