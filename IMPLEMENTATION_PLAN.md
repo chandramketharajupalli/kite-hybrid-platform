@@ -1048,6 +1048,37 @@ genuine step remains the bounded INFY backtest after written data-use
 permission. The 1 January 2027 target still depends on permitted genuine
 data, strategy qualification and compliance clearance.
 
+#### Readiness before the read-only password prompt
+
+On 6 December 2026, non-secret receipts placed the previous failure at
+the local password stage with zero JDBC attempts. The verifier receipt
+was written 63.3 seconds after the postmaster receipt, consistent with
+the 60-second password timeout and Java launch overhead. The retained
+receipt does not prove which local input outcome occurred. Initial
+diagnosis used only timestamps and the verifier's control flow.
+
+A fresh sealed packet reuses the fixed-button readiness dialog. A
+verified, fresh Yes in the owner session is required before Java starts
+the one 60-second masked password read. Decline, cancel, stale readiness
+or an unverified helper exit prevents the password timer from starting.
+The verifier reports only fixed input outcomes for timeout, end of
+input, format rejection and input errors. Read-only JDBC, both EOD
+proofs, all 14 fills, reconciliation and verified clean shutdown remain
+acceptance gates.
+
+Read-only preflight passed, along with 81 offline dialog cases, three
+readiness wiring cases and 24 offline verifier cases. Preparation
+displayed no readiness dialog and started no database or password
+timer. The prior receipts and 5432 listener identities were preserved.
+The fresh packet is `target/infy-paper-recovery-readback-ready-55442-20261206`
+with seal SHA-256
+`D1D5EA70E7C584E57302360CC1209D7A9429FE6F1D8A88FFB50556886CBCA910`.
+
+55442 is stopped. Post-restart durable readback awaits separate
+execution approval. No SQL writes, Kite calls or ticket polling
+occurred. The 1 January 2027 target continues to depend on written
+genuine data permission, qualification and compliance clearance.
+
 #### Full-family synthetic qualification and reporting
 
 The existing causal runner processed 2,230 fabricated stock/window inputs for
