@@ -2008,6 +2008,40 @@ backtesting remains pending written full-universe data permission for
 retrieval, processing and aggregate retention. Genuine qualification
 still gates the 1 January 2027 target.
 
+#### Four-hundred-stock cross-window synthetic controls — 7 December 2026
+
+Ran 4,800 fresh S01–S06 evaluations on 800 full-length datasets for 400
+fabricated stock labels in 2,191.938 seconds. Added 200 labels in frozen
+universe order and validated 750 distinct candle shapes per added stock
+before evaluation. Every stock shared the same candles across overlapping
+dates in its six- and twelve-month windows. The run retained 400 stock-level
+aggregate blocks and reused zero checkpoints.
+
+| Synthetic window | Rows verified | Numerical passes | Expected rejections |
+| --- | ---: | ---: | ---: |
+| Six months | 2,400 | 1,056 | 1,344 |
+| Twelve months | 2,400 | 960 | 1,440 |
+
+Of 2,400 stock–strategy pairs, 864 passed both windows, 192 passed only six
+months, 96 passed only twelve months, and 1,248 passed neither. Independent
+verification checked all keys, holdout and fold arithmetic, adjusted Wilson
+bounds and expected gate outcomes, including all passing, failing and
+cross-window controls. All 2,400 prior aggregate rows and gate decisions
+reconciled with the pinned 200-stock report. Every row retained
+`INSUFFICIENT_EVIDENCE`, yielding zero genuine qualifications.
+
+The aggregate matrix, runner and verifier are under
+`target/synthetic-400-controls-20261207/` in the original workspace.
+The SHA-256 of `control-matrix.json` is
+`45419a09c59663a054abd6a275f3cc5815476babd1f36dd2c94368c2b02a5857`.
+The SHA-256 of `verification-result.json` is
+`7398e4121c257d3e169f82b239af9643d465351ed03d77b71e01870251d9b1ba`.
+
+No technical blocker arose. No Kite calls, ticket polling or live trading
+occurred. Genuine backtesting remains pending written full-universe data
+permission for retrieval, processing and aggregate retention. Genuine
+qualification still gates the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
