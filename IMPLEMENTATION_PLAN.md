@@ -1816,6 +1816,43 @@ occurred. Genuine backtesting remains pending written full-universe data
 permission for retrieval, processing and aggregate retention. Genuine
 qualification still gates the 1 January 2027 target.
 
+#### Ten-stock synthetic qualification controls — 7 December 2026
+
+Ran 120 fresh S01–S06 evaluations over 20 datasets using the frozen
+evaluator and qualification policy. Each fabricated stock had 9,825
+five-minute candles over six months and 19,575 over twelve months. The
+overlapping candles matched for every stock. Candles and individual
+trades stayed in memory. The run took 37.406 seconds.
+
+| Predeclared control | Fabricated stock labels | Six-month rows | Twelve-month rows | Observed numerical outcome |
+| --- | --- | ---: | ---: | --- |
+| Positive | INFY, TCS, SBIN, RELIANCE, HDFCBANK | 30 | 30 | Passed every gate |
+| Low sample | ITC, LT | 12 | 12 | Rejected for insufficient holdout trades |
+| Low win rate | AXISBANK | 6 | 6 | Rejected below the frozen 70% threshold |
+| Negative expectancy | ICICIBANK | 6 | 6 | Rejected for negative after-cost expectancy |
+| Excessive marked drawdown | WIPRO | 6 | 6 | Rejected by the marked drawdown limit alone |
+
+The positive controls had 117–156 holdout trades per strategy at a 79.49%
+win rate over six months and 234–312 at 80.77% over twelve months. Both
+low-sample stocks had 100% win rates and failed the trade-count gate.
+The marked-drawdown stock retained positive expectancy and met the other
+numerical gates. Independent verification reconciled all 120 keys,
+holdout and fold arithmetic, adjusted Wilson bounds and gate diagnostics.
+Every result retained `INSUFFICIENT_EVIDENCE`, yielding zero genuine
+qualifications.
+
+The aggregate matrix, local runner and verifier are under the original
+workspace `target/synthetic-10-controls-20261207/`. The SHA-256 of
+`control-matrix.json` is
+`57874e625b76eded98dc84d62c5291c0c72d2f938d4360a4379e4bc7bd508d8c`.
+The SHA-256 of `verification-result.json` is
+`82452a3388a46dd1fcc396115413db1bf0c4f6a6252eb5a4a063028757af3015`.
+
+No technical blocker arose. No Kite calls, ticket polling or live trading
+occurred. Genuine backtesting remains pending written full-universe data
+permission for retrieval, processing and aggregate retention. Genuine
+qualification still gates the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
