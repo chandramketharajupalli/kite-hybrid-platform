@@ -2488,6 +2488,34 @@ symbols at the shared portfolio limits. Genuine full-universe
 qualification still requires written historical-data permission for the
 1 January 2027 target.
 
+#### Concurrent admission at shared paper portfolio limits — 7 December 2026
+
+Two competing-symbol races passed through Java paper signal admission
+using the approved policy and synchronized in-memory account storage.
+Both candidates were released together in each case. With one holding
+and three pending buys, only one of two new symbols took the last
+position slot. The other returned `CONCURRENT_POSITION_LIMIT`.
+
+The aggregate case used two holdings and one pending buy with revalued
+fixture marks. Each candidate alone would propose INR 52,461 of
+exposure. Both together would propose INR 61,506 against the INR 60,000
+cap while occupying five symbols. One candidate was admitted and the
+other returned `EXPOSURE_LIMIT`.
+
+Each race added exactly one reservation and journal entry. Both signal
+and risk receipts bound to the committed ledger revision, and replay
+returned the same receipts with the same reconciled ledger. No fill
+was created by either race. All 60 targeted offline tests passed in
+21.227 seconds without a blocker. No database started and no Kite call,
+ticket poll, or live trade occurred.
+
+The local receipt `target/paper-concurrent-portfolio-20261207/verification-result.json`
+has SHA-256 `fa9cae9433a8d8b813c60fba44542c1c9e20dd035669325d8432337f26a99aff`.
+The next independent check is to submit the competing signals through
+the existing loopback HTTPS paper workflow. Genuine full-universe
+qualification still requires written historical-data permission for
+the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
