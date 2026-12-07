@@ -2459,6 +2459,35 @@ the existing loopback HTTPS paper workflow. Genuine full-universe
 qualification remains dependent on written historical-data permission
 for the 1 January 2027 target.
 
+#### Shared paper portfolio through loopback HTTPS — 7 December 2026
+
+The existing Spring-filtered loopback HTTPS workflow passed 33 requests
+with verified TLS and one in-memory paper account. Proposed exposure was
+INR 63,315 against the INR 60,000 cap. Both the original request and a
+fresh request during the pending reducing sell were denied. After the
+explicit sell fill, proposed exposure fell to INR 49,747.50 and a fresh
+buy was admitted. Replaying the original denial preserved its receipt.
+
+Two held symbols plus three pending buys then exhausted the five-symbol
+limit. The sixth symbol was denied even though its proposed aggregate
+exposure remained below the portfolio cap. Each risk denial preserved
+the reconciled ledger. EOD canceled all three pending buys and filled two
+explicit reductions. The session finished flat with six fills, 18 journal
+entries, cash of INR 104,494 and realized net P&L of INR 4,494 from
+fabricated marks. The EOD close proof matched the ledger and replayed
+without a ledger change.
+
+The HTTPS listener closed and the protected `5432` owner was verified
+before and after. Disposable `55442` stayed stopped. No technical blocker,
+database startup, Kite call, ticket polling, or live trading occurred.
+The local receipt `target/paper-cross-stock-https-20261207/verification-result.json`
+has SHA-256 `ccc556a05d127f60d4d079ac63b38fa91119bf3f1fd6f44d3055ffe06fc5b3e1`.
+
+The next independent risk check is concurrent admission of competing
+symbols at the shared portfolio limits. Genuine full-universe
+qualification still requires written historical-data permission for the
+1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
