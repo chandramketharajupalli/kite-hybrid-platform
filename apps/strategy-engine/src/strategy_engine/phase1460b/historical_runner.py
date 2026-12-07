@@ -6,7 +6,7 @@ import io
 import json
 import sys
 from collections import Counter
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -21,7 +21,7 @@ from strategy_engine.phase1415.hardening import (
     family_binding,
     frozen_policy,
 )
-from strategy_engine.phase1415.research import Dataset, ResearchWindow, evaluate
+from strategy_engine.phase1415.research import Dataset, ResearchWindow, Result, evaluate
 from strategy_engine.phase1415.strategies import registry
 from strategy_engine.phase1416.imports import canonical, external, publish, read_json, sha
 from strategy_engine.phase1417.paper import Risk
@@ -113,48 +113,59 @@ def fixture_datasets(
         )
 
 
-def run_offline(output: Path, costs: IntradayCostSchedule) -> dict[str, Any]:
-    """Evaluate the frozen family and write only aggregate results to a fresh directory."""
-    directory = external(output)
-    settings, policy = Settings(), frozen_policy()
-    family = family_binding(WINDOW_END, settings, costs, policy)
-    definitions = registry()
-    risk_hash = Risk(fixture_only=True).fingerprint
-    fingerprint = software_hash()
-    schema = "OfflineHistoricalRehearsal.v1"
-    run_id = sha(
-        canonical(
-            dict(
-                family=family.run_id,
-                risk=risk_hash,
-                software=fingerprint,
-                runner=sha(Path(__file__).read_bytes()),
-            )
-        )
-    )
-    master_hash = digest("FABRICATED_IDENTITIES:" + family.universe_hash)
-    for day in FIXTURE_DAYS:
-        costs.check_date(costs.as_of or day)
-    directory.mkdir(parents=True)
+def aggregate_result(
+    result: Result,
+    family: FamilyBinding,
+    data: Dataset,
+    run_id: str,
+    risk_hash: str,
+    capital: Decimal,
+    fingerprint: str,
+) -> tuple[dict[str, Any], int]:
+    """Project one bound synthetic result to the permitted aggregate fields."""
+    if result.data_status != "SYNTHETIC" or result.total is None or result.coverage != 1:
+        raise ValueError("SYNTHETIC_REHEARSAL_INCOMPLETE")
+    record = row(result, family, data, run_id, risk_hash, capital, fingerprint).record()
+    return {field: record[field] for field in FIELDS}, result.total.basic.trades
 
+
+def publish_aggregates(
+    output: Path,
+    family: FamilyBinding,
+    run_id: str,
+    results: Iterable[tuple[dict[str, Any], int]],
+    *,
+    fixture_sessions: Sequence[str],
+    fixture_bars_per_session: int,
+    provenance: dict[str, object] | None = None,
+) -> dict[str, Any]:
+    """Publish a complete canonical family of synthetic aggregates."""
+    directory = external(output)
+    directory.mkdir(parents=True)
+    strategies = [definition.identifier for definition in registry()]
+    expected = (
+        (symbol, window.months, strategy)
+        for symbol in family.symbols
+        for window in family.windows
+        for strategy in strategies
+    )
     rows = []
     windows: Counter[int] = Counter()
     trades: Counter[int] = Counter()
-    for index, symbol in enumerate(family.symbols, 900001):
-        for window, data in fixture_datasets(symbol, str(index), family, master_hash):
-            for definition in definitions:
-                result = bind_result(
-                    evaluate(symbol, definition, window, data, settings, costs, policy), family
-                )
-                if result.data_status != "SYNTHETIC" or result.total is None:
-                    raise ValueError("SYNTHETIC_REHEARSAL_INCOMPLETE")
-                qualification = row(
-                    result, family, data, run_id, risk_hash, settings.capital, fingerprint
-                )
-                record = qualification.record()
-                rows.append({field: record[field] for field in FIELDS})
-                windows[window.months] += 1
-                trades[window.months] += result.total.basic.trades
+    for key, (record, count) in zip(expected, results, strict=True):
+        if (
+            set(record) != set(FIELDS)
+            or (record["symbol"], record["months"], record["strategy_id"]) != key
+            or record["synthetic"] is not True
+            or record["dataset_status"] != "SYNTHETIC"
+            or record["status"] != "INSUFFICIENT_EVIDENCE"
+            or type(count) is not int
+            or count < 0
+        ):
+            raise ValueError("INVALID_SYNTHETIC_AGGREGATE")
+        rows.append(record)
+        windows[key[1]] += 1
+        trades[key[1]] += count
     if len(rows) != family.hypotheses or windows != {6: 6690, 12: 6690}:
         raise ValueError("INCOMPLETE_QUALIFICATION_FAMILY")
 
@@ -169,7 +180,7 @@ def run_offline(output: Path, costs: IntradayCostSchedule) -> dict[str, Any]:
     for name, payload in reports.items():
         publish(directory / name, payload)
     summary = dict(
-        schema_version=schema,
+        schema_version="OfflineHistoricalRehearsal.v1",
         complete=True,
         mode="SYNTHETIC_ONLY",
         genuine_acquisition="BLOCKED",
@@ -179,18 +190,62 @@ def run_offline(output: Path, costs: IntradayCostSchedule) -> dict[str, Any]:
         policy_hash=family.policy_hash,
         universe_hash=family.universe_hash,
         symbols=len(family.symbols),
-        strategies=[definition.identifier for definition in definitions],
+        strategies=strategies,
         windows=[window.model_dump(mode="json") for window in family.windows],
         rows=len(rows),
         rows_by_month=dict(windows),
         closed_simulated_trades=dict(trades),
-        fixture_sessions=[str(day) for day in FIXTURE_DAYS],
-        fixture_bars_per_session=len(FIXTURE_PRICES),
+        fixture_sessions=list(fixture_sessions),
+        fixture_bars_per_session=fixture_bars_per_session,
         aggregate_metrics="HOLDOUT_ONLY",
         reports={name: sha(payload) for name, payload in reports.items()},
     )
+    if provenance is not None:
+        summary["provenance"] = provenance
     publish(directory / "run-summary.json", canonical(summary))
     return summary
+
+
+def run_offline(output: Path, costs: IntradayCostSchedule) -> dict[str, Any]:
+    """Evaluate the frozen family with sparse fabricated sessions."""
+    settings, policy = Settings(), frozen_policy()
+    family = family_binding(WINDOW_END, settings, costs, policy)
+    definitions = registry()
+    risk_hash = Risk(fixture_only=True).fingerprint
+    fingerprint = software_hash()
+    run_id = sha(
+        canonical(
+            dict(
+                family=family.run_id,
+                risk=risk_hash,
+                software=fingerprint,
+                runner=sha(Path(__file__).read_bytes()),
+            )
+        )
+    )
+    master_hash = digest("FABRICATED_IDENTITIES:" + family.universe_hash)
+    for day in FIXTURE_DAYS:
+        costs.check_date(costs.as_of or day)
+
+    def results() -> Iterator[tuple[dict[str, Any], int]]:
+        for index, symbol in enumerate(family.symbols, 900001):
+            for window, data in fixture_datasets(symbol, str(index), family, master_hash):
+                for definition in definitions:
+                    result = bind_result(
+                        evaluate(symbol, definition, window, data, settings, costs, policy), family
+                    )
+                    yield aggregate_result(
+                        result, family, data, run_id, risk_hash, settings.capital, fingerprint
+                    )
+
+    return publish_aggregates(
+        output,
+        family,
+        run_id,
+        results(),
+        fixture_sessions=[str(day) for day in FIXTURE_DAYS],
+        fixture_bars_per_session=len(FIXTURE_PRICES),
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:

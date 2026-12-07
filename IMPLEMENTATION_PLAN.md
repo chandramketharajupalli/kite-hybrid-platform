@@ -1665,6 +1665,52 @@ pending written permission covering retrieval, processing and aggregate
 retention under Gmail thread `1a24e89eafee9e1d`. Genuine data permission and
 qualification still gate the 1 January 2027 target.
 
+#### Full-length offline historical rehearsal — 7 December 2026
+
+The historical runner now shares one aggregate publisher between its
+sparse smoke fixture and the full-length rehearsal. It requires the
+complete ordered stock–window–strategy family and rejects extra fields,
+non-synthetic rows and incomplete families before publishing a ledger.
+
+The rehearsal regenerated 2,230 datasets for 1,115 stocks and ran the
+aggregate publisher across S01–S06 and both windows. Each fabricated
+weekday session contained 75 five-minute bars. The overlapping bars
+matched in both windows. All 13,380 result checkpoints matched the
+regenerated input hashes and the frozen evaluation settings. Fresh
+evaluations for INFY and NSDL BSE matched all 24 corresponding checkpoints
+exactly. The other 13,356 results reused those verified checkpoints.
+
+| Synthetic window | Sessions per stock | Candles per stock | Aggregate rows | Holdout trades | Whole-window trades |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Six months | 131 | 9,825 | 6,690 | 158,983 | 535,109 |
+| Twelve months | 261 | 19,575 | 6,690 | 318,892 | 1,066,591 |
+
+The independent verifier recomputed the holdout counts, win rates,
+net P&L, expectancy, profit factors and drawdowns for all 13,380 rows.
+The CSV and JSON agreed on every key and value. The new reports contain
+only aggregates and qualification status. Every row is synthetic and
+`INSUFFICIENT_EVIDENCE`, with zero genuine qualifications.
+
+The report and verification receipt are under the original workspace
+`target/p1115-full-offline-20261207/`. The SHA-256 of
+`report/run-summary.json` is
+`e11a75cbdad106a6798006eeff79eb3a30cfc9931c5c7a94b9e1406c3299e6c1`.
+The SHA-256 of `verification-result.json` is
+`4c8eb99e3a8310fb9e97b8f09a329bff2df6a8f2315315c8419edefced32975b`.
+
+Application Control blocked Python multiprocessing before evaluation.
+The rehearsal switched to bounded local subprocesses in about a minute
+under the existing policy. The sparse CLI regression reproduced both
+prior aggregate files byte for byte. The genuine-mode check returned
+exit 2 without output files. All 44 targeted tests, Ruff lint and
+formatting, and strict mypy passed.
+
+No Kite calls, ticket polling or live trading occurred. The next genuine
+run depends on Zerodha's written permission for full-universe retrieval,
+processing and aggregate retention under Gmail thread `1a24e89eafee9e1d`.
+The offline workload and report are verified. Genuine qualification
+still gates the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as

@@ -9,7 +9,10 @@ from test_phase14 import tariff
 from strategy_engine.backtest.costs import IntradayCostSchedule
 from strategy_engine.backtest.dataset import NSE
 from strategy_engine.phase14.engine import Settings
-from strategy_engine.phase1415.hardening import family_binding
+from strategy_engine.phase1415.hardening import bind_result, family_binding, frozen_policy
+from strategy_engine.phase1415.research import evaluate
+from strategy_engine.phase1415.strategies import registry
+from strategy_engine.phase1416 import imports
 from strategy_engine.phase1460b import historical_runner
 
 
@@ -27,6 +30,49 @@ def test_fixture_windows_share_candles_and_keep_the_requested_cutoff() -> None:
     for data in (short, long):
         assert data.series.symbol == "NSDL BSE"
         assert data.series.synthetic and data.series.quality() == ((), ())
+
+
+@pytest.mark.parametrize(
+    ("changes", "error"),
+    [
+        pytest.param(
+            {"synthetic": False, "dataset_status": "GENUINE"},
+            "INVALID_SYNTHETIC_AGGREGATE",
+            id="genuine",
+        ),
+        pytest.param({"months": 12}, "INVALID_SYNTHETIC_AGGREGATE", id="wrong-key"),
+        pytest.param({"trades": []}, "INVALID_SYNTHETIC_AGGREGATE", id="trade-payload"),
+        pytest.param({}, r"zip\(\) argument 2 is shorter", id="truncated-family"),
+    ],
+)
+def test_aggregate_publisher_rejects_invalid_or_incomplete_family(
+    tmp_path: Path, changes: dict[str, object], error: str
+) -> None:
+    settings, costs, policy = Settings(), tariff(), frozen_policy()
+    family = family_binding(historical_runner.WINDOW_END, settings, costs, policy)
+    symbol = family.symbols[0]
+    window, data = next(historical_runner.fixture_datasets(symbol, "900001", family, "a" * 64))
+    result = bind_result(
+        evaluate(symbol, registry()[0], window, data, settings, costs, policy), family
+    )
+    run_id = "b" * 64
+    record, trade_count = historical_runner.aggregate_result(
+        result, family, data, run_id, "c" * 64, settings.capital, "d" * 64
+    )
+    output = tmp_path / "aggregate-report"
+    with (
+        patch.object(imports, "ROOT", tmp_path / "checkout"),
+        pytest.raises(ValueError, match=error),
+    ):
+        historical_runner.publish_aggregates(
+            output,
+            family,
+            run_id,
+            [(record | changes, trade_count)],
+            fixture_sessions=[],
+            fixture_bars_per_session=len(historical_runner.FIXTURE_PRICES),
+        )
+    assert not list(output.glob("*"))
 
 
 def test_genuine_mode_denies_even_when_local_artifacts_exist(
