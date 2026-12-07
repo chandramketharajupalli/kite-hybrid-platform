@@ -2843,6 +2843,34 @@ verify the four durable fills, reviewed EOD proof and clean shutdown.
 Written historical-data permission still gates genuine qualification
 for the 1 January 2027 target.
 
+#### Fixed-button restart observed and JDBC binding corrected — 7 December 2026
+
+The single approved readback ran in 34.1 seconds. The dialog recorded
+`YES_SELECTED` with verified helper exit before the password prompt.
+One authenticated JDBC connection opened after the read-only restart.
+The verifier stopped at `READ_ONLY_IDENTITY` with SQLSTATE `22023`
+before reading the ledger. It closed the connection. Both recorder
+receipts, the dialog and password handoff, and one clean `55442`
+shutdown verified. Protected `5432` and earlier evidence matched.
+There were no retries, SQL writes, Kite calls, ticket polls or live trades.
+
+The installed JDBC driver reproduced `22023` offline when the identity
+query's fifth parameter was unbound. The fresh verifier supplies the
+administrator identity to both user predicates and binds the exact
+data directory to parameter five. The driver accepted all five
+bindings offline. The identity predicates, read-only options and
+durable-fill and reviewed-proof checks still apply. The two regression
+cases made zero database or credential operations.
+
+The completed attempt's receipt SHA-256 is
+`a9b89ea0f43a56c9b9961b604afbd73171ce3b108b633f9d59f41eaa2c5ad6ae`.
+The corrected packet passed stopped-cluster preflight and remains unused.
+Its manifest SHA-256 is
+`05218e09912d31e34d852d62696e04e89d6208059de5d83e3ee221b1695f2cf1`.
+One separately approved restart would verify the four fills and reviewed
+EOD proof after startup. Written historical-data permission still gates
+genuine qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
