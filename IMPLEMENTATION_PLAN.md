@@ -2661,6 +2661,27 @@ The in-memory evidence is
 `target/paper-durable-scheduled-eod-55442-20261207/offline-result.json`
 with SHA-256 `c9d871710cd11473fb9d25faa11f4fe29acc8eb5985646f895c4f352869270fc`.
 
+#### Durable scheduled EOD launch unverified — 7 December 2026
+
+The owner reported one local launch. Windows showed the matching
+PowerShell process, which later exited without an admission, password
+readiness, postmaster, workflow or cycle receipt. The launch ended before
+the recorded workflow stages. Its first failing check is unclassified
+pending the fixed result from the same console. No retry was made.
+
+Read-only verification confirmed that the `55442` control state was
+`shut down` with the expected system identifier, no postmaster PID file
+and no listener. The protected `5432` service and loopback listeners
+matched their recorded identities. Earlier durable receipts matched
+their hashes. Metadata verification took less than five minutes.
+
+The in-memory delayed-fill and review-gate result still passes. Durable
+fills, the reviewed close proof and shutdown from this attempt remain
+unverified. The next step is to record the fixed console result from the
+existing launch. Written historical-data permission still gates genuine
+qualification for the 1 January 2027 target. No Kite calls, ticket
+polling or live trades were made.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
