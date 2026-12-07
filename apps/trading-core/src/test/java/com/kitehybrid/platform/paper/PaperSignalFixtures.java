@@ -23,21 +23,37 @@ public final class PaperSignalFixtures {
                 EvidenceProvenance.Retention.SYNTHETIC_ONLY);
     }
     public static PaperSignalQualification qualification(String symbol,String strategy,InstrumentId instrument,Instant now) {
+        return qualification(symbol, strategy, instrument, now, 6);
+    }
+    public static PaperSignalQualification qualification(String symbol, String strategy, InstrumentId instrument,
+            Instant now, int historyMonths, int... foldTradeCounts) {
+        if ((historyMonths != 6 && historyMonths != 12)
+                || (foldTradeCounts.length != 0 && foldTradeCounts.length != 3)) {
+            throw new IllegalArgumentException("Fixture requires a supported window and three folds");
+        }
         var end=now.atZone(ZoneId.of("Asia/Kolkata")).toLocalDate().minusDays(1).atStartOfDay(ZoneId.of("Asia/Kolkata"));
-        var start=end.minusMonths(6).toInstant(); long days=Duration.between(start,end.toInstant()).toDays();
+        var start=end.minusMonths(historyMonths).toInstant(); long days=Duration.between(start,end.toInstant()).toDays();
         var holdout=start.plus(Duration.ofDays(days*7/10)); long remaining=Duration.between(holdout,end.toInstant()).toDays();
-        var folds=List.of(holdout,holdout.plus(Duration.ofDays(remaining/3)),holdout.plus(Duration.ofDays(2*remaining/3)),end.toInstant());
+        var boundaries=List.of(holdout,holdout.plus(Duration.ofDays(remaining/3)),holdout.plus(Duration.ofDays(2*remaining/3)),end.toInstant());
+        var counts = foldTradeCounts.length == 0 ? new int[]{100, 100, 100} : foldTradeCounts;
+        var folds = Arrays.stream(counts).mapToObj(PaperSignalFixtures::winningMetrics).toList();
+        var outOfSample = winningMetrics(folds.stream().mapToLong(PaperSignalQualification.Metrics::trades).sum());
         var observed=end.toInstant().plusSeconds(1);var expiry=now.plus(Duration.ofDays(2));
         var policy=new StockStrategyQualificationEvidence.PolicyEvidence("frozen.phase1415","1",PaperSignalQualification.POLICY,100,d("70"),true);
         var stock=new StockStrategyQualificationEvidence(instrument,new StrategyDefinition(new StrategyId(strategy),"1"),
-                Duration.ofMinutes(5),start,end.toInstant(),300,300,0,"synthetic-v1",d("3"),d("5"),
+                Duration.ofMinutes(5),start,end.toInstant(),outOfSample.trades(),outOfSample.wins(),0,"synthetic-v1",outOfSample.costs(),d("5"),
                 provenance("fabricated-dataset","a".repeat(64),observed,expiry),Optional.of(policy),
                 provenance("fabricated-report","b".repeat(64),observed,expiry));
-        var oos=new PaperSignalQualification.Metrics(300,300,0,0,BigDecimal.ONE,BigDecimal.ONE,d("300"),d("3"),d("0.01"));
-        var fold=new PaperSignalQualification.Metrics(100,100,0,0,BigDecimal.ONE,BigDecimal.ONE,d("100"),BigDecimal.ONE,d("0.01"));
         return new PaperSignalQualification(stock,symbol,PaperSignalQualification.POLICY,PaperSignalQualification.UNIVERSE,
                 PaperSignalQualification.STRATEGIES.get(strategy),PaperSignalQualification.ROUTE,PaperSignalQualification.EXECUTION,
-                13380,6,holdout,folds,oos,List.of(fold,fold,fold),d("0.9"),d("0.01"),true,true,
+                13380,historyMonths,holdout,boundaries,outOfSample,folds,d("0.9"),d("0.01"),true,true,
                 List.of("SYNTHETIC_NOT_HISTORICAL_PERFORMANCE"));
+    }
+
+    private static PaperSignalQualification.Metrics winningMetrics(long trades) {
+        var net = BigDecimal.valueOf(trades);
+        var winRateAndExpectancy = trades == 0 ? BigDecimal.ZERO : BigDecimal.ONE;
+        return new PaperSignalQualification.Metrics(trades, trades, 0, 0,
+                winRateAndExpectancy, winRateAndExpectancy, net, net.multiply(d("0.01")).stripTrailingZeros(), d("0.01"));
     }
 }

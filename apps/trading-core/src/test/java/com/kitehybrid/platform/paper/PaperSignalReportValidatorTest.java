@@ -24,11 +24,14 @@ class PaperSignalReportValidatorTest {
                 .put("net_return","0.003").put("costs",m.costs().toPlainString()).put("drawdown",m.drawdown().toPlainString());return n;
     }
     ObjectNode report() {
+        return report(q);
+    }
+    private ObjectNode report(PaperSignalQualification q) {
         var r=json.createObjectNode();r.put("schema_version","Phase14PairReport.v1").put("state","BACKTEST_ONLY").put("exchange","NSE")
                 .put("symbol",q.symbol()).put("strategy","RSI/EMA Reversal").put("strategy_hash",q.strategyFingerprint())
                 .put("policy_hash",q.policyFingerprint()).put("status","SIMULATED").put("missing_bars",0).put("unexpected_bars",0);
         r.putArray("reasons").add("SYNTHETIC_NOT_HISTORICAL_PERFORMANCE");
-        var w=r.putObject("window");w.put("months",6).put("end",q.stock().periodEnd().toString()).put("oos_start",q.outOfSampleStart().toString());
+        var w=r.putObject("window");w.put("months",q.historyMonths()).put("end",q.stock().periodEnd().toString()).put("oos_start",q.outOfSampleStart().toString());
         var boundaries=w.putArray("fold_boundaries");q.foldBoundaries().forEach(value->boundaries.add(value.toString()));
         var qualification=r.putObject("qualification");qualification.put("qualified",true).put("adjusted_wilson_lower",q.adjustedWilsonLower());qualification.putArray("reasons");
         qualification.set("out_of_sample",metrics(q.outOfSample()));var folds=qualification.putArray("folds");q.folds().forEach(value->folds.add(metrics(value)));
@@ -52,6 +55,25 @@ class PaperSignalReportValidatorTest {
         assertEquals(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8))),bound.stock().provenance().fingerprint());
         assertNotEquals(q.fingerprint(),bound.fingerprint(),"the complete report bytes become part of the request binding");
     }
+    @Test void twelveMonthReportBindsOnlyToItsOwnWindow() throws Exception {
+        var twelveMonths = PaperSignalFixtures.qualification(q.symbol(), "S01", q.stock().instrumentId(),
+                Instant.parse("2026-11-27T03:51:00Z"), 12);
+        var validator = new PaperSignalReportValidator(contracts);
+        String raw = json.writeValueAsString(report(twelveMonths));
+        var bound = validator.bindValidatedFixtureReport(raw, twelveMonths);
+        assertEquals(12, bound.historyMonths());
+        assertTrue(bound.fixtureChecksPassed());
+        assertFalse(bound.genuineQualification());
+        assertFalse(bound.stock().tradingAuthorized());
+        assertNotEquals(twelveMonths.fingerprint(), bound.fingerprint(), "report bytes are bound");
+
+        assertEquals("PAPER_SYNTHETIC_REPORT_REJECTED", assertThrows(IllegalArgumentException.class,
+                () -> validator.bindValidatedFixtureReport(raw, q)).getMessage());
+        assertEquals("PAPER_SYNTHETIC_REPORT_REJECTED", assertThrows(IllegalArgumentException.class,
+                () -> validator.bindValidatedFixtureReport(json.writeValueAsString(report()), twelveMonths))
+                .getMessage());
+    }
+
     @Test void policyFoldConfidenceDrawdownUnknownFieldsAndEmptySimulationAreRejected() throws Exception {
         var validator=new PaperSignalReportValidator(contracts);
         var policy=report();policy.put("policy_hash","0".repeat(64));

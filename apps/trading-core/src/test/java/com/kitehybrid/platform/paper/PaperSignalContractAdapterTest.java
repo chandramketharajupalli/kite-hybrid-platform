@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kitehybrid.platform.paper.application.*;
 import com.kitehybrid.platform.paper.infrastructure.PaperSignalContractAdapter;
+import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
 import com.networknt.schema.*;
 import java.math.BigDecimal;
 import java.nio.file.*;
@@ -27,12 +28,15 @@ class PaperSignalContractAdapterTest {
         when(q.familySize()).thenReturn(13380);when(q.historyMonths()).thenReturn(6);return q;
     }
     static ObjectNode fixture(){
-        var q=qualification();var root=JSON.createObjectNode();root.put("schema_version",1);root.put("event_type","PaperSignalRequest");root.put("scope","SYNTHETIC_ONLY");
+        return fixture(qualification());
+    }
+    private static ObjectNode fixture(PaperSignalQualification q){
+        var root=JSON.createObjectNode();root.put("schema_version",1);root.put("event_type","PaperSignalRequest");root.put("scope","SYNTHETIC_ONLY");
         root.put("account_id",PaperMonitoringHttpSecurityTest.ACCOUNT.toString());root.put("scenario","fixture-contract");root.put("strategy_version","1");
         root.put("strategy_fingerprint",q.strategyFingerprint());root.put("expires_at",NOW.plusSeconds(60).toString());root.put("cash_bound","1234.5000");
         root.put("indicator_warmup_complete",true);root.put("qualification_fingerprint",q.fingerprint());
         var research=root.putObject("research");research.put("route_version",q.routeVersion());research.put("execution_version",q.executionVersion());research.put("universe_fingerprint",q.universeFingerprint());
-        research.put("policy_fingerprint",q.policyFingerprint());research.put("hypothesis_family_size",13380);research.put("history_window_months",6);
+        research.put("policy_fingerprint",q.policyFingerprint());research.put("hypothesis_family_size",13380);research.put("history_window_months",q.historyMonths());
         var event=root.putObject("signal_event");event.put("schema_version",1);event.put("event_id",UUID.randomUUID().toString());event.put("event_type","SignalEvent");event.put("event_timestamp",NOW.toString());
         var payload=event.putObject("payload");payload.put("signal_id",UUID.randomUUID().toString());payload.put("strategy_id","S06");payload.put("instrument_id",UUID.randomUUID().toString());
         payload.put("side","BUY");payload.put("quantity",10);payload.put("reference_price","123.4500");return root;
@@ -50,7 +54,7 @@ class PaperSignalContractAdapterTest {
     }
     @Test void actualPythonProducerBytesParseWithIndependentlyBoundJavaSyntheticQualification() throws Exception {
         var at=Instant.parse("2026-10-05T04:05:00Z");
-        var instrument=new com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId(UUID.fromString("8f82b0c5-33dc-3480-82bf-f4eef2c34476"));
+        var instrument=new InstrumentId(UUID.fromString("8f82b0c5-33dc-3480-82bf-f4eef2c34476"));
         var q=PaperSignalFixtures.qualification("SBIN","S06",instrument,at);
         assertEquals("8b35b7d9eb40433be5cc9285eac0131f220b36eafaa6f42440630c25a3d54321",q.fingerprint());
         assertTrue(q.methodologyMatches());assertTrue(q.fixtureChecksPassed());assertFalse(q.genuineQualification());
@@ -64,6 +68,36 @@ class PaperSignalContractAdapterTest {
         assertEquals("S06",request.signal().strategyId().value());assertEquals(at,request.signal().timestamp());
         assertEquals(at.plusSeconds(5),request.expiresAt());assertEquals(0,new BigDecimal("104").compareTo(request.cashBound()));
     }
+    @Test void samePairCannotBorrowTheOtherWindowsQualification() {
+        var instrument = PaperSignalUniverse.syntheticInstrument("SBIN");
+        var sixMonths = PaperSignalFixtures.qualification("SBIN", "S06", instrument, NOW, 6);
+        var twelveMonths = PaperSignalFixtures.qualification("SBIN", "S06", instrument, NOW, 12);
+        assertNotEquals(sixMonths.fingerprint(), twelveMonths.fingerprint());
+
+        var adapter = adapter();
+        var schema = schema();
+        for (var qualification : List.of(sixMonths, twelveMonths)) {
+            var otherWindow = qualification == sixMonths ? twelveMonths : sixMonths;
+            var envelope = fixture(qualification);
+            ((ObjectNode) envelope.path("signal_event").path("payload"))
+                    .put("instrument_id", instrument.value().toString());
+
+            assertTrue(schema.validate(envelope).isEmpty());
+            var request = adapter.parse(envelope.toString(), qualification);
+            assertEquals(instrument, request.signal().instrumentId());
+            assertSame(qualification, request.qualification());
+            assertFalse(request.qualification().genuineQualification());
+
+            assertEquals("PAPER_SIGNAL_CONTRACT_REJECTED", assertThrows(IllegalArgumentException.class,
+                    () -> adapter.parse(envelope.toString(), otherWindow)).getMessage());
+
+            envelope.put("qualification_fingerprint", otherWindow.fingerprint());
+            assertTrue(schema.validate(envelope).isEmpty(), "the adapter must enforce the window binding");
+            assertEquals("PAPER_SIGNAL_CONTRACT_REJECTED", assertThrows(IllegalArgumentException.class,
+                    () -> adapter.parse(envelope.toString(), otherWindow)).getMessage());
+        }
+    }
+
     @Test void unknownFieldsAtEveryObjectLevelRejectBeforeDomainBinding(){
         for(String path:List.of("","signal_event","payload","research")){
             var raw=fixture();ObjectNode target=switch(path){case "signal_event"->(ObjectNode)raw.get("signal_event");case "payload"->(ObjectNode)raw.path("signal_event").get("payload");case "research"->(ObjectNode)raw.get("research");default->raw;};

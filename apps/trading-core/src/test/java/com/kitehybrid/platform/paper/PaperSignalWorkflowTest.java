@@ -39,12 +39,16 @@ class PaperSignalWorkflowTest {
             book=new PaperAutomatedFixtureBook(clock);workflow=new PaperAutomatedWorkflow(store,risk,signals,book,clock);
         }
         PaperSignalRequest request(String symbol,String strategy,int quantity,String price) {
+            return request(symbol, strategy, quantity, price, 6);
+        }
+        PaperSignalRequest request(String symbol, String strategy, int quantity, String price,
+                int historyMonths, int... foldTradeCounts) {
             var instrument=PaperSignalUniverse.syntheticInstrument(symbol);
             var signal=new Signal(new SignalId(UUID.randomUUID()),new StrategyId(strategy),instrument,Signal.Side.BUY,
                     quantity,d(price),clock.now,"1",Signal.Reason.THRESHOLD_CROSSED);
             return new PaperSignalRequest(PaperSignalRequest.VERSION,account,context,UUID.randomUUID(),1,"SignalEvent",Optional.empty(),signal,
                     clock.now.plusSeconds(30),d(price).multiply(BigDecimal.valueOf(quantity)).multiply(d("1.005")).add(BigDecimal.ONE),true,
-                    qualification(symbol,strategy,instrument,clock.now));
+                    qualification(symbol, strategy, instrument, clock.now, historyMonths, foldTradeCounts));
         }
         void marks(Map<InstrumentId,PaperAdmissionPolicy.Mark> values) {
             book.observe(values,provenance("explicit-fabricated-marks","c".repeat(64),clock.now,clock.now.plusSeconds(300)));
@@ -233,6 +237,64 @@ class PaperSignalWorkflowTest {
         assertThrows(IllegalArgumentException.class,()->PaperSignalUniverse.fromCsvBytes("1115 arbitrary symbols with a claimed fingerprint".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         assertTrue(f.store.snapshot().orders().isEmpty());
     }
+
+    @Test void mixedWindowQualificationsAdmitOnlyPassingStockStrategyWindows() throws Exception {
+        var f = new Fixture();
+        var shortWindowPass = f.request("INFY", "S01", 1, "100", 6);
+        var longWindowFail = f.request("INFY", "S01", 1, "100", 12, 29, 100, 100);
+        var shortWindowFail = f.request("TCS", "S06", 1, "100", 6, 29, 100, 100);
+        var longWindowPass = f.request("TCS", "S06", 1, "100", 12);
+        f.marks(Map.of(
+                shortWindowPass.signal().instrumentId(), new PaperAdmissionPolicy.Mark(d("100"), f.clock.now),
+                longWindowPass.signal().instrumentId(), new PaperAdmissionPolicy.Mark(d("100"), f.clock.now)));
+
+        var before = f.workflow.reconcile(f.context, f.account);
+        var riskBefore = f.store.control();
+        var riskReceiptsBefore = f.store.receipts();
+        var rejected = List.of(f.workflow.onSignal(longWindowFail), f.workflow.onSignal(shortWindowFail));
+        for (var receipt : rejected) {
+            var qualification = receipt.request().qualification();
+            assertTrue(qualification.methodologyMatches());
+            assertEquals(229, qualification.outOfSample().trades());
+            assertEquals(29, qualification.folds().getFirst().trades());
+            assertFalse(qualification.fixtureChecksPassed());
+            assertEquals(PaperSignalReceipt.Reason.QUALIFICATION_REJECTED, receipt.reason());
+            assertFalse(receipt.paperEligible());
+            assertNull(receipt.admission());
+            assertEquals(receipt, f.store.signalReceipts().get(receipt.key()));
+        }
+        assertEquals(2, f.store.signalReceipts().size());
+        assertEquals(riskBefore, f.store.control());
+        assertEquals(riskReceiptsBefore, f.store.receipts());
+        assertEquals(before, f.workflow.reconcile(f.context, f.account));
+        assertTrue(f.store.snapshot().orders().isEmpty());
+        assertTrue(f.store.snapshot().reservations().isEmpty());
+
+        for (var request : List.of(shortWindowPass, longWindowPass)) {
+            var receipt = f.workflow.onSignal(request);
+            assertTrue(request.qualification().fixtureChecksPassed());
+            assertEquals(PaperSignalReceipt.Reason.SYNTHETIC_PAPER_ONLY, receipt.reason());
+            assertTrue(receipt.admission().approved());
+            assertFalse(receipt.genuineQualification());
+            assertFalse(request.qualification().stock().tradingAuthorized());
+        }
+        var snapshot = f.store.snapshot();
+        var reservedOrders = Set.of(shortWindowPass.orderId(), longWindowPass.orderId());
+        assertEquals(reservedOrders, snapshot.orders().keySet());
+        assertEquals(reservedOrders, snapshot.reservations().keySet());
+        assertTrue(snapshot.orders().values().stream().allMatch(order -> order.state() == PaperOrder.State.RESERVED));
+        assertTrue(snapshot.fills().isEmpty());
+        assertTrue(snapshot.positions().isEmpty());
+        assertEquals(Set.of(shortWindowPass.key(), longWindowPass.key()), f.store.receipts().keySet());
+
+        var after = f.workflow.reconcile(f.context, f.account);
+        for (var receipt : rejected) {
+            assertEquals(receipt, f.workflow.onSignal(receipt.request()));
+        }
+        assertEquals(after, f.workflow.reconcile(f.context, f.account));
+        assertEquals(4, f.store.signalReceipts().size());
+    }
+
     @Test void databaseFailureRollsBackSignalRiskAndOrderWhileLostAckReplaysCommittedOutcome() throws Exception {
         var f=new Fixture();var request=f.request("AARTIIND","S01",1,"100");f.mark("AARTIIND","100");f.store.failBeforeCommit=true;
         assertThrows(IllegalStateException.class,()->f.workflow.onSignal(request));

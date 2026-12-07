@@ -2136,6 +2136,40 @@ Zerodha's written decision on ticket `599364` covers the requested use. The
 1 January 2027 target still requires separately permitted universe coverage,
 genuine qualification and applicable compliance clearance.
 
+#### Cross-window qualification handoff to paper admission — 7 December 2026
+
+Added three Java regressions for the six- and twelve-month synthetic
+qualification handoff. The signal adapter accepted each window with its
+matching qualification and rejected the other window's evidence, even
+when the caller replaced the fingerprint in the envelope. The existing
+complete fixture-report validator bound a twelve-month report to its own
+window and rejected cross-window report substitutions in both directions.
+
+The mixed-window test sent four requests through the existing Java paper
+workflow on one in-memory synthetic account. The INFY/S01 control passed
+six months and failed twelve months. TCS/S06 passed twelve months and failed
+six months. Each failed window had 229 holdout trades and a 29-trade fold,
+below the minimum of 30. The failures produced two replayable
+`QUALIFICATION_REJECTED` receipts without risk receipts, orders,
+reservations or ledger changes. The passing windows produced two
+`SYNTHETIC_PAPER_ONLY` reservations with separate risk receipts. No fills,
+positions or genuine qualifications were created.
+
+All 60 targeted Java tests passed on cached Java 21 and Maven in offline
+mode. The suite included contract binding, admission, risk, persistence
+codec, HTTP workflow, reconciliation and session lifecycle. The tests used
+fabricated Java qualification/report fixtures. The full-universe
+aggregate ledger remains research evidence. The test receipt is
+`target/paper-window-handoff-20261207/verification-result.json` under the
+original workspace, with SHA-256
+`e13578d814443385e9fc6b4aeadc5e1c1ebeaffa1820281b1aa3e676a8e47c5e`.
+
+A cached Maven path correction took under a minute before the test run.
+No database or application listener started. No Kite calls, ticket
+polling or live trading occurred. Genuine backtesting remains pending
+written data permission, and genuine qualification still gates the
+1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
