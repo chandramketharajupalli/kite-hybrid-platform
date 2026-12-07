@@ -2346,6 +2346,35 @@ distinct local fixture password confirmed identically. Genuine
 full-universe historical execution remains dependent on written data
 permission, which still gates the 1 January 2027 target.
 
+#### Local password confirmation before the disposable replay — 7 December 2026
+
+The revised owner launcher completes the three hidden password reads
+while `55442` is stopped. A mismatch and reuse of the administrator
+password now produce distinct fixed codes. The Java worker keeps the
+passwords in memory. The supervisor starts only the verified disposable
+cluster after receiving a readiness receipt that matches its child PID
+and run nonce, then releases that worker to run the existing paper
+workflow after verifying the started server.
+
+All 16 offline Java protocol cases, nine simulated launcher controls and
+the native Java argument check passed. The read-only preflight confirmed
+the stopped disposable cluster, the protected `5432` service and free
+fixture ports. The confirmation fix and verification took about five
+minutes. No database started, no credentials were read, and no JDBC,
+Kite, ticket polling or live trading activity occurred. The original
+failed cycle and earlier evidence were preserved.
+
+The revised launcher is under
+`target/computed-paper-https-55442-20261207-confirm-first`.
+Its manifest SHA-256 is
+`d1414d954bd6f0002eeb2d15fffbe48b2c65222610bd02a0494b39114061e9ad`.
+The offline `verification-result.json` has SHA-256
+`39c062db706287cb24d29e9307adb9a285266ee6493663ee2e98676825b23c40`.
+The next separately authorized `55442` cycle must still verify four
+durable fills, two EOD proofs and clean shutdown. Written permission for
+genuine full-universe historical execution remains an external dependency
+for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
