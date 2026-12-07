@@ -2691,6 +2691,34 @@ unverified. Written historical-data permission still gates genuine
 qualification for the 1 January 2027 target. No database startup, Kite
 calls, ticket polling or live trades were performed during closure.
 
+#### Scheduled EOD recorder R2 ready for approval — 7 December 2026
+
+The fresh `55442` packet uses a one-shot owner recorder. It flushes a
+create-once receipt before the host and seal gates, then records the
+failure stage or child exit. The child binds its cycle receipt to the
+recorder process and nonce. A bound child can persist a failure that
+occurs before workflow admission. Duplicate launches preserve the
+existing receipts.
+
+Six offline tests passed, covering seal-only verification, successful
+inert dispatch, duplicate refusal, child rejection, wrong-seal rejection,
+and a forced rejection through the original child receipt code. The
+isolated clones used inert workers or removed the operational code.
+The exact replay still verified delayed fills, the review gate, four
+fills, ten journal entries and a matching reviewed close proof in
+memory. The final seal and stopped-cluster preflight passed. `5432`
+matched its protected identity and prior evidence hashes matched.
+
+R2 manifest SHA-256 is
+`48fadb700f9205efb237a7958139f7bbad558140790ef48027881143f37f59b4`.
+The offline receipt report SHA-256 is
+`7d7ed6fc621d41ea48d891c824f0942d4502c802e3fc2eaccfea8a2f3417f069`.
+The fresh recorder and workflow directories are empty. No database
+started, no credentials were entered, and no Kite calls, ticket polls
+or live trades occurred. The next step is owner approval of this seal before
+the one disposable startup. Written historical-data permission still
+gates genuine qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
