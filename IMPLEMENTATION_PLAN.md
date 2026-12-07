@@ -1711,6 +1711,38 @@ processing and aggregate retention under Gmail thread `1a24e89eafee9e1d`.
 The offline workload and report are verified. Genuine qualification
 still gates the 1 January 2027 target.
 
+#### Fresh full-length synthetic backtest — 7 December 2026
+
+A single offline run regenerated all 2,230 stock-window datasets and
+evaluated S01–S06 directly for every stock and both windows. The six-month
+window used 9,825 five-minute candles per stock and the twelve-month window
+used 19,575. The 14 workers completed 13,380 fresh evaluations in 34 minutes
+57 seconds with zero checkpoint reuse. Candles and individual trades stayed
+in memory.
+
+Independent verification matched every aggregate field and key against
+the preceding rehearsal, with 6,690 rows per window. The CSV and JSON
+ledgers were byte-identical to the prior ledgers. Holdout trade counts were
+158,983 and 318,892 for six and twelve months, respectively. Whole-window
+counts matched at 535,109 and 1,066,591. All rows remained synthetic and
+`INSUFFICIENT_EVIDENCE`, with zero genuine qualifications.
+
+The fresh report and comparison receipt are under the original workspace
+`target/p1115-full-fresh-20261207/`. The SHA-256 of
+`report/run-summary.json` is
+`5a8b811941a82889a03d70ea0007925b376408e22716d1148aa65c6bbd1a5a10`.
+The SHA-256 of `verification-result.json` is
+`edbb29b4356371e70875012f338388967b5b203247bdd053954ba84607e0e2bd`.
+
+Preparation stopped at a missing fixture import before any evaluation.
+Adding the existing test-helper directory to the local launch path resolved
+it in under a minute. The evaluator, strategies and qualification policy
+were unchanged. No Kite calls, ticket polling or live trading occurred.
+The next genuine run requires Zerodha's written full-universe permission
+for retrieval, processing and aggregate retention under Gmail thread
+`1a24e89eafee9e1d`. Genuine qualification still gates the 1 January 2027
+target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
