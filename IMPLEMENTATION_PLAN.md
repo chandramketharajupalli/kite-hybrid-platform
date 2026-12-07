@@ -2398,6 +2398,39 @@ password entered and confirmed locally during a separately authorized
 run. Written permission for genuine full-universe historical execution
 remains an external dependency for the 1 January 2027 target.
 
+#### Single-prompt durable computed-qualification replay — 7 December 2026
+
+The single-prompt launcher resolved fixture-password reuse by generating a
+separate fixture-role password in Java memory. The owner entered the retained
+administrator password once. The runner held the generated password only for
+this run, and PostgreSQL stored its SCRAM verifier. Offline testing checked
+64 generated samples and nine launcher controls. The approved execution
+finished in 39 seconds with one startup, one workflow, and one clean
+shutdown of `55442`.
+
+| Window | HTTPS requests | Durable fills | EOD proofs | Final position |
+| --- | ---: | ---: | ---: | --- |
+| Six months | 24 | 2 | 1 | Flat |
+| Twelve months | 24 | 2 | 1 | Flat |
+
+Each window rejected the low-sample TCS signal and the oversized INFY
+order. A fresh read-only JDBC connection verified the approved INFY entry
+and EOD exit fills, the complete ledger journal, and the matching close
+proof. Both ledgers closed with no open units or reservations. The
+postmaster exited, the control file confirmed a clean stopped state, and
+the protected `5432` listeners and service kept their owners. Earlier
+receipts were preserved. No retries, Kite calls, ticket polling, or live
+trading occurred.
+
+The local verification receipt
+`target/computed-paper-https-55442-20261207-single-prompt/approved-run-verification.json`
+has SHA-256 `6e30c18658daaaca6a96aa8346c2291293e692179d5cadff298941436bdde95e`.
+The cycle and fresh readback hashes are preserved there. The password-entry
+blocker is resolved for this replay. The next independent paper check is
+cross-stock risk admission in one synthetic session. Genuine full-universe
+historical qualification still requires written data permission for the
+1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
