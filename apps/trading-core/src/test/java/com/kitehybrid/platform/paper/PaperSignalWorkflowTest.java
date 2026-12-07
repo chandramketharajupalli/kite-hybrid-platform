@@ -140,19 +140,21 @@ class PaperSignalWorkflowTest {
         assertFalse(f.risk.recovered(f.store.control()));
     }
 
-    private static PaperSessionClose closeInfySession(Fixture f, PaperSessionLifecycle lifecycle,
+    static PaperSessionClose closeInfySession(Fixture f, PaperSessionLifecycle lifecycle,
             PaperSignalRequest entry, PaperSessionSchedule schedule, String fillKey) {
         var instrument = entry.signal().instrumentId();
         f.clock.now = schedule.initiateExits();
         var required = f.workflow.advanceEod(f.context, f.account, schedule);
         assertEquals(Map.of(instrument, 1L), required.reductionsRequired());
-        f.mark("INFY", "100");
+        var price = entry.signal().referencePrice();
+        f.mark("INFY", price.toPlainString());
         var instruction = new PaperAutomatedWorkflow.ExitInstruction(UUID.randomUUID(), f.clock.now, 1, d("0.02"), d("0.02"));
         var exit = f.workflow.onExitObservation(entry, instruction, schedule);
         assertEquals(PaperAutomatedWorkflow.ExitReason.EOD, exit.reason());
         assertTrue(exit.admission().approved());
+        assertEquals(1L, f.store.snapshot().positions().get(instrument).quantity());
         var fill = new PaperFill(UUID.randomUUID(), f.account, exit.admission().request().order().id(),
-                instrument, OrderSide.SELL, 1, d("100"), BigDecimal.ONE, fillKey, "explicit-synthetic-model.v1", f.clock.now);
+                instrument, OrderSide.SELL, 1, price, BigDecimal.ONE, fillKey, "explicit-synthetic-model.v1", f.clock.now);
         f.workflow.recordExitEvidence(entry, instruction, fillKey, fill, schedule);
         f.clock.now = schedule.marketClose();
         return lifecycle.closeSession(f.context, f.account, schedule, "");

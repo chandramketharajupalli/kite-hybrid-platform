@@ -7,9 +7,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kitehybrid.platform.paper.application.PaperAdmissionPolicy;
 import com.kitehybrid.platform.paper.application.PaperSignalQualification;
 import com.kitehybrid.platform.paper.application.PaperSignalReceipt;
-import com.kitehybrid.platform.paper.application.PaperSignalRequest;
+import com.kitehybrid.platform.paper.application.PaperSessionLifecycle;
 import com.kitehybrid.platform.paper.application.PaperSignalUniverse;
+import com.kitehybrid.platform.paper.domain.PaperAccount;
 import com.kitehybrid.platform.paper.domain.PaperOrder;
+import com.kitehybrid.platform.paper.infrastructure.PaperSignalContractAdapter;
+import com.kitehybrid.platform.paper.infrastructure.runtime.PaperRuntimeGuard;
 import com.kitehybrid.platform.shared.domain.Identifiers.StrategyId;
 import com.kitehybrid.platform.strategy.domain.StrategyDefinition;
 import com.kitehybrid.platform.trading.domain.StockStrategyQualificationEvidence;
@@ -33,15 +36,18 @@ import static com.kitehybrid.platform.paper.PaperSignalFixtures.provenance;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PaperCausalQualificationReplayTest {
-    private static final Path CAPTURE = Path.of(System.getProperty("contracts.dir"))
-            .resolve("fixtures/v1/paper-causal-qualification.synthetic.json");
+    private static final Path CONTRACTS = Path.of(System.getProperty("contracts.dir"));
+    private static final Path CAPTURE = CONTRACTS.resolve("fixtures/v1/paper-causal-qualification.synthetic.json");
+    private static final Path SIGNALS = CONTRACTS.resolve("fixtures/v1/paper-signal.causal-qualification.synthetic.json");
+    private static final Set<String> CASES = Set.of("INFY:6", "INFY:12", "TCS:6", "TCS:12");
 
     @Test
-    void causalMetricsFromBothWindowsDriveSyntheticPaperAdmission() throws Exception {
+    void computedQualificationsAndProducerSignalsReconcileAtMarketClose() throws Exception {
         byte[] bytes = Files.readAllBytes(CAPTURE);
         String captureHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        var capture = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
-                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(bytes);
+        var json = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
+                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        var capture = json.readTree(bytes);
         assertEquals("synthetic-causal-qualification-control.v1", text(capture, "fixture"));
         assertEquals(PaperSignalQualification.POLICY, text(capture, "policy_hash"));
         assertEquals(PaperSignalQualification.UNIVERSE, text(capture, "universe_hash"));
@@ -58,23 +64,54 @@ class PaperCausalQualificationReplayTest {
             assertEquals("SYNTHETIC", text(row, "data_status"));
             assertFalse(row.required("qualified").booleanValue());
         }
-        assertEquals(Set.of("INFY:6", "INFY:12", "TCS:6", "TCS:12"), controls.keySet());
+        assertEquals(CASES, controls.keySet());
+
+        var signalFixture = json.readTree(Files.readAllBytes(SIGNALS));
+        assertEquals(captureHash, text(signalFixture, "qualification_capture_sha256"));
+        var byInstrument = Map.of(
+                PaperSignalUniverse.syntheticInstrument("INFY").value().toString(), "INFY",
+                PaperSignalUniverse.syntheticInstrument("TCS").value().toString(), "TCS");
+        var envelopes = new HashMap<String, JsonNode>();
+        for (var envelope : signalFixture.required("signals")) {
+            var payload = envelope.required("signal_event").required("payload");
+            var symbol = byInstrument.get(text(payload, "instrument_id"));
+            assertNotNull(symbol, "producer emitted an unknown synthetic instrument");
+            int months = envelope.required("research").required("history_window_months").intValue();
+            assertNull(envelopes.put(symbol + ":" + months, envelope));
+        }
+        assertEquals(CASES, envelopes.keySet());
 
         for (int months : List.of(6, 12)) {
-            var fixture = new PaperSignalWorkflowTest.Fixture();
+            var fixture = new PaperSignalWorkflowTest.Fixture(new PaperAccount.Id(PaperRuntimeGuard.ACCOUNT));
             var positive = controls.get("INFY:" + months);
             var negative = controls.get("TCS:" + months);
             assertTrue(positive.required("numerical_gate").booleanValue());
             assertFalse(negative.required("numerical_gate").booleanValue());
-            var rejected = request(fixture, capture, negative, captureHash);
-            var accepted = request(fixture, capture, positive, captureHash);
+            var positiveEnvelope = envelopes.get("INFY:" + months);
+            var negativeEnvelope = envelopes.get("TCS:" + months);
+            fixture.clock.now = signalTime(positiveEnvelope);
+            assertEquals(fixture.clock.now, signalTime(negativeEnvelope));
+
+            var adapter = new PaperSignalContractAdapter(CONTRACTS, fixture.clock);
+            var approvedQualification = qualification(capture, positive, captureHash, fixture.clock.now);
+            var deniedQualification = qualification(capture, negative, captureHash, fixture.clock.now);
+            assertThrows(IllegalArgumentException.class,
+                    () -> adapter.parse(positiveEnvelope.toString(), deniedQualification));
+            var rejected = adapter.parse(negativeEnvelope.toString(), deniedQualification);
+            var accepted = adapter.parse(positiveEnvelope.toString(), approvedQualification);
+            assertEquals(fixture.account, accepted.accountId());
+            assertEquals(fixture.account, rejected.accountId());
+            assertEquals(fixture.context, accepted.context());
+            assertEquals(fixture.context, rejected.context());
             assertTrue(accepted.qualification().fixtureChecksPassed());
             assertTrue(accepted.qualification().outOfSample().trades() >= 100);
             assertFalse(rejected.qualification().fixtureChecksPassed());
             assertTrue(rejected.qualification().outOfSample().trades() < 100);
             fixture.marks(Map.of(
-                    accepted.signal().instrumentId(), new PaperAdmissionPolicy.Mark(d("100"), fixture.clock.now),
-                    rejected.signal().instrumentId(), new PaperAdmissionPolicy.Mark(d("100"), fixture.clock.now)));
+                    accepted.signal().instrumentId(),
+                    new PaperAdmissionPolicy.Mark(accepted.signal().referencePrice(), fixture.clock.now),
+                    rejected.signal().instrumentId(),
+                    new PaperAdmissionPolicy.Mark(rejected.signal().referencePrice(), fixture.clock.now)));
 
             var before = fixture.workflow.reconcile(fixture.context, fixture.account);
             var riskBefore = fixture.store.control();
@@ -99,22 +136,44 @@ class PaperCausalQualificationReplayTest {
             assertTrue(fixture.store.snapshot().fills().isEmpty());
             assertTrue(fixture.store.snapshot().positions().isEmpty());
 
+            String entryPrice = accepted.signal().referencePrice().toPlainString();
+            fixture.entry(accepted, entryPrice, "computed-control-entry");
+            assertEquals(1L, fixture.store.snapshot().positions().get(accepted.signal().instrumentId()).quantity());
+            var lifecycle = new PaperSessionLifecycle(fixture.store, fixture.clock);
+            var schedule = PaperEodWorkflowTest.schedule();
+            var close = PaperSignalWorkflowTest.closeInfySession(fixture, lifecycle, accepted, schedule,
+                    "computed-control-exit");
+
             var after = fixture.workflow.reconcile(fixture.context, fixture.account);
+            assertEquals(2, fixture.store.snapshot().fills().size());
+            assertEquals(0L, fixture.store.snapshot().positions().get(accepted.signal().instrumentId()).quantity());
+            assertTrue(fixture.store.snapshot().reservations().isEmpty());
+            assertEquals(0, d("99998").compareTo(fixture.store.snapshot().account().cash()));
+            assertEquals(0, d("-2").compareTo(fixture.store.snapshot().account().realizedNetPnl()));
+            assertEquals(4L, after.sequence());
+            assertEquals(after.stateHash(), close.ledgerStateHash());
+            assertEquals(after.revision(), close.ledgerRevision());
+            assertTrue(fixture.store.control().emergencyStop());
+
             assertEquals(approval, fixture.workflow.onSignal(accepted));
             assertEquals(denial, fixture.workflow.onSignal(rejected));
+            assertEquals(close, lifecycle.closeSession(fixture.context, fixture.account, schedule, ""));
             assertEquals(after, fixture.workflow.reconcile(fixture.context, fixture.account));
         }
     }
 
-    private static PaperSignalRequest request(PaperSignalWorkflowTest.Fixture fixture, JsonNode capture,
-            JsonNode row, String captureHash) {
+    private static Instant signalTime(JsonNode envelope) {
+        return Instant.parse(text(envelope.required("signal_event"), "event_timestamp"));
+    }
+
+    static PaperSignalQualification qualification(JsonNode capture, JsonNode row, String captureHash,
+            Instant now) {
         String symbol = text(row, "symbol");
         String strategy = text(row, "strategy");
         int months = row.required("months").intValue();
-        var base = fixture.request(symbol, strategy, 1, "100");
         var end = Instant.parse(text(row, "period_end"));
         var observed = end.plusSeconds(1);
-        var expires = fixture.clock.now.plus(Duration.ofDays(1));
+        var expires = now.plus(Duration.ofDays(1));
         var holdout = metrics(row.required("holdout"));
         var policy = new StockStrategyQualificationEvidence.PolicyEvidence(
                 "frozen.phase1415", "1", text(capture, "policy_hash"), 100, d("70"), true);
@@ -142,7 +201,7 @@ class PaperCausalQualificationReplayTest {
                 decimal(row, "adjusted_wilson_lower"), decimal(row, "marked_drawdown"),
                 row.required("synthetic").booleanValue(), row.required("numerical_gate").booleanValue(), reasons);
         assertTrue(qualification.methodologyMatches());
-        return PaperSignalWorkflowTest.copy(base, base.signal(), base.expiresAt(), qualification);
+        return qualification;
     }
 
     private static PaperSignalQualification.Metrics metrics(JsonNode node) {

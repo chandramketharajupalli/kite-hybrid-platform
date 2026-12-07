@@ -2242,6 +2242,44 @@ No Kite calls, ticket polling or live trading occurred. Genuine
 backtesting remains pending written data permission, and genuine
 qualification still gates the 1 January 2027 target.
 
+#### Python signals and computed qualifications through paper EOD — 7 December 2026
+
+Replayed four envelopes from the Python S06 signal exporter through the
+Java contract adapter and paper workflow. The runner paired each signal
+with qualification metrics computed from synthetic candles for its
+six- or twelve-month window. Java checked both the qualification fixture
+digest and the per-envelope fingerprint. Swapping INFY and TCS evidence
+was rejected at parsing.
+
+| Synthetic control | Six-month window | Twelve-month window |
+| --- | --- | --- |
+| INFY/S06 | Risk-approved entry, two explicit fills and EOD proof | Risk-approved entry, two explicit fills and EOD proof |
+| TCS/S06 | Low-sample rejection before a ledger change | Low-sample rejection before a ledger change |
+
+Each accepted case finished flat with zero reservations, four ledger
+entries, cash of 99,998 and realized net P&L of −2 after synthetic fees.
+The reconciled hash and revision matched the close proof. Replaying the
+signals and close command preserved their receipts and ledger state.
+Admission alone created no fill.
+
+All 23 targeted Python tests and 73 targeted offline Java tests passed.
+The Python tests regenerated the envelopes and recomputed their
+qualification metrics. The new fixture
+`contracts/fixtures/v1/paper-signal.causal-qualification.synthetic.json`
+has SHA-256
+`c48398364580577e78909d0bcedcecaf9e32553b6b0d91b8e8d7547782437408`.
+The local receipt
+`target/computed-paper-eod-replay-20261207/verification-result.json` has
+SHA-256 `b107527c86c4ae8b407a6673acacc3076cfd715e37565525f7921218d8132b4f`.
+
+The standalone fixture generator needed the existing contracts-directory
+property to start. Adding it took under one minute. This in-memory test
+started no database or application listener and made no Kite calls. The
+next independent step is to run the combined handoff through the existing
+synthetic loopback HTTPS workflow. Genuine backtesting and qualification
+remain pending written data permission for the applicable scope, which
+still gates the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action

@@ -1,0 +1,145 @@
+{
+  "qualification_capture_sha256": "e7d8927a9e2278eabbe4213d53e16a3ab6ec79655f13e7659b15ddb8007be9c1",
+  "signals": [
+    {
+      "account_id": "f1460f00-0000-4000-8000-000000000001",
+      "cash_bound": "117.580",
+      "event_type": "PaperSignalRequest",
+      "expires_at": "2026-11-27T05:50:05Z",
+      "indicator_warmup_complete": true,
+      "qualification_fingerprint": "38389e32507ed45bd8b557b9236a191b37391277b35108dd7c6085e9ffb79891",
+      "research": {
+        "execution_version": "Phase1418BCausalExecution.v1",
+        "history_window_months": 6,
+        "hypothesis_family_size": 13380,
+        "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+        "route_version": "Phase1460BSyntheticCausalRoute.v1",
+        "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+      },
+      "scenario": "signal-workflow-fixture",
+      "schema_version": 1,
+      "scope": "SYNTHETIC_ONLY",
+      "signal_event": {
+        "event_id": "1e74cbf2-1bda-5b49-90b1-424a94ab03d2",
+        "event_timestamp": "2026-11-27T05:50:00Z",
+        "event_type": "SignalEvent",
+        "payload": {
+          "instrument_id": "fa8f801c-958a-3344-8bbf-48fa386fa6ea",
+          "quantity": 1,
+          "reference_price": "116",
+          "side": "BUY",
+          "signal_id": "adaad918-e432-5ef6-adda-9ab602df5e4b",
+          "strategy_id": "S06"
+        },
+        "schema_version": 1
+      },
+      "strategy_fingerprint": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+      "strategy_version": "1"
+    },
+    {
+      "account_id": "f1460f00-0000-4000-8000-000000000001",
+      "cash_bound": "117.580",
+      "event_type": "PaperSignalRequest",
+      "expires_at": "2026-11-27T05:50:05Z",
+      "indicator_warmup_complete": true,
+      "qualification_fingerprint": "5d1edc67201aef35d87d6150183462d4bd3ff682a5175cadac0f81a67d87a227",
+      "research": {
+        "execution_version": "Phase1418BCausalExecution.v1",
+        "history_window_months": 6,
+        "hypothesis_family_size": 13380,
+        "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+        "route_version": "Phase1460BSyntheticCausalRoute.v1",
+        "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+      },
+      "scenario": "signal-workflow-fixture",
+      "schema_version": 1,
+      "scope": "SYNTHETIC_ONLY",
+      "signal_event": {
+        "event_id": "1c8c9b6a-31ca-575d-ad78-c2c367e0654d",
+        "event_timestamp": "2026-11-27T05:50:00Z",
+        "event_type": "SignalEvent",
+        "payload": {
+          "instrument_id": "bd0d3e64-15d8-32ba-82ff-b44bad598229",
+          "quantity": 1,
+          "reference_price": "116",
+          "side": "BUY",
+          "signal_id": "8bd6bb06-ddfe-5c30-aa6a-8b764fbd1ef5",
+          "strategy_id": "S06"
+        },
+        "schema_version": 1
+      },
+      "strategy_fingerprint": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+      "strategy_version": "1"
+    },
+    {
+      "account_id": "f1460f00-0000-4000-8000-000000000001",
+      "cash_bound": "117.580",
+      "event_type": "PaperSignalRequest",
+      "expires_at": "2026-11-27T05:50:05Z",
+      "indicator_warmup_complete": true,
+      "qualification_fingerprint": "ad12db5eb7b56e788524f6c88bedd4d4a375ae88b0c8876c0df59ef7c2347618",
+      "research": {
+        "execution_version": "Phase1418BCausalExecution.v1",
+        "history_window_months": 12,
+        "hypothesis_family_size": 13380,
+        "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+        "route_version": "Phase1460BSyntheticCausalRoute.v1",
+        "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+      },
+      "scenario": "signal-workflow-fixture",
+      "schema_version": 1,
+      "scope": "SYNTHETIC_ONLY",
+      "signal_event": {
+        "event_id": "c7e3803e-bc2e-58ab-a08c-de7223788be2",
+        "event_timestamp": "2026-11-27T05:50:00Z",
+        "event_type": "SignalEvent",
+        "payload": {
+          "instrument_id": "fa8f801c-958a-3344-8bbf-48fa386fa6ea",
+          "quantity": 1,
+          "reference_price": "116",
+          "side": "BUY",
+          "signal_id": "7d50ee9d-e3a0-5348-aaed-5241bfb04755",
+          "strategy_id": "S06"
+        },
+        "schema_version": 1
+      },
+      "strategy_fingerprint": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+      "strategy_version": "1"
+    },
+    {
+      "account_id": "f1460f00-0000-4000-8000-000000000001",
+      "cash_bound": "117.580",
+      "event_type": "PaperSignalRequest",
+      "expires_at": "2026-11-27T05:50:05Z",
+      "indicator_warmup_complete": true,
+      "qualification_fingerprint": "32f0a1c80021a0185416568dfd06f11df7a7c913343078c2a6353298bdde0987",
+      "research": {
+        "execution_version": "Phase1418BCausalExecution.v1",
+        "history_window_months": 12,
+        "hypothesis_family_size": 13380,
+        "policy_fingerprint": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+        "route_version": "Phase1460BSyntheticCausalRoute.v1",
+        "universe_fingerprint": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+      },
+      "scenario": "signal-workflow-fixture",
+      "schema_version": 1,
+      "scope": "SYNTHETIC_ONLY",
+      "signal_event": {
+        "event_id": "ea9d28fa-2186-5aff-8840-bc2e1b546636",
+        "event_timestamp": "2026-11-27T05:50:00Z",
+        "event_type": "SignalEvent",
+        "payload": {
+          "instrument_id": "bd0d3e64-15d8-32ba-82ff-b44bad598229",
+          "quantity": 1,
+          "reference_price": "116",
+          "side": "BUY",
+          "signal_id": "07d78d02-1d9d-5966-bb67-fd5f0c24a155",
+          "strategy_id": "S06"
+        },
+        "schema_version": 1
+      },
+      "strategy_fingerprint": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+      "strategy_version": "1"
+    }
+  ]
+}
