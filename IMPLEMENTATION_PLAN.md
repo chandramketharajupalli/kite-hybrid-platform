@@ -2077,6 +2077,43 @@ occurred. Genuine backtesting remains pending written full-universe data
 permission for retrieval, processing and aggregate retention. Genuine
 qualification still gates the 1 January 2027 target.
 
+#### Full-universe cross-window synthetic controls — 7 December 2026
+
+Completed the mixed-control S01–S06 matrix for all 1,115 frozen stock
+labels and 2,230 stock-window datasets. The run evaluated the remaining
+315 labels fresh over both full-length windows, producing 3,780 rows.
+It carried forward 9,600 aggregate rows from the pinned and verified
+800-stock report. Those rows matched exactly, including dataset hashes.
+The new cohort passed candle precision preflight, and overlapping candles
+matched within each stock. Evaluation and publication took 1,041.281
+seconds.
+
+| Synthetic window | Rows verified | Numerical passes | Expected rejections |
+| --- | ---: | ---: | ---: |
+| Six months | 6,690 | 2,958 | 3,732 |
+| Twelve months | 6,690 | 2,694 | 3,996 |
+
+Of 6,690 stock–strategy pairs, 2,430 passed both windows, 528 passed only
+six months, 264 passed only twelve months, and 3,468 passed neither.
+Independent verification checked all 13,380 keys, holdout and fold
+arithmetic, adjusted Wilson bounds, and the expected passing, failing
+and cross-window outcomes under the frozen policy. The deliberately
+fabricated control outcomes produced zero genuine qualifications.
+Every row retained `INSUFFICIENT_EVIDENCE`.
+
+The aggregate matrix, runner and verifier are under
+`target/synthetic-1115-controls-20261207/` in the original workspace.
+The SHA-256 of `control-matrix.json` is
+`eb222a0322197148a3a46f6f4fca7e97421198013f6c69cedaa6985004b1d83a`.
+The SHA-256 of `verification-result.json` is
+`b76d320c4b8dc828c3950aec653dc8145f89ee7fce8097d915f66ac80346cfb5`.
+
+No technical blocker arose. No Kite calls, ticket polling or live trading
+occurred. The full-universe mixed-control test is complete. The next
+genuine run depends on written full-universe permission covering
+retrieval, processing and aggregate retention. Genuine qualification
+still gates the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
