@@ -59,11 +59,13 @@ public final class PaperRuntimeScheduler {
                     if(reduced.admission()!=null&&reduced.admission().approved())admitted++;
                 }
             }
+            // A late fill can flatten the ledger while the missed-target incident remains latched.
+            boolean unresolvedEod = control.unresolvedEod() || !result.unresolved().isEmpty();
             boolean closed=false;
-            if(result.phase()==PaperSessionSchedule.Phase.CLOSED&&result.finalReconciled()&&!control.unresolvedEod()){
+            if(result.phase()==PaperSessionSchedule.Phase.CLOSED&&result.finalReconciled()&&!unresolvedEod){
                 lifecycle.closeSession(context,account,schedule,"");closed=true;
             }
-            String status=!result.unresolved().isEmpty()?"UNRESOLVED_EOD":closed?"SESSION_CLOSED":
+            String status=unresolvedEod?"UNRESOLVED_EOD":closed?"SESSION_CLOSED":
                     missingEvidence?"EXECUTION_EVIDENCE_REQUIRED":"TICK_COMPLETED";
             return latest=new Snapshot(status,result.phase(),admitted,closed);
         }catch(RuntimeException unavailable){

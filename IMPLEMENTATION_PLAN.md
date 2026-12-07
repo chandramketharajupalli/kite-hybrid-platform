@@ -2607,6 +2607,39 @@ historical-data permission remains the external dependency for genuine
 qualification and the 1 January 2027 target. This cycle made zero Kite
 calls and ticket polls. Live trading remained disabled.
 
+#### Multi-symbol scheduled EOD with delayed fills — 7 December 2026
+
+The existing scheduler handled two synthetic holdings on one account.
+It canceled an unfilled entry and reserved one reduction for each holding
+when its mark became available. Repeated ticks kept the same reservations
+and journal until separate sell evidence arrived for each symbol. After
+the first sell the other holding stayed open and its reservation remained.
+Two entry fills and two exit fills produced 10 journal entries, INR 99,995
+cash and INR −5 realized net P&L. The scheduler issued the matching close
+proof at market close once the ledger was flat and reconciled. Replaying
+the fills and repeating the close tick preserved the proof and ledger.
+
+The deadline-miss regression reproduced a status defect. A late sell
+flattened the account after the 15:15 IST target, while the scheduler
+reported `TICK_COMPLETED` and withheld the close proof. The scheduler now
+reports `UNRESOLVED_EOD` when the risk incident remains latched. The test
+verified that explicit review was still required to record a reconciled
+close proof after a missed target.
+
+All 75 targeted offline Java tests passed, including both new scenarios
+and three MockMvc paper control cases. The initial run reproduced one
+failure before the fix. About three minutes went to isolating the MockMvc
+stall and rerunning it with the cached Mockito agent loaded at JVM startup.
+The passing logs are under `target/paper-multi-symbol-scheduler-20261207/`.
+The in-memory tests opened no database or network listener. Earlier
+durable receipts matched their recorded hashes. No Kite calls, ticket
+polls or live trades occurred.
+
+The next paper check is to verify the scheduled multi-symbol close and
+its proof through the existing durable paper runtime. Written historical
+data permission remains the external dependency for genuine qualification
+and the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
