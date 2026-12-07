@@ -2799,6 +2799,26 @@ The next step is approval of this seal before the one read-only restart.
 Written historical-data permission still gates genuine qualification
 for the 1 January 2027 target.
 
+#### Readiness-gated scheduled EOD readback closed before startup — 7 December 2026
+
+The approved seal and read-only preflight passed. The one owner launch
+ended after 16.7 seconds with `LOCAL_READINESS_DENIED`. The verifier
+recorded one readiness attempt, zero password timer starts, zero password
+reads and zero JDBC connections. The recorder and child exited, and both
+durable recorder receipts matched the child cycle and exit code 2.
+
+Independent checks confirmed that `55442` stayed stopped, `5432` retained
+its protected listener identity, and the prior evidence hashes matched.
+The local result
+`target/paper-durable-scheduled-eod-readback-ready-55442-20261207/approved-run-verification.json`
+has SHA-256 `99aa2968f11a4ccb51b63696e5bf1822cc6d8675c316f91860c84de70748ae5a`.
+No startup, SQL write, retry, Kite call, ticket poll or live trade occurred.
+
+The four durable fills and reviewed EOD proof remain verified from the
+original R2 cycle. Post-restart verification is still pending and would
+require a separately authorized launch. Written historical-data permission
+still gates genuine qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
