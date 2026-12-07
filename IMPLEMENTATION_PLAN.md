@@ -2375,6 +2375,29 @@ durable fills, two EOD proofs and clean shutdown. Written permission for
 genuine full-universe historical execution remains an external dependency
 for the 1 January 2027 target.
 
+#### Confirm-first durable replay stopped at the password gate — 7 December 2026
+
+The approved owner run ended after 75 seconds with
+`FIXTURE_PASSWORD_MATCHES_ADMIN`. The confirmed fixture password matched
+the value entered at the administrator prompt. The Java worker exited
+before publishing readiness. The cycle recorded zero PostgreSQL
+startups, JDBC connections, migrations, and HTTPS workflow invocations.
+The four durable fills and both EOD proofs remain pending.
+
+Independent read-only checks confirmed that disposable system
+`7715721541580512252` remained cleanly stopped. The Java worker exited,
+ports `55442` and `18088` were free, and the `5432` listeners and service
+kept their owners. The earlier run evidence was preserved. No retry,
+Kite call, ticket poll or live trading occurred.
+
+The verified no-start receipt is
+`target/computed-paper-https-55442-20261207-confirm-first/approved-run-verification.json`
+with SHA-256 `7a92cc0a9231578ca36e3c7e7d19d19ee54fe6f44d6935dbf7df4849afd04b53`.
+The remaining blocker for the durable replay is a distinct fixture
+password entered and confirmed locally during a separately authorized
+run. Written permission for genuine full-universe historical execution
+remains an external dependency for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
