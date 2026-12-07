@@ -1927,6 +1927,44 @@ occurred. Genuine backtesting remains pending written full-universe data
 permission for retrieval, processing and aggregate retention. Genuine
 qualification still gates the 1 January 2027 target.
 
+#### Hundred-stock cross-window synthetic controls — 7 December 2026
+
+Ran 1,200 fresh S01–S06 evaluations on 200 full-length datasets for 100
+fabricated stock labels in 535.032 seconds. The added 50 labels came from
+the frozen universe order and used the established control profiles with
+distinct synthetic price scales. Each stock used 9,825 six-month and
+19,575 twelve-month five-minute candles with identical overlapping bars.
+The run reused zero checkpoints. Independent verification checked all
+keys, holdout and fold metrics, adjusted Wilson bounds and expected
+gate outcomes. All 600 aggregate rows and decisions from the 50-stock
+baseline matched. The expanded fixture used its own dataset identities.
+
+| Synthetic window | Rows verified | Numerical passes | Expected rejections |
+| --- | ---: | ---: | ---: |
+| Six months | 600 | 264 | 336 |
+| Twelve months | 600 | 240 | 360 |
+
+Of 600 stock–strategy pairs, 216 passed both windows, 48 passed six
+months only, 24 passed twelve months only, and 312 passed neither.
+The low-sample, low-win-rate, negative-expectancy and marked-drawdown
+controls rejected 240, 144, 144 and 96 rows, respectively. The
+six-month-only controls failed the longer window's walk-forward gate.
+The twelve-month-only controls failed the shorter window's holdout
+trade minimum. All rows retained `INSUFFICIENT_EVIDENCE`, with zero
+genuine qualifications.
+
+The aggregate matrix, local runner and verifier are under the original
+workspace `target/synthetic-100-controls-20261207/`. The SHA-256 of
+`control-matrix.json` is
+`5516446a33da2a70e0f00ce15c8c2825a65d14360d039dfc8ef00e6914c73d28`.
+The SHA-256 of `verification-result.json` is
+`0d10d53ed846f05897e02087c22f7b86666e8ab93d68980f166c5d7d1712f08e`.
+
+No technical blocker arose. No Kite calls, ticket polling or live trading
+occurred. Genuine backtesting remains pending written full-universe data
+permission for retrieval, processing and aggregate retention. Genuine
+qualification still gates the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
