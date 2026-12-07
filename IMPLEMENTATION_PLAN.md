@@ -1782,6 +1782,40 @@ occurred. Genuine backtesting remains pending written full-universe data
 permission for retrieval, processing and aggregate retention. Genuine
 qualification still gates the 1 January 2027 target.
 
+#### High-signal synthetic qualification control — 7 December 2026
+
+Ran the frozen S01–S06 evaluator on one shared, fabricated INFY-labeled
+candle stream at the existing 1 December 2026 IST cutoff. The six- and
+twelve-month datasets contained 9,825 and 19,575 five-minute candles,
+respectively. Their overlapping candles matched. The fixture uses four
+intraday rebounds and engineered target wicks, with one weekly stop-first
+session to produce losses as well as wins. All candles and individual
+trades stayed in memory.
+
+| Synthetic window | Holdout trades per strategy | Win rate | Fewest trades in any fold | Lowest after-cost expectancy per trade | Highest realized drawdown | Lowest adjusted Wilson bound |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Six months | 117–156 | 79.49% | 39 | 1.186132 | 0.105380% | 0.584104 |
+| Twelve months | 234–312 | 80.77% | 78 | 1.245332 | 0.105002% | 0.664969 |
+
+All 12 strategy-window results passed the frozen numerical qualification
+gate, including the 70% holdout screen, after-cost profitability, realized
+and marked drawdown, sample size, walk-forward stability and adjusted
+confidence. The evaluator emitted only the synthetic-evidence exclusion.
+The qualification rows retained `INSUFFICIENT_EVIDENCE` and produced zero
+genuine qualifications. The regression test lives in
+`apps/strategy-engine/tests/test_high_signal_backtest.py`.
+
+The positive control passed in 42 seconds. All 209 related regression
+tests passed, along with Ruff and strict mypy. The aggregate-only receipt
+is `target/p1115-high-signal-20261207/positive-control.json` under the
+original workspace. Its SHA-256 is
+`de4c0e8aa3355f489983f5b1ccfb9980c655d0662b25ebfd7162431939c6ceff`.
+
+No technical blocker arose. No Kite calls, ticket polling or live trading
+occurred. Genuine backtesting remains pending written full-universe data
+permission for retrieval, processing and aggregate retention. Genuine
+qualification still gates the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
