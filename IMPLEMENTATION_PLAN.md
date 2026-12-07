@@ -2516,6 +2516,35 @@ the existing loopback HTTPS paper workflow. Genuine full-universe
 qualification still requires written historical-data permission for
 the 1 January 2027 target.
 
+#### Concurrent paper portfolio admission through loopback HTTPS — 7 December 2026
+
+The local Spring-filtered HTTPS replay passed 32 TLS requests. In each
+pair, both authenticated signal requests reached the secured route
+before either entered the controller. The aggregate race admitted one
+of two buys whose combined proposed exposure was INR 61,506 against
+the INR 60,000 cap. The second race admitted one of two buys competing
+for the fifth symbol slot while two held symbols and two pending buys
+occupied the other slots.
+
+Each race added one reservation and one journal entry. All four signals
+replayed with their original receipts and no extra journal change.
+EOD canceled three pending buys and recorded two explicit reductions.
+The session closed flat with four total fills, 14 journal entries, and
+a matching close proof that replayed without changing the ledger.
+
+The test used the in-memory paper repository. The HTTPS listener closed
+and read-only metadata confirmed preservation of the protected `5432`
+listeners and the absence of a `55442` listener. No technical blocker,
+database startup, Kite call, ticket polling or live trading occurred.
+The local receipt `target/paper-concurrent-https-20261207/verification-result.json`
+has SHA-256 `bae7d460ff24654b3a907a98245bc3bb40c001b80f2c6224b6cab6b305f9eeca`.
+
+The next independent risk validation is the same admission race with
+durable account locking on the existing disposable PostgreSQL fixture
+in a separately authorized cycle. Genuine full-universe qualification
+still requires written historical-data permission for the 1 January
+2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
