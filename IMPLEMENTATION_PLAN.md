@@ -2661,13 +2661,14 @@ The in-memory evidence is
 `target/paper-durable-scheduled-eod-55442-20261207/offline-result.json`
 with SHA-256 `c9d871710cd11473fb9d25faa11f4fe29acc8eb5985646f895c4f352869270fc`.
 
-#### Durable scheduled EOD launch unverified — 7 December 2026
+#### Durable scheduled EOD launch closed as unverified — 7 December 2026
 
 The owner reported one local launch. Windows showed the matching
 PowerShell process, which later exited without an admission, password
 readiness, postmaster, workflow or cycle receipt. The launch ended before
-the recorded workflow stages. Its first failing check is unclassified
-pending the fixed result from the same console. No retry was made.
+the recorded workflow stages. The owner confirmed that the original
+console shows no fixed result. The attempt is closed with its first
+failing check unclassified. No retry was made.
 
 Read-only verification confirmed that the `55442` control state was
 `shut down` with the expected system identifier, no postmaster PID file
@@ -2680,15 +2681,15 @@ pins and seven configuration or helper hashes. The launcher parsed and
 the run directory was empty. Available Windows event metadata contained
 no matching exit or error record for the owner PID. The launcher prints
 pre-admission failures to the console and persists a cycle receipt only
-after admission, so the existing console result is the remaining source
-for the precise failure code.
+after admission. At closure the fixture was still stopped, the protected
+`5432` service and listeners matched, and the seal, rehearsal and earlier
+durable receipts still matched their recorded hashes.
 
 The in-memory delayed-fill and review-gate result still passes. Durable
 fills, the reviewed close proof and shutdown from this attempt remain
-unverified. The next step is to record the fixed console result from the
-existing launch. Written historical-data permission still gates genuine
-qualification for the 1 January 2027 target. No Kite calls, ticket
-polling or live trades were made.
+unverified. Written historical-data permission still gates genuine
+qualification for the 1 January 2027 target. No database startup, Kite
+calls, ticket polling or live trades were performed during closure.
 
 ## Session update format
 
