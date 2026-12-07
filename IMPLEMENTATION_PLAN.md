@@ -1562,6 +1562,64 @@ reviewed implementation are needed for genuine INFY research. A separate
 permission covering the full universe, both windows and the intended data
 handling is still required for the 1 January 2027 target.
 
+#### Full-universe Zerodha permission request — 7 December 2026
+
+**Status** Draft ready for owner review. Unsent.
+
+The proposed windows use the same 1 December 2026 IST cutoff as the verified
+synthetic run. The 12-month span contains 261 weekdays, so one request per
+stock per weekday would cap the proposed study at 291,015 requests. The
+retention request covers up to 13,380 private aggregate rows. These are
+proposed bounds, subject to written permission and provider limits.
+
+**Recipient** `kiteconnect@zerodha.com`
+
+**Subject** Written permission for private 1,115-stock historical backtesting and aggregate retention
+
+> Hello Kite Connect team,
+>
+> Please confirm in writing whether I may use my registered Kite Connect app
+> for a one-time private backtest of six intraday strategies on a frozen list
+> of 1,115 NSE cash-equity stock labels. This is a separate request from ticket
+> 599364, which concerns a bounded INFY sample.
+>
+> The requested data is read-only five-minute historical OHLCV for completed
+> regular NSE weekday sessions. The two windows use these inclusive trading
+> dates in IST.
+>
+> - Twelve months, 1 December 2025 through 30 November 2026
+> - Six months, 1 June 2026 through 30 November 2026
+>
+> I would reuse the overlapping candles in memory and discard them after
+> processing each stock on my Windows machine. The proposed ceiling is
+> 291,015 read-only requests, based on one request per stock per weekday over
+> the longer window. Please confirm the allowed instrument mappings, request
+> rate, date range, and volume limits, and whether you require smaller batches
+> or a different approved access method.
+>
+> May I retain up to 13,380 private summary rows, one per stock, strategy and
+> window? The intended fields are trade and outcome counts, win rate, net
+> simulated P&L after modeled costs, expectancy, profit factor, drawdown and
+> qualification status. Raw candles and individual simulated trades would stay
+> in memory and be discarded. The summaries would stay on my local machine
+> for my own research. The requested use is limited to historical research.
+>
+> Please confirm separately whether retrieval, in-memory processing and
+> private aggregate retention are permitted for this app. Please identify
+> any excluded instruments, retention duration or deletion requirements,
+> including after subscription expiry, and any additional NSE or data licence
+> conditions. If this scope requires a different authorisation, please direct
+> me to the appropriate team or approved source. I can provide the frozen
+> symbol list and app identifier through your secure support channel.
+>
+> Thank you.
+
+The draft was checked against the frozen stock inventory and both date
+windows. No technical blocker arose during drafting. The next step is owner
+review before sending. Genuine acquisition remains disabled. Written
+full-universe permission and genuine qualification still gate the
+1 January 2027 target. No Kite calls, ticket polling or live trading occurred.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
