@@ -2574,6 +2574,39 @@ masked prompt before a separately authorized launch. Written historical
 data permission still gates genuine qualification for the 1 January
 2027 target. No Kite calls, ticket polling or live trading occurred.
 
+#### Durable concurrent paper admission verified — 7 December 2026
+
+One owner-assisted cycle passed on the existing disposable `55442` cluster
+in 49.6 seconds, with zero retries. The fixture used a fresh database and
+a restricted role with a two-connection limit. The owner completed one
+masked administrator prompt, and the runner generated the fixture-role
+password in memory. No technical blocker delayed this cycle.
+
+The fixture completed 32 loopback HTTPS requests. Two separate PostgreSQL
+backends reached the application's account row lock in each race. One of
+two buys was approved under the INR 60,000 aggregate exposure cap, and
+one of two buys took the last symbol slot. The competing requests received
+`EXPOSURE_LIMIT` and `CONCURRENT_POSITION_LIMIT`, respectively. Each race
+added one reservation and journal entry. All four signal receipts replayed
+without changing the ledger.
+
+A fresh read-only JDBC transaction verified four fills, 14 journal entries,
+three canceled reservations, both risk denial receipts and the matching
+EOD close proof. The synthetic account finished flat with no reservations,
+INR 99,996 cash and INR −4 realized net P&L. The worker closed all 85 JDBC
+connections. Independent checks confirmed that the disposable postmaster
+exited, ports `55442` and `18088` were free, the `5432` service and listener
+identity were preserved, and the pinned prior receipts matched.
+
+The local receipt
+`target/paper-durable-concurrent-55442-20261207-r2/approved-run-verification.json`
+has SHA-256 `109491b7cfaf264933b675bd8e05d73593f6afab98a9e71def7063ce7dbefa5b`.
+The next paper check is whether the existing EOD scheduler handles delayed
+fill evidence across several holdings in one synthetic account. Written
+historical-data permission remains the external dependency for genuine
+qualification and the 1 January 2027 target. This cycle made zero Kite
+calls and ticket polls. Live trading remained disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
