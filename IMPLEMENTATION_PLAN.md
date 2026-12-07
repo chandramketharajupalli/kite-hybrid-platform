@@ -2316,6 +2316,36 @@ Genuine full-universe historical execution remains dependent on written
 data permission. Genuine qualification still gates the 1 January 2027
 target.
 
+#### Durable computed-qualification HTTPS replay — 7 December 2026
+
+The approved single `55442` cycle stopped at `LOCAL_PASSWORDS` with
+`FIXTURE_PASSWORD_CONFIRMATION` after three hidden console reads. The
+gate accepts a new fixture password only when its two entries agree and
+it differs from the retained administrator password. The receipt records
+the combined condition. The failure occurred before JDBC, so the cycle
+created no fixture databases or role, applied no migrations and opened
+no workflow HTTPS listener. Four durable fills and two EOD proofs remain
+pending.
+
+The 48-request, two-window HTTPS rehearsal passed with four in-memory
+fills. The owner cycle took 50 seconds from admission to the
+terminal receipt. The disposable postmaster started once and exited
+after one verified clean shutdown. Independent control and listener
+checks confirmed system `7715721541580512252` was cleanly stopped,
+`55442` and `18088` were free, and the protected `5432` listener and
+service owners were unchanged. Earlier evidence was preserved. No
+retries, Kite calls, ticket polling or live trading occurred.
+
+The receipts are under `target/computed-paper-https-55442-20261207`.
+The workflow receipt `run-01/workflow-result.json` has SHA-256
+`32fe291e4c6459b3aad31ee454ea2b226daf31ee0774ff955bcb0e22d13a61f`.
+The `cycle-result.json` receipt has SHA-256
+`244dec257caa132823b473964e5e345171d9a3c0596bf78c75fba0966c5afb9a`.
+The next durable replay needs a separately authorized cycle and a
+distinct local fixture password confirmed identically. Genuine
+full-universe historical execution remains dependent on written data
+permission, which still gates the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
