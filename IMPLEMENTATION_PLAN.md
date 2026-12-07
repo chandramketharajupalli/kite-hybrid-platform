@@ -2640,6 +2640,27 @@ its proof through the existing durable paper runtime. Written historical
 data permission remains the external dependency for genuine qualification
 and the 1 January 2027 target.
 
+#### Durable scheduled EOD fixture ready for owner launch — 7 December 2026
+
+The exact fixture replay passed in memory. It canceled one pending entry,
+recorded four distinct fills and reconciled ten journal entries. The
+second sell filled after the target. The scheduler kept `UNRESOLVED_EOD`
+visible and withheld the close proof until explicit review. The reviewed
+proof matched the flat ledger and replayed without a ledger change.
+
+The sealed launcher passed the stopped-cluster check for disposable
+`55442` and the identity check for protected `5432`. The preflight read
+zero passwords and opened zero JDBC connections. The single launch was
+unused when this status was recorded. The remaining local prerequisite is
+owner entry at the masked administrator prompt. Durable readback and
+shutdown verification are pending. No technical blocker occurred during
+rehearsal or preflight. Written historical-data permission still gates
+genuine qualification for the 1 January 2027 target.
+
+The in-memory evidence is
+`target/paper-durable-scheduled-eod-55442-20261207/offline-result.json`
+with SHA-256 `c9d871710cd11473fb9d25faa11f4fe29acc8eb5985646f895c4f352869270fc`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
