@@ -2819,6 +2819,30 @@ original R2 cycle. Post-restart verification is still pending and would
 require a separately authorized launch. Written historical-data permission
 still gates genuine qualification for the 1 January 2027 target.
 
+#### Fixed-button scheduled EOD readback ready for approval — 7 December 2026
+
+The fresh packet reuses the previously verified fixed-button readiness
+dialog. The launcher records the decision and verifies the helper exit
+before launching the password reader. A verified `Yes` starts the masked
+prompt. The verifier binds that decision to the current launcher,
+manifest and nonce and checks its freshness before starting the password
+timer. The separate password-ready receipt still gates read-only startup.
+
+Seven offline caller-to-helper cases passed with simulated dialog results,
+including acceptance, decline, cancellation, timeout and invalid proof.
+Thirteen Java receipt tests passed. All 12 rejected proofs left the
+password timer and reads at zero. The fresh seal and stopped read-only
+preflight passed with no live dialog, password input, database startup
+or SQL write. `5432` matched its protected identity and prior evidence
+hashes matched. The live dialog and restart readback remain pending.
+
+Manifest SHA-256 is
+`b1c05ce8e44333965923a248cd0c093744c7b3745293e8607d8abd7ec778fbea`.
+The next action is approval of this seal for one read-only restart to
+verify the four durable fills, reviewed EOD proof and clean shutdown.
+Written historical-data permission still gates genuine qualification
+for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
