@@ -1,0 +1,330 @@
+{
+  "execution_version": "Phase1418BCausalExecution.v1",
+  "family_size": 13380,
+  "fixture": "synthetic-causal-qualification-control.v1",
+  "policy_hash": "aaf9b9eeebf23816728174b99a8dec2584205a9d12b9d7bf131c645df9ffedde",
+  "results": [
+    {
+      "adjusted_wilson_lower": "0.6227571350466216",
+      "cost_model": "synthetic-v1",
+      "data_status": "SYNTHETIC",
+      "dataset_hash": "92c19054adaa0cb3fee65a52e615151d340328509e85665be29c2c1dc63bb424",
+      "fold_boundaries": [
+        "2026-09-30T18:30:00Z",
+        "2026-10-18T18:30:00Z",
+        "2026-11-06T18:30:00Z",
+        "2026-11-25T18:30:00Z"
+      ],
+      "folds": [
+        {
+          "breakeven": 0,
+          "costs": "6.29463177337684483200",
+          "drawdown": "0.001050019943793162097277548137930517939265",
+          "expectancy": "1.44232414270464906600",
+          "losses": 8,
+          "net": "69.23155884982315516800",
+          "net_return": "0.0069231558849823155168",
+          "trades": 48,
+          "win_rate": "0.8333333333333333333333333333333333333333",
+          "wins": 40
+        },
+        {
+          "breakeven": 0,
+          "costs": "7.84712470527693453600",
+          "drawdown": "0.001051931611416217557697481511966315935971",
+          "expectancy": "1.27482866405538442440",
+          "losses": 12,
+          "net": "76.48971984332306546400",
+          "net_return": "0.0076489719843323065464",
+          "trades": 60,
+          "win_rate": "0.8",
+          "wins": 48
+        },
+        {
+          "breakeven": 0,
+          "costs": "6.78390940208471272800",
+          "drawdown": "0.001051931611416217557697481511966315935971",
+          "expectancy": "1.120217452994524755230769230769230769231",
+          "losses": 12,
+          "net": "58.25130755571528727200",
+          "net_return": "0.0058251307555715287272",
+          "trades": 52,
+          "win_rate": "0.7692307692307692307692307692307692307692",
+          "wins": 40
+        }
+      ],
+      "holdout": {
+        "breakeven": 0,
+        "costs": "20.92566588073849209600",
+        "drawdown": "0.001050019943793162097277548137930517939265",
+        "expectancy": "1.27482866405538442440",
+        "losses": 32,
+        "net": "203.97258624886150790400",
+        "net_return": "0.0203972586248861507904",
+        "trades": 160,
+        "win_rate": "0.8",
+        "wins": 128
+      },
+      "holdout_start": "2026-09-30T18:30:00Z",
+      "marked_drawdown": "0.001193160681019715849661492290006796739461",
+      "months": 6,
+      "numerical_gate": true,
+      "period_end": "2026-11-25T18:30:00Z",
+      "period_start": "2026-05-25T18:30:00Z",
+      "qualified": false,
+      "reasons": [
+        "SYNTHETIC_NOT_HISTORICAL_PERFORMANCE"
+      ],
+      "result_hash": "a903e81a0a17a2469d046aba55e4b22c5e132ebbf9be1f32c5531aa1f74ad550",
+      "slippage_bps": "5",
+      "strategy": "S06",
+      "strategy_hash": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+      "strategy_version": "1",
+      "symbol": "INFY",
+      "synthetic": true
+    },
+    {
+      "adjusted_wilson_lower": "0.6719214492689705",
+      "cost_model": "synthetic-v1",
+      "data_status": "SYNTHETIC",
+      "dataset_hash": "bb16e46598137245f44b237b2d3a2d47133705873deb88770fa2cf1ee27a5c89",
+      "fold_boundaries": [
+        "2026-08-07T18:30:00Z",
+        "2026-09-12T18:30:00Z",
+        "2026-10-19T18:30:00Z",
+        "2026-11-25T18:30:00Z"
+      ],
+      "folds": [
+        {
+          "breakeven": 0,
+          "costs": "13.07854117546155756000",
+          "drawdown": "0.001051931611416217557697481511966315935971",
+          "expectancy": "1.27482866405538442440",
+          "losses": 20,
+          "net": "127.48286640553844244000",
+          "net_return": "0.012748286640553844244",
+          "trades": 100,
+          "win_rate": "0.8",
+          "wins": 80
+        },
+        {
+          "breakeven": 0,
+          "costs": "13.59511102878250166400",
+          "drawdown": "0.001051931611416217557697481511966315935971",
+          "expectancy": "1.311001095361706714769230769230769230769",
+          "losses": 20,
+          "net": "136.34411391761749833600",
+          "net_return": "0.0136344113917617498336",
+          "trades": 104,
+          "win_rate": "0.8076923076923076923076923076923076923077",
+          "wins": 84
+        },
+        {
+          "breakeven": 0,
+          "costs": "14.11446425404070316000",
+          "drawdown": "0.001052862921932383864918960606387733377847",
+          "expectancy": "1.165553517471845341111111111111111111111",
+          "losses": 24,
+          "net": "125.87977988695929684000",
+          "net_return": "0.012587977988695929684",
+          "trades": 108,
+          "win_rate": "0.7777777777777777777777777777777777777778",
+          "wins": 84
+        }
+      ],
+      "holdout": {
+        "breakeven": 0,
+        "costs": "40.78811645828476238400",
+        "drawdown": "0.001051931611416217557697481511966315935971",
+        "expectancy": "1.249060128878574479538461538461538461538",
+        "losses": 64,
+        "net": "389.70676021011523761600",
+        "net_return": "0.0389706760210115237616",
+        "trades": 312,
+        "win_rate": "0.7948717948717948717948717948717948717949",
+        "wins": 248
+      },
+      "holdout_start": "2026-08-07T18:30:00Z",
+      "marked_drawdown": "0.0011942267641198127496",
+      "months": 12,
+      "numerical_gate": true,
+      "period_end": "2026-11-25T18:30:00Z",
+      "period_start": "2025-11-25T18:30:00Z",
+      "qualified": false,
+      "reasons": [
+        "SYNTHETIC_NOT_HISTORICAL_PERFORMANCE"
+      ],
+      "result_hash": "b8231cdbde41059204eabe6b651ca13890d81af86299879ecb4d9c66dc3d7b55",
+      "slippage_bps": "5",
+      "strategy": "S06",
+      "strategy_hash": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+      "strategy_version": "1",
+      "symbol": "INFY",
+      "synthetic": true
+    },
+    {
+      "adjusted_wilson_lower": "0.5993040277041336",
+      "cost_model": "synthetic-v1",
+      "data_status": "SYNTHETIC",
+      "dataset_hash": "14e3926bda7f1c86f92bc20d46ccbd226712395de208257b71893471e96871fb",
+      "fold_boundaries": [
+        "2026-09-30T18:30:00Z",
+        "2026-10-18T18:30:00Z",
+        "2026-11-06T18:30:00Z",
+        "2026-11-25T18:30:00Z"
+      ],
+      "folds": [
+        {
+          "breakeven": 0,
+          "costs": "1.03313970664188820800",
+          "drawdown": "0",
+          "expectancy": "2.21531187801976397400",
+          "losses": 0,
+          "net": "17.72249502415811179200",
+          "net_return": "0.0017722495024158111792",
+          "trades": 8,
+          "win_rate": "1",
+          "wins": 8
+        },
+        {
+          "breakeven": 0,
+          "costs": "1.54970955996283231200",
+          "drawdown": "0",
+          "expectancy": "2.21531187801976397400",
+          "losses": 0,
+          "net": "26.58374253623716768800",
+          "net_return": "0.0026583742536237167688",
+          "trades": 12,
+          "win_rate": "1",
+          "wins": 12
+        },
+        {
+          "breakeven": 0,
+          "costs": "1.54970955996283231200",
+          "drawdown": "0",
+          "expectancy": "2.21531187801976397400",
+          "losses": 0,
+          "net": "26.58374253623716768800",
+          "net_return": "0.0026583742536237167688",
+          "trades": 12,
+          "win_rate": "1",
+          "wins": 12
+        }
+      ],
+      "holdout": {
+        "breakeven": 0,
+        "costs": "4.13255882656755283200",
+        "drawdown": "0",
+        "expectancy": "2.21531187801976397400",
+        "losses": 0,
+        "net": "70.88998009663244716800",
+        "net_return": "0.0070889980096632447168",
+        "trades": 32,
+        "win_rate": "1",
+        "wins": 32
+      },
+      "holdout_start": "2026-09-30T18:30:00Z",
+      "marked_drawdown": "0.00003221286962500325349983730543238051071798",
+      "months": 6,
+      "numerical_gate": false,
+      "period_end": "2026-11-25T18:30:00Z",
+      "period_start": "2026-05-25T18:30:00Z",
+      "qualified": false,
+      "reasons": [
+        "INSUFFICIENT_OOS_TRADES",
+        "UNSTABLE_OR_INSUFFICIENT_WALK_FORWARD",
+        "SYNTHETIC_NOT_HISTORICAL_PERFORMANCE"
+      ],
+      "result_hash": "790dbc3187c11543cd0aee9f6f9b3edc7f20219ef9f32b4194ea6a81fb2a59a2",
+      "slippage_bps": "5",
+      "strategy": "S06",
+      "strategy_hash": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+      "strategy_version": "1",
+      "symbol": "TCS",
+      "synthetic": true
+    },
+    {
+      "adjusted_wilson_lower": "0.7494560350285105",
+      "cost_model": "synthetic-v1",
+      "data_status": "SYNTHETIC",
+      "dataset_hash": "87d7d2a3e16d0c19b652c366aba59a459bd027e37129ed28dbdfd11ec38aaccb",
+      "fold_boundaries": [
+        "2026-08-07T18:30:00Z",
+        "2026-09-12T18:30:00Z",
+        "2026-10-19T18:30:00Z",
+        "2026-11-25T18:30:00Z"
+      ],
+      "folds": [
+        {
+          "breakeven": 0,
+          "costs": "2.58284926660472052000",
+          "drawdown": "0",
+          "expectancy": "2.21531187801976397400",
+          "losses": 0,
+          "net": "44.30623756039527948000",
+          "net_return": "0.004430623756039527948",
+          "trades": 20,
+          "win_rate": "1",
+          "wins": 20
+        },
+        {
+          "breakeven": 0,
+          "costs": "3.09941911992566462400",
+          "drawdown": "0",
+          "expectancy": "2.21531187801976397400",
+          "losses": 0,
+          "net": "53.16748507247433537600",
+          "net_return": "0.0053167485072474335376",
+          "trades": 24,
+          "win_rate": "1",
+          "wins": 24
+        },
+        {
+          "breakeven": 0,
+          "costs": "2.58284926660472052000",
+          "drawdown": "0",
+          "expectancy": "2.21531187801976397400",
+          "losses": 0,
+          "net": "44.30623756039527948000",
+          "net_return": "0.004430623756039527948",
+          "trades": 20,
+          "win_rate": "1",
+          "wins": 20
+        }
+      ],
+      "holdout": {
+        "breakeven": 0,
+        "costs": "8.26511765313510566400",
+        "drawdown": "0",
+        "expectancy": "2.21531187801976397400",
+        "losses": 0,
+        "net": "141.77996019326489433600",
+        "net_return": "0.0141779960193264894336",
+        "trades": 64,
+        "win_rate": "1",
+        "wins": 64
+      },
+      "holdout_start": "2026-08-07T18:30:00Z",
+      "marked_drawdown": "0.00003221286962500325349983730543238051071798",
+      "months": 12,
+      "numerical_gate": false,
+      "period_end": "2026-11-25T18:30:00Z",
+      "period_start": "2025-11-25T18:30:00Z",
+      "qualified": false,
+      "reasons": [
+        "INSUFFICIENT_OOS_TRADES",
+        "UNSTABLE_OR_INSUFFICIENT_WALK_FORWARD",
+        "SYNTHETIC_NOT_HISTORICAL_PERFORMANCE"
+      ],
+      "result_hash": "280a0ef6071197045c734da3aa01a1d592075f92000080fe11b621152efce202",
+      "slippage_bps": "5",
+      "strategy": "S06",
+      "strategy_hash": "e08bbdd283df5eec1b89f35b2c7173d56d04185ccc462b2e67b2851cbf68a4df",
+      "strategy_version": "1",
+      "symbol": "TCS",
+      "synthetic": true
+    }
+  ],
+  "route_version": "Phase1460BSyntheticCausalRoute.v1",
+  "universe_hash": "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
+}

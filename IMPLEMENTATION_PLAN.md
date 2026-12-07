@@ -2204,6 +2204,44 @@ trading occurred. Genuine backtesting remains pending written data
 permission, and genuine qualification still gates the 1 January 2027
 target.
 
+#### Computed Python qualification metrics through Java paper admission — 7 December 2026
+
+Ran four S06 cases through the existing causal backtester and carried their
+computed aggregate metrics into the Java synthetic paper-admission test.
+The fixture uses INFY as the high-signal control and TCS with fabricated
+Monday-only sessions as the low-sample control. The Python regression
+regenerated the fixture from candles, checked the dataset and execution
+bindings, and matched the computed holdout, fold and drawdown metrics.
+Candles and individual trades stayed in memory.
+
+| Synthetic control | Six-month holdout trades | Twelve-month holdout trades | Java paper decision |
+| --- | ---: | ---: | --- |
+| INFY/S06 | 160 | 312 | Two risk-approved synthetic reservations |
+| TCS/S06 | 32 | 64 | Two qualification rejections |
+
+The TCS control won every simulated holdout trade and still failed the
+sample and walk-forward requirements. The Java test bound each dataset and
+the aggregate fixture digest to its qualification evidence. It verified
+that rejections created no risk receipt, order, reservation or ledger
+change. The two reservations created no fills or positions. Both outcomes
+replayed with the same receipts, and the fixture granted zero genuine
+qualifications or trading authority.
+
+All 22 targeted Python tests and 73 targeted offline Java tests passed,
+along with Ruff and strict mypy on the new Python test. The aggregate
+fixture `contracts/fixtures/v1/paper-causal-qualification.synthetic.json`
+has SHA-256
+`e7d8927a9e2278eabbe4213d53e16a3ab6ec79655f13e7659b15ddb8007be9c1`.
+The local receipt
+`target/paper-causal-qualification-replay-20261207/verification-result.json`
+has SHA-256
+`fd30a2c8cbb1d971cc6822078343da4ce3cf6e43f0878df1507e1112b6b6b1dd`.
+
+No technical blocker arose. No database or application listener started.
+No Kite calls, ticket polling or live trading occurred. Genuine
+backtesting remains pending written data permission, and genuine
+qualification still gates the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
