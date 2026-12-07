@@ -1532,6 +1532,36 @@ covers the intended data use and aggregate retention. The 1 January 2027
 target still depends on permission for full-universe coverage, genuine
 qualification and compliance clearance.
 
+#### Full-universe historical permission gates — 7 December 2026
+
+An offline test supplied a mock permission scoped to one in-memory five-minute
+`NSE:INFY` sample, up to five sessions and 375 candles, with private strategy
+aggregates only. The importer rejected attempts to apply it to six- or
+twelve-month inputs for INFY or TCS with `GENUINE_DATA_IMPORT_NOT_AUTHORIZED`
+before reading candles or writing output. The complete 1,115-stock job also
+rejected an INFY record claiming genuine provenance before starting simulation
+or creating the run directory. Java tests verified that official acquisition
+and the legacy corpus command deny access before provider or database use.
+
+One new regression exposed a provenance gap in research checkpoint replay.
+The result gate now rejects unsupported or qualified results at checkpoint
+admission and qualification row creation. Withheld results must be free of
+performance metrics and trades. All 13,380 prior synthetic pair rows passed
+the new result gate with zero genuine qualifications.
+
+All 108 targeted Python tests and 59 offline Java tests passed. Ruff and strict
+mypy passed on the four changed Python files. The first Java process stalled
+when Windows blocked Mockito's dynamic agent attachment. The offline rerun
+used the cached agent at JVM startup and completed roughly six minutes after the
+first launch. A mis-scoped Python test fixture was corrected before the
+passing rerun. No Kite calls, ticket polling or live trading occurred.
+
+Genuine acquisition remains disabled in this release. Ticket `599364` concerns
+the requested sample scope. A written decision covering that scope and a
+reviewed implementation are needed for genuine INFY research. A separate
+permission covering the full universe, both windows and the intended data
+handling is still required for the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as

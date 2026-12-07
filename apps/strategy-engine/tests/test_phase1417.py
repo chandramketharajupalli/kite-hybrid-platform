@@ -24,7 +24,7 @@ from strategy_engine.phase1415.research import (
 from strategy_engine.phase1415.strategies import registry
 from strategy_engine.phase1416.jobs import plan
 from strategy_engine.phase1417.paper import Audit, Authorization, Risk, simulate, size
-from strategy_engine.phase1417.qualification import Row, primary, run, software_hash
+from strategy_engine.phase1417.qualification import Row, primary, row, run, software_hash
 
 D = Decimal
 
@@ -156,6 +156,20 @@ def test_samples_confidence_and_full_family() -> None:
     assert frozen_policy().family_size == 13380
     with pytest.raises(ValueError, match="FROZEN"):
         frozen_policy(frozen_policy().model_copy(update={"family_size": 6}))
+
+
+def test_qualification_row_rejects_genuine_data_even_with_a_synthetic_result() -> None:
+    risk = risk_fixture()
+    fixture = paper_data()
+    series = fixture.series.model_copy(update={"synthetic": False})
+    data = fixture.model_copy(
+        update={"series": series, "dataset_sha256": digest(series.model_dump_json())}
+    )
+    qualification = proof(risk)
+    result = qualification.result.model_copy(update={"dataset_hash": data.dataset_sha256})
+    family = family_binding(END, Settings(), tariff())
+    with pytest.raises(ValueError, match="^GENUINE_RESEARCH_NOT_AUTHORIZED$"):
+        row(result, family, data, qualification.run_id, risk.fingerprint, qualification.capital)
 
 
 @pytest.mark.parametrize(

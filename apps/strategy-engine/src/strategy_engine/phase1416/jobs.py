@@ -133,6 +133,28 @@ def load(item: Selection, job: Job, now: datetime) -> Imported:
     return data
 
 
+def require_offline_result(result: Result) -> None:
+    fixture = result.data_status == "SYNTHETIC" and result.synthetic is True
+    withheld = (
+        result.data_status in ("UNAVAILABLE", "QUARANTINED")
+        and result.synthetic is not False
+        and not result.trades
+        and all(
+            value is None
+            for value in (
+                result.coverage,
+                result.training,
+                result.validation,
+                result.holdout,
+                result.total,
+                result.qualification,
+            )
+        )
+    )
+    if result.qualified or not (fixture or withheld):
+        raise ValueError("GENUINE_RESEARCH_NOT_AUTHORIZED")
+
+
 def checkpoint_rows(path: Path, job: Job, symbol: str) -> list[Result]:
     _, value = read_json(path, 32 * 1024 * 1024)
     if value["run_id"] != job.run_id or value["sha256"] != sha(canonical(value["rows"])):
@@ -143,6 +165,8 @@ def checkpoint_rows(path: Path, job: Job, symbol: str) -> list[Result]:
         raise ValueError("REPLAY_REJECTED:INCOMPLETE_PARTITION")
     if any(bind_result(r, job.family) != r for r in rows):
         raise ValueError("REPLAY_REJECTED:POLICY_BINDING")
+    for result in rows:
+        require_offline_result(result)
     return rows
 
 
@@ -188,6 +212,7 @@ def execute(job: Job, directory: Path, *, now: datetime) -> dict[str, Any]:
                         result = result.model_copy(
                             update=dict(data_status="QUARANTINED", reasons=data.reasons)
                         )
+                    require_offline_result(result)
                     rows.append(bind_result(result, job.family))
             values = [r.model_dump(mode="json") for r in rows]
             payload = canonical(

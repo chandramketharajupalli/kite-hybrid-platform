@@ -3,16 +3,17 @@
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+from unittest.mock import patch
 
 import pytest
 from test_phase14 import tariff
-from test_phase1415 import END
+from test_phase1415 import END, window_data
 
 from strategy_engine.backtest.dataset import NSE, Calendar, digest
 from strategy_engine.phase14.engine import Settings
 from strategy_engine.phase14.imports import FiveMinuteExport
-from strategy_engine.phase1415.hardening import ROOT, frozen_policy
+from strategy_engine.phase1415.hardening import ROOT, bind_result, frozen_policy
 from strategy_engine.phase1415.research import evaluate, standard_window
 from strategy_engine.phase1415.strategies import registry
 from strategy_engine.phase1416.imports import (
@@ -25,7 +26,7 @@ from strategy_engine.phase1416.imports import (
     read_json,
     sha,
 )
-from strategy_engine.phase1416.jobs import Selection, execute, plan, validate
+from strategy_engine.phase1416.jobs import Selection, checkpoint_rows, execute, plan, validate
 
 NOW = datetime(2026, 10, 15, tzinfo=UTC)
 
@@ -301,6 +302,100 @@ def test_permission_hash_is_not_optional(tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="GENUINE_DATA_IMPORT_NOT_AUTHORIZED"):
         import_local(req, tmp_path / "store", now=NOW)
+
+
+@pytest.mark.parametrize("symbol", ["INFY", "TCS"])
+@pytest.mark.parametrize("months", [6, 12])
+def test_infy_sample_scope_cannot_authorize_family_inputs(
+    tmp_path: Path, symbol: str, months: Literal[6, 12]
+) -> None:
+    permission = tmp_path / "infy-only.json"
+    permission.write_bytes(
+        canonical(
+            dict(
+                reviewer="MOCK_REVIEWER_TEST_ONLY",
+                symbol="INFY",
+                exchange="NSE",
+                interval="5minute",
+                purpose="IN_MEMORY_SAMPLE",
+                maximum_requests=1,
+                maximum_sessions=5,
+                maximum_candles=375,
+                allow_raw_storage=False,
+                retention="PRIVATE_STRATEGY_AGGREGATES_ONLY",
+            )
+        )
+    )
+    window = standard_window(END, months)
+    req = request(tmp_path).model_copy(
+        update=dict(
+            symbol=symbol,
+            source="MOCK_LOCAL_EXPORT",
+            source_class="AUTHORIZED_LOCAL_EXPORT",
+            start=window.start,
+            end=window.end,
+            permission=Input(path=str(permission), sha256=sha(permission.read_bytes())),
+        )
+    )
+    with patch("strategy_engine.phase1416.imports.read_json") as read:
+        with pytest.raises(ValueError, match="^GENUINE_DATA_IMPORT_NOT_AUTHORIZED$"):
+            import_local(req, tmp_path / "store", now=NOW)
+        read.assert_not_called()
+    assert not (tmp_path / "store").exists()
+
+
+def test_family_checkpoint_rejects_genuine_result_before_report(tmp_path: Path) -> None:
+    job = plan(END, Settings(), tariff(), (), as_of=NOW)
+    assert len(job.family.symbols) == 1115 and job.family.hypotheses == 13380
+    rows = [
+        bind_result(
+            evaluate("INFY", definition, window, None, job.settings, job.costs, frozen_policy()),
+            job.family,
+        )
+        for window in job.family.windows
+        for definition in registry()
+    ]
+    rows[0] = rows[0].model_copy(update={"data_status": "LOCAL_VERIFIED", "synthetic": False})
+    values = [row.model_dump(mode="json") for row in rows]
+    checkpoint = dict(run_id=job.run_id, rows=values, sha256=sha(canonical(values)))
+    with patch("strategy_engine.phase1416.jobs.read_json", return_value=(b"", checkpoint)):
+        with pytest.raises(ValueError, match="^GENUINE_RESEARCH_NOT_AUTHORIZED$"):
+            checkpoint_rows(tmp_path / "checkpoint.json", job, "INFY")
+
+
+def test_full_family_rejects_an_infy_record_claiming_genuine_provenance(tmp_path: Path) -> None:
+    fixture = window_data()
+    series = fixture.series.model_copy(update={"symbol": "INFY", "synthetic": False})
+    record = Imported(
+        request_hash="a" * 64,
+        source_class="AUTHORIZED_LOCAL_EXPORT",
+        status="READY",
+        reasons=(),
+        raw_hashes=(),
+        calendar_hashes=(series.calendar_hash,),
+        retention_until=NOW + timedelta(days=1),
+        symbol=series.symbol,
+        start=series.from_inclusive,
+        end=series.to_exclusive,
+        dataset=fixture.model_copy(
+            update={"series": series, "dataset_sha256": digest(series.model_dump_json())}
+        ),
+    )
+    raw = record.model_dump_json().encode()
+    selection = Selection(
+        symbol="INFY", months=6, record=Input(path=str(tmp_path / "infy.json"), sha256=sha(raw))
+    )
+    job = plan(END, Settings(), tariff(), (selection,), as_of=NOW)
+    assert len(job.family.symbols) == 1115 and job.family.hypotheses == 13380
+    output = tmp_path / "full-family"
+    with (
+        patch("strategy_engine.phase1416.jobs.read_json", return_value=(raw, json.loads(raw))),
+        patch("strategy_engine.phase1416.jobs.evaluate") as simulate,
+    ):
+        with pytest.raises(ValueError, match="^GENUINE_DATA_IMPORT_NOT_AUTHORIZED$"):
+            execute(job, output, now=NOW)
+        simulate.assert_not_called()
+    assert not output.exists()
 
 
 def test_software_change_and_stale_lock_fail_closed(tmp_path: Path) -> None:

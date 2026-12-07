@@ -12,7 +12,14 @@ from strategy_engine.phase14.engine import qualify
 from strategy_engine.phase1415.hardening import ROOT, FamilyBinding, bind_result, frozen_policy
 from strategy_engine.phase1415.research import Dataset, Result
 from strategy_engine.phase1416.imports import canonical, external, publish, sha
-from strategy_engine.phase1416.jobs import Job, checkpoint_rows, execute, load, software
+from strategy_engine.phase1416.jobs import (
+    Job,
+    checkpoint_rows,
+    execute,
+    load,
+    require_offline_result,
+    software,
+)
 
 LOCAL = tuple(
     "apps/strategy-engine/src/strategy_engine/phase1417/" + n
@@ -148,6 +155,9 @@ def row(
     capital: Decimal,
     fingerprint: str | None = None,
 ) -> Row:
+    require_offline_result(result)
+    if data is not None and not data.series.synthetic:
+        raise ValueError("GENUINE_RESEARCH_NOT_AUTHORIZED")
     if bind_result(result, family) != result:
         raise ValueError("UNBOUND_QUALIFICATION_RESULT")
     if result.dataset_hash != (data.dataset_sha256 if data else None):
