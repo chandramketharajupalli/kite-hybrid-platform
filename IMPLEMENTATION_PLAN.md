@@ -1965,6 +1965,49 @@ occurred. Genuine backtesting remains pending written full-universe data
 permission for retrieval, processing and aggregate retention. Genuine
 qualification still gates the 1 January 2027 target.
 
+#### Two-hundred-stock cross-window synthetic controls — 7 December 2026
+
+Ran and independently verified 2,400 fresh S01–S06 evaluations on 400
+full-length datasets for 200 fabricated stock labels. Each stock used
+9,825 six-month and 19,575 twelve-month five-minute candles with identical
+overlapping bars. The 100 added labels came from the frozen universe
+order. The completed run took 1,223.328 seconds and reused zero checkpoints.
+Verification checked all keys, holdout and fold metrics, adjusted Wilson
+bounds and expected gates. All 1,200 aggregate rows and decisions matched
+the pinned 100-stock baseline. The expanded fixture used its own dataset
+identities.
+
+| Synthetic window | Rows verified | Numerical passes | Expected rejections |
+| --- | ---: | ---: | ---: |
+| Six months | 1,200 | 528 | 672 |
+| Twelve months | 1,200 | 480 | 720 |
+
+Of 1,200 stock–strategy pairs, 432 passed both windows, 96 passed only six
+months, 48 passed only twelve months, and 624 passed neither. The
+low-sample, low-win-rate, negative-expectancy and marked-drawdown controls
+rejected 480, 288, 288 and 192 rows, respectively. The six-month-only
+controls failed the longer window's walk-forward gate. The twelve-month-only
+controls failed the shorter window's holdout trade minimum. All rows
+retained `INSUFFICIENT_EVIDENCE`, with zero genuine qualifications.
+
+The first attempt stopped when an added stock's OHLC multiplication
+exceeded the existing ten-place Decimal limit. The correction capped the
+added scale factors at six decimal places and validated 750 distinct candle
+shapes for each added stock within a few minutes. The corrected run saved
+each stock's aggregate block and finished with all 200.
+
+The aggregate matrix, two local runners and verifier are under
+`target/synthetic-200-controls-20261207/` in the original workspace.
+The SHA-256 of `control-matrix.json` is
+`13c9077ab0c494e3e2310aee835ea32c0319bffd2a8a512e0f56b93e5aa238af`.
+The SHA-256 of `verification-result.json` is
+`bb4b05c1cdc9758deb223a815407baa566e94673252778848adc00cda02e13c9`.
+
+No Kite calls, ticket polling or live trading occurred. Genuine
+backtesting remains pending written full-universe data permission for
+retrieval, processing and aggregate retention. Genuine qualification
+still gates the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
