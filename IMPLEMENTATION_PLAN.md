@@ -2776,6 +2776,29 @@ live trades. A post-restart readback remains pending a separately authorized
 launch with the owner ready for the masked prompt. Written historical-data
 permission still gates genuine qualification for the 1 January 2027 target.
 
+#### Readiness-gated scheduled EOD readback ready for approval — 7 December 2026
+
+The fresh read-only verifier waits for one local non-secret `READY`
+confirmation and flushes its PID- and nonce-bound readiness receipt
+before the masked password timer begins. A cancelled, invalid or timed-out
+readiness response leaves password reads and timer starts at zero.
+Database startup follows a separate password-ready receipt. The verifier
+retains the R2 checks for four fills, ten journal entries and the reviewed
+EOD proof using a fresh read-only transaction and one clean shutdown.
+
+Seven offline Java tests passed using synthetic confirmation input. Nine
+offline PowerShell tests passed against the readiness receipt validator.
+The sealed packet passed read-only preflight with zero startups, password
+reads and JDBC attempts. `55442` was stopped, `5432` matched its protected
+identity and prior evidence hashes matched. The runtime directories remain
+empty. The offline tests encountered no unresolved blocker.
+
+Manifest SHA-256 is
+`473ecd1626b26b641c2621ae40b34551e04ec061f1490496407a1c9aef8176c0`.
+The next step is approval of this seal before the one read-only restart.
+Written historical-data permission still gates genuine qualification
+for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
