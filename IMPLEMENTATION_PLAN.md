@@ -2170,6 +2170,40 @@ polling or live trading occurred. Genuine backtesting remains pending
 written data permission, and genuine qualification still gates the
 1 January 2027 target.
 
+#### Twelve-month Python signals through Java paper replay — 7 December 2026
+
+The existing Python signal exporter emitted one INFY signal for each of
+S01–S06 from a fabricated five-minute candle session. Each twelve-month
+envelope used a separately computed Java synthetic qualification
+fingerprint. The Python regression regenerated all six envelopes and
+matched the checked-in fixture. The six-month producer fixture remained
+at its existing digest.
+
+The Java replay ran all six strategies for both qualification windows.
+Each of the 12 cases rejected qualification evidence from the other
+window, then admitted the correctly bound envelope through the existing
+synthetic paper risk flow. Each case verified a quantity-limit rejection
+without journal mutation, an approved reservation without a fabricated
+fill, and two explicit simulated fills. The market-close proof replayed
+against the reconciled journal, with zero open units and reservations.
+Each case used its own in-memory synthetic ledger. The twelve-month
+label refers to the qualification evidence window.
+
+All 21 targeted Python tests and all 72 targeted Java tests passed. Ruff
+and strict mypy passed on the Python test. The twelve-month fixture
+`contracts/fixtures/v1/paper-signal.infy-twelve.synthetic.json` has SHA-256
+`71163e124c3bfb2a5ab41a9d12d26bf420453fbf9d47b800eaabb596c7fe07a2`.
+The receipt `target/paper-infy-twelve-replay-20261207/verification-result.json`
+under the original workspace has SHA-256
+`658e2d4c9dbb6a4e4a117564ccf1e6dbfd27b497345f9086d9c6794549c74930`.
+
+Correcting a local fixture-pin preflight took under a minute before Maven
+ran. The tests assembled no genuine qualifications and started no
+database or application listener. No Kite calls, ticket polling or live
+trading occurred. Genuine backtesting remains pending written data
+permission, and genuine qualification still gates the 1 January 2027
+target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action

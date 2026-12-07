@@ -35,36 +35,46 @@ class PaperInfyStrategyReplayTest {
             new PaperAccount.Id(UUID.fromString("f1460f00-0000-4000-8000-000000000001"));
 
     static List<Arguments> exportedSignals() throws Exception {
-        var envelopes = new ObjectMapper().readTree(
-                CONTRACTS.resolve("fixtures/v1/paper-signal.infy-six.synthetic.json").toFile());
-        assertTrue(envelopes.isArray(), "producer envelopes must be an array");
-
+        var mapper = new ObjectMapper();
         var cases = new ArrayList<Arguments>();
-        var strategies = new ArrayList<String>();
         var eventIds = new HashSet<String>();
         var signalIds = new HashSet<String>();
-        for (var envelope : envelopes) {
-            var event = envelope.path("signal_event");
-            var strategy = event.path("payload").path("strategy_id").asText();
-            assertTrue(eventIds.add(event.path("event_id").asText()), "duplicate export event");
-            assertTrue(signalIds.add(event.path("payload").path("signal_id").asText()), "duplicate export signal");
-            strategies.add(strategy);
-            cases.add(Arguments.of(strategy, envelope));
+        for (int months : List.of(6, 12)) {
+            var suffix = months == 6 ? "six" : "twelve";
+            var envelopes = mapper.readTree(
+                    CONTRACTS.resolve("fixtures/v1/paper-signal.infy-" + suffix + ".synthetic.json").toFile());
+            assertTrue(envelopes.isArray(), "producer envelopes must be an array");
+            var strategies = new ArrayList<String>();
+            for (var envelope : envelopes) {
+                assertEquals(months, envelope.path("research").path("history_window_months").intValue());
+                var event = envelope.path("signal_event");
+                var strategy = event.path("payload").path("strategy_id").asText();
+                assertTrue(eventIds.add(event.path("event_id").asText()), "duplicate export event");
+                assertTrue(signalIds.add(event.path("payload").path("signal_id").asText()), "duplicate export signal");
+                strategies.add(strategy);
+                cases.add(Arguments.of(months, strategy, envelope));
+            }
+            assertEquals(List.of("S01", "S02", "S03", "S04", "S05", "S06"), strategies);
         }
-        assertEquals(List.of("S01", "S02", "S03", "S04", "S05", "S06"), strategies);
         return cases;
     }
 
-    @ParameterizedTest(name = "{0} INFY synthetic replay")
+    @ParameterizedTest(name = "{0} months, {1} INFY synthetic replay")
     @MethodSource("exportedSignals")
-    void replaysEntryRiskExplicitFillsAndMarketClose(String strategy, JsonNode envelope) throws Exception {
+    void replaysEntryRiskExplicitFillsAndMarketClose(int months, String strategy, JsonNode envelope) throws Exception {
         // Each producer fixture represents its own fabricated session for this instrument.
         var fixture = new PaperSignalWorkflowTest.Fixture(ACCOUNT);
         var schedule = PaperEodWorkflowTest.schedule();
         fixture.clock.now = Instant.parse(envelope.path("signal_event").path("event_timestamp").asText());
         var instrument = PaperSignalUniverse.syntheticInstrument("INFY");
-        var qualification = PaperSignalFixtures.qualification("INFY", strategy, instrument, fixture.clock.now);
-        var request = new PaperSignalContractAdapter(CONTRACTS, fixture.clock).parse(envelope.toString(), qualification);
+        var qualification = PaperSignalFixtures.qualification("INFY", strategy, instrument, fixture.clock.now, months);
+        var adapter = new PaperSignalContractAdapter(CONTRACTS, fixture.clock);
+        var otherWindow = PaperSignalFixtures.qualification("INFY", strategy, instrument, fixture.clock.now,
+                months == 6 ? 12 : 6);
+        assertEquals("PAPER_SIGNAL_CONTRACT_REJECTED", assertThrows(IllegalArgumentException.class,
+                () -> adapter.parse(envelope.toString(), otherWindow)).getMessage());
+        var request = adapter.parse(envelope.toString(), qualification);
+        assertEquals(months, request.qualification().historyMonths());
         assertEquals(ACCOUNT, request.accountId());
         assertEquals(fixture.context, request.context());
         assertEquals(instrument, request.signal().instrumentId());

@@ -1,16 +1,18 @@
 """Fabricated candles only. Exports are never genuine qualifications or execution instructions."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
+from uuid import NAMESPACE_URL, uuid5
 
 import pytest
+from test_high_signal_backtest import session_prices
 from test_phase1418 import policy, request
 
 from strategy_engine.domain import SignalEvent
-from strategy_engine.phase14.engine import Series, Session
-from strategy_engine.phase1415.strategies import registry
+from strategy_engine.phase14.engine import FIVE, Candle, Series, Session
+from strategy_engine.phase1415.strategies import entry_signal, registry
 from strategy_engine.phase1460f.signals import export_fixture_signal, synthetic_instrument
 
 
@@ -58,8 +60,6 @@ def test_future_candles_cannot_change_exported_signal() -> None:
     output = exported()
     assert output is not None
     # The same producer arguments/clock are recovered from the existing contract output.
-    from datetime import UTC, datetime
-
     actual = export_fixture_signal(
         changed,
         "S06",
@@ -173,3 +173,77 @@ def test_reviewed_python_java_fixture_is_the_actual_producer_output() -> None:
     )
     fingerprint = "8b35b7d9eb40433be5cc9285eac0131f220b36eafaa6f42440630c25a3d54321"
     assert exported(overrides={"qualification_fingerprint": fingerprint}) == fixture
+
+
+def infy_twelve_month_fixture(fingerprints: dict[str, str]) -> list[dict[str, object]]:
+    start = datetime(2026, 11, 27, 3, 45, tzinfo=UTC)
+    prices = session_prices()
+    end = start + len(prices) * FIVE
+    bars = tuple(
+        Candle(
+            start=start + i * FIVE,
+            open=price,
+            close=price,
+            high=price + Decimal("0.05") if i < 3 else price * Decimal("1.03"),
+            low=price - Decimal("0.05"),
+            volume=10_000,
+            open_interest=None,
+        )
+        for i, price in enumerate(prices)
+    )
+    series = Series(
+        symbol="INFY",
+        instrument_token="990001",
+        source="synthetic-infy-twelve-month-replay",
+        synthetic=True,
+        source_hash="a" * 64,
+        master_hash="b" * 64,
+        calendar_hash="c" * 64,
+        as_of=end,
+        from_inclusive=start,
+        to_exclusive=end,
+        corporate_actions_reviewed=True,
+        sessions=(Session(start=start, end=end),),
+        bars=bars,
+    )
+    result = []
+    for definition in registry():
+        strategy = definition.identifier
+        decision_bar = next(
+            bar for i, bar in enumerate(bars[:-1], 1) if entry_signal(bars[:i], definition)
+        )
+        fixture_id = f"synthetic-infy-twelve-month-replay:{strategy}"
+        envelope = export_fixture_signal(
+            series,
+            strategy,
+            account_id="f1460f00-0000-4000-8000-000000000001",
+            scenario="signal-workflow-fixture",
+            signal_id=str(uuid5(NAMESPACE_URL, f"{fixture_id}:signal")),
+            event_id=str(uuid5(NAMESPACE_URL, f"{fixture_id}:event")),
+            quantity=1,
+            now=decision_bar.end,
+            expires_at=decision_bar.end + timedelta(seconds=5),
+            cash_bound=decision_bar.close * Decimal("1.005") + Decimal(1),
+            history_months=12,
+            qualification_fingerprint=fingerprints[strategy],
+        )
+        assert envelope is not None
+        result.append(envelope)
+    return result
+
+
+def test_twelve_month_infy_fixture_is_the_actual_producer_output_for_all_six_strategies() -> None:
+    fixture = json.loads(
+        (
+            Path(__file__).resolve().parents[3]
+            / "contracts/fixtures/v1/paper-signal.infy-twelve.synthetic.json"
+        ).read_text(encoding="utf-8")
+    )
+    # The Java replay independently checks the qualification fingerprints supplied to Python.
+    fingerprints = {
+        SignalEvent.model_validate(envelope["signal_event"]).payload.strategy_id: envelope[
+            "qualification_fingerprint"
+        ]
+        for envelope in fixture
+    }
+    assert infy_twelve_month_fixture(fingerprints) == fixture
