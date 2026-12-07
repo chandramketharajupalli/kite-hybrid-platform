@@ -212,13 +212,19 @@ class PaperSignalWorkflowTest {
             for(var task:tasks)assertEquals(first,task.get(10,TimeUnit.SECONDS));
         }
         assertEquals(1,f.store.snapshot().orders().size());assertEquals(1,f.store.signalReceipts().size());
+        f.entry(same, "100", "entry-duplicate-source");
         var names=f.universe.members().values().stream().filter(s->!s.equals("AARTIIND")).sorted().limit(5).toList();
         var observations=new HashMap<InstrumentId,PaperAdmissionPolicy.Mark>(f.book.get());
         for(var name:names)observations.put(PaperSignalUniverse.syntheticInstrument(name),new PaperAdmissionPolicy.Mark(d("100"),f.clock.now));
         f.marks(observations);
         for(int i=0;i<4;i++)assertTrue(f.workflow.onSignal(f.request(names.get(i),"S01",1,"100")).paperEligible());
+        assertEquals(1L, f.store.snapshot().positions().get(same.signal().instrumentId()).quantity());
+        assertEquals(4, f.store.snapshot().reservations().size());
+        var beforeDenial = f.workflow.reconcile(f.context, f.account);
         var rejected=f.workflow.onSignal(f.request(names.getLast(),"S02",1,"100"));
-        assertEquals(PaperAdmissionPolicy.Reason.CONCURRENT_POSITION_LIMIT,rejected.admission().reason());assertEquals(5,f.store.snapshot().orders().size());
+        assertEquals(PaperAdmissionPolicy.Reason.CONCURRENT_POSITION_LIMIT, rejected.admission().reason());
+        assertEquals(5, f.store.snapshot().orders().size());
+        assertEquals(beforeDenial, f.workflow.reconcile(f.context, f.account));
     }
     @Test void timeQualificationAndCanonicalUniverseChecksFailClosed() throws Exception {
         var f=new Fixture();f.mark("AARTIIND","100");

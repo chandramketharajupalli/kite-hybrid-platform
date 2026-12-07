@@ -2431,6 +2431,34 @@ cross-stock risk admission in one synthetic session. Genuine full-universe
 historical qualification still requires written data permission for the
 1 January 2027 target.
 
+#### Shared paper portfolio risk across stocks — 7 December 2026
+
+Verified two cross-stock controls using the approved synthetic paper policy
+and a shared in-memory ledger per case. One held symbol and four reserved
+buy symbols exhausted the five-symbol limit. The sixth was denied with
+`CONCURRENT_POSITION_LIMIT` and the reconciled ledger remained identical.
+
+The aggregate case used three filled positions and one pending buy. Rising
+fixture marks and a new buy took proposed exposure to INR 63,315 against
+the INR 60,000 limit. Risk recorded `EXPOSURE_LIMIT` both before the
+reducing sell and while it was reserved. The explicit sell fill reduced
+proposed exposure to INR 49,747.50. A fresh entry was admitted and the
+original denial replayed from its receipt.
+
+At EOD, two pending buys were canceled and the remaining positions were
+closed with explicit fills. The final flat ledger reconciled six fills
+and sixteen journal entries, with a matching close proof and the risk
+halt latched. All 58 targeted offline tests passed in 14.836 seconds.
+No technical blocker arose and there was no database startup, Kite call,
+ticket polling, or live trading.
+
+The local receipt `target/paper-cross-stock-portfolio-20261207/verification-result.json`
+has SHA-256 `1fc43fb5c985435caef47273d1128155da771691ab3ba4134e31be4a697764ab`.
+The next independent check is to carry the shared-portfolio case through
+the existing loopback HTTPS paper workflow. Genuine full-universe
+qualification remains dependent on written historical-data permission
+for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
