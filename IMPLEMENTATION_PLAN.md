@@ -1743,6 +1743,45 @@ for retrieval, processing and aggregate retention under Gmail thread
 `1a24e89eafee9e1d`. Genuine qualification still gates the 1 January 2027
 target.
 
+#### Synthetic 50% qualification sensitivity — 7 December 2026
+
+Tested 50% as a research-only holdout win-rate screen. The existing
+qualification policy still requires 70%. The comparison retained the
+100-trade holdout minimum, positive after-cost expectancy, 10% realized and
+marked drawdown limits, the three walk-forward folds and the family-adjusted
+confidence requirement. It checked each stock–strategy pair separately.
+
+| Synthetic window | Rows checked | At least 50% wins | Exactly 50% wins | Passed every gate at 50% |
+| --- | ---: | ---: | ---: | ---: |
+| Six months | 6,690 | 2,972 | 1,023 | 0 |
+| Twelve months | 6,690 | 2,693 | 744 | 0 |
+
+Every row clearing 50% failed the trade-count, walk-forward and adjusted
+confidence gates. After costs, 113 of those six-month rows and 132 of those
+twelve-month rows also failed expectancy. All of them met the drawdown
+limits. Zero rows reached 70% and zero stock–strategy pairs passed both
+windows at either cutoff. The comparison used the pinned aggregate ledgers
+from the fresh run and matching per-fold evidence from the earlier
+rehearsal. It created zero genuine qualifications.
+
+Sixteen targeted fixture cases passed across both windows. They verified
+the inclusive 50% boundary, stock isolation, zero and negative after-cost
+expectancy, realized and intrabar drawdown, sample size, fold stability and
+adjusted confidence. A profitable fixture at exactly 50% cleared the win-rate
+screen while failing fold stability and confidence. The 65% control passed
+the other numerical gates. All fixture rows remained synthetic.
+All 209 targeted regression tests passed, along with Ruff and strict mypy.
+
+The local comparison receipt is
+`target/p1115-threshold-20261207/threshold-sensitivity.json`
+under the original workspace. Its SHA-256 is
+`78fca65b2abae6dd01fb72c6e3284c044d848679f7c65ae57630e53bbb7f19a1`.
+
+No technical blocker arose. No Kite calls, ticket polling or live trading
+occurred. Genuine backtesting remains pending written full-universe data
+permission for retrieval, processing and aggregate retention. Genuine
+qualification still gates the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as

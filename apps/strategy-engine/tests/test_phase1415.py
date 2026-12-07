@@ -2,6 +2,7 @@ from collections.abc import Generator, Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, localcontext
 from pathlib import Path
+from typing import Literal
 
 import pytest
 from pydantic import ValidationError
@@ -81,8 +82,8 @@ def prices(values: tuple[int, ...]) -> Series:
     return sample(values)
 
 
-def window_data() -> Dataset:
-    w = standard_window(END, 6)
+def window_data(months: Literal[6, 12] = 6) -> Dataset:
+    w = standard_window(END, months)
     series = prices((100, 100, 100, 102, 102, 102))
     # Sparse explicitly synthetic calendar; never represented as genuine NSE history.
     at = w.holdout_start + timedelta(hours=9, minutes=15)

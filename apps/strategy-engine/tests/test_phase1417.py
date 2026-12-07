@@ -4,14 +4,14 @@ import json
 from datetime import timedelta
 from decimal import Decimal, localcontext
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from test_phase14 import sample, tariff
 from test_phase1415 import END, window_data
 
 from strategy_engine.backtest.dataset import digest
-from strategy_engine.phase14.engine import FIVE, Settings, Trade, qualify
+from strategy_engine.phase14.engine import FIVE, Policy, Settings, Trade, qualify
 from strategy_engine.phase1415.hardening import bind_result, family_binding, frozen_policy
 from strategy_engine.phase1415.research import (
     Dataset,
@@ -29,13 +29,20 @@ from strategy_engine.phase1417.qualification import Row, primary, row, run, soft
 D = Decimal
 
 
-def outcomes(wins: int = 70) -> tuple[Trade, ...]:
-    w = standard_window(END, 6)
+def outcomes(
+    wins: int = 70,
+    *,
+    months: Literal[6, 12] = 6,
+    per_fold: int = 100,
+    win_net: int = 1,
+    loss_net: int = -1,
+) -> tuple[Trade, ...]:
+    w = standard_window(END, months)
     trades = []
     for start in w.folds[:-1]:
-        for i in range(100):
+        for i in range(per_fold):
             at = start + timedelta(days=i // 30, hours=9, minutes=15 + 10 * (i % 30))
-            profit = D(1) if i % 100 < wins else D(-1)
+            profit = D(win_net if i < wins else loss_net)
             trades.append(
                 Trade(
                     signal_at=at,
@@ -68,13 +75,20 @@ def risk_fixture() -> Risk:
     )
 
 
-def proof(risk: Risk, wins: int = 70) -> Row:
-    w = standard_window(END, 6)
-    t = outcomes(wins)
+def proof(
+    risk: Risk,
+    wins: int = 70,
+    *,
+    months: Literal[6, 12] = 6,
+    symbol: str = "SBIN",
+    win_net: int = 1,
+) -> Row:
+    w = standard_window(END, months)
+    t = outcomes(wins, months=months, win_net=win_net)
     q = qualify(t, D(10000), w.holdout_start, w.folds, frozen_policy())
     h = summarize(t, D(10000), 86400)
     r = Result(
-        symbol="SBIN",
+        symbol=symbol,
         strategy_id="S06",
         strategy_version=registry()[5].version,
         strategy_hash=registry()[5].fingerprint,
@@ -143,6 +157,113 @@ def test_frozen_threshold_independent_pair(wins: int, accepted: bool) -> None:
     if wins == 69:
         assert "OOS_WIN_RATE_BELOW_THRESHOLD" in p.result.reasons
     assert proof(risk_fixture(), 70).numerical_gate()  # another pair cannot change this evidence
+
+
+@pytest.mark.parametrize("months", [6, 12])
+@pytest.mark.parametrize(
+    "wins,passes_screen,passes_other_gates",
+    [(49, False, False), (50, True, False), (51, True, False), (65, True, True), (70, True, True)],
+)
+def test_hypothetical_50_percent_screen(
+    months: Literal[6, 12], wins: int, passes_screen: bool, passes_other_gates: bool
+) -> None:
+    policy = frozen_policy()
+    assert policy.min_win_rate == D("0.70")
+    with pytest.raises(ValueError, match="INVALID_QUALIFICATION_POLICY"):
+        Policy(min_win_rate=D("0.50"))
+
+    risk = risk_fixture()
+    stock = proof(risk, wins, months=months, win_net=2)
+    control = proof(risk, 70, months=months, symbol="RELIANCE")
+    q = stock.result.qualification
+    assert q is not None
+    assert q.out_of_sample.win_rate == D(wins) / 100
+    assert (q.out_of_sample.win_rate >= D("0.50")) is passes_screen
+
+    # Only the holdout win-rate comparison differs in the research scenario.
+    other_reasons = tuple(r for r in q.reasons if r != "OOS_WIN_RATE_BELOW_THRESHOLD")
+    assert (not other_reasons) is passes_other_gates
+    if wins <= 51:
+        assert set(other_reasons) == {
+            "UNSTABLE_OR_INSUFFICIENT_WALK_FORWARD",
+            "MULTIPLE_TESTING_UNCERTAINTY",
+        }
+    assert stock.numerical_gate() is (wins == 70)
+    assert control.result.symbol != stock.result.symbol and control.numerical_gate()
+    assert stock.status == control.status == "INSUFFICIENT_EVIDENCE"
+
+
+@pytest.mark.parametrize("months", [6, 12])
+def test_after_cost_expectancy_and_realized_drawdown_gates(months: Literal[6, 12]) -> None:
+    w = standard_window(END, months)
+    policy = frozen_policy()
+    capital = Settings().capital
+    trades = outcomes(months=months, win_net=4, loss_net=-6)
+    for fee in (D(1), D(2)):
+        after_costs = tuple(
+            t.model_copy(update={"fees": fee, "net": t.gross - fee}) for t in trades
+        )
+        q = qualify(after_costs, capital, w.holdout_start, w.folds, policy)
+        assert q.out_of_sample.win_rate == D("0.70")
+        assert q.out_of_sample.expectancy == 1 - fee
+        assert q.out_of_sample.drawdown < policy.max_drawdown
+        assert "NON_POSITIVE_NET_EXPECTANCY" in q.reasons and not q.qualified
+
+    trades = outcomes(months=months, win_net=10)
+    shock = trades[70].model_copy(
+        update={"entry": D(2000), "exit": D(800), "gross": D(-1200), "net": D(-1200)}
+    )
+    q = qualify(trades[:70] + (shock,) + trades[71:], capital, w.holdout_start, w.folds, policy)
+    assert q.out_of_sample.win_rate == D("0.70")
+    assert q.out_of_sample.expectancy > 0
+    assert q.out_of_sample.drawdown > policy.max_drawdown
+    assert "DRAWDOWN_LIMIT" in q.reasons and not q.qualified
+
+
+@pytest.mark.parametrize("months", [6, 12])
+def test_sample_fold_and_confidence_gates(months: Literal[6, 12]) -> None:
+    w = standard_window(END, months)
+    policy = frozen_policy()
+    capital = Settings().capital
+    small = qualify(
+        outcomes(30, months=months, per_fold=33), capital, w.holdout_start, w.folds, policy
+    )
+    assert small.out_of_sample.trades == 99
+    assert small.reasons == ("INSUFFICIENT_OOS_TRADES",)
+
+    weak_fold = outcomes(59, months=months)[:100] + outcomes(85, months=months)[100:]
+    walk_forward = qualify(weak_fold, capital, w.holdout_start, w.folds, policy)
+    assert walk_forward.out_of_sample.win_rate > policy.min_win_rate
+    assert walk_forward.reasons == ("UNSTABLE_OR_INSUFFICIENT_WALK_FORWARD",)
+
+    confidence = qualify(outcomes(60, months=months), capital, w.holdout_start, w.folds, policy)
+    assert confidence.out_of_sample.win_rate >= D("0.50")
+    assert confidence.adjusted_wilson_lower <= 0.50
+    assert set(confidence.reasons) == {
+        "OOS_WIN_RATE_BELOW_THRESHOLD",
+        "MULTIPLE_TESTING_UNCERTAINTY",
+    }
+
+
+@pytest.mark.parametrize("months", [6, 12])
+def test_intrabar_drawdown_risk_gate(months: Literal[6, 12]) -> None:
+    data = window_data(months)
+    series = data.series
+    bars = series.bars
+    stressed = bars[4].model_copy(update={"low": D(80)})
+    series = series.model_copy(update={"bars": (*bars[:4], stressed, *bars[5:])})
+    data = data.model_copy(
+        update={"series": series, "dataset_sha256": digest(series.model_dump_json())}
+    )
+    w = standard_window(END, months)
+    policy = frozen_policy()
+    result = evaluate(
+        series.symbol, registry()[5], w, data, Settings(quantity=80), tariff(), policy
+    )
+    assert result.holdout is not None and result.holdout.basic.trades == 1
+    assert result.holdout.basic.drawdown < policy.max_drawdown
+    assert "MARKED_DRAWDOWN_LIMIT" in result.reasons and "DRAWDOWN_LIMIT" not in result.reasons
+    assert primary(result) == "INSUFFICIENT_EVIDENCE"
 
 
 def test_samples_confidence_and_full_family() -> None:
