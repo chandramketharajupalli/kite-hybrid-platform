@@ -2545,6 +2545,35 @@ in a separately authorized cycle. Genuine full-universe qualification
 still requires written historical-data permission for the 1 January
 2027 target.
 
+#### Durable concurrent paper admission attempt — 7 December 2026
+
+The disposable fixture compiled with the installed JDK 21 and passed
+Java artifact and stopped-cluster preflight. It targets one fresh
+database and restricted role for the test. The fixture requires two
+distinct PostgreSQL backends to reach the application's account row
+lock in each race. Its final checks require four fills, 14 journal
+entries and one EOD close proof from a fresh read-only connection.
+
+The single owner launch ended at `LOCAL_PASSWORDS` with
+`PASSWORD_GATE_CHILD_EXIT`. The worker recorded one masked read attempt
+and returned exit code 2 before publishing password readiness. Its
+93.2-second cycle is consistent with the 90-second local prompt timeout.
+The worker recorded a generic failure code and made zero JDBC connection
+attempts, so no database authentication was evaluated. There were zero
+startups, workflow attempts and retries. Independent metadata confirmed
+`55442` stayed shut down, `18088` stayed free, the protected `5432`
+service and listeners kept their identity, and pinned earlier receipts
+matched. The in-memory HTTPS replay remains passing. The durable races,
+fills and EOD proof from this fixture are pending.
+
+The local receipt
+`target/paper-durable-concurrent-55442-20261207/approved-run-verification.json`
+has SHA-256 `b67bfb207067bcf85e0d994af6672597d959122a562bea16fed49f52a7bee34b`.
+The pending paper task is the durable race with the owner ready at the
+masked prompt before a separately authorized launch. Written historical
+data permission still gates genuine qualification for the 1 January
+2027 target. No Kite calls, ticket polling or live trading occurred.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
