@@ -1,5 +1,7 @@
 package com.kitehybrid.platform.paper.infrastructure.monitoring;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.paper.application.*;
 import com.kitehybrid.platform.paper.domain.*;
@@ -24,6 +26,8 @@ import org.springframework.web.bind.annotation.*;
 @Profile("paper & !production")
 @ConditionalOnExpression("${paper.control.enabled:false} and ${paper.monitoring.enabled:false} and ${paper.runtime.enabled:false}")
 public final class PaperControlController {
+    private static final ObjectMapper COMMAND_JSON = new ObjectMapper().findAndRegisterModules()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
     private final PaperMonitoringController monitoring;
     private final ObjectProvider<EntraDevelopmentAuthenticationProperties> policy;
     private final ObjectProvider<OperatorSessionRegistryPort> registry;
@@ -57,27 +61,27 @@ public final class PaperControlController {
     public record FillRequest(PaperSignalRequest signal, String fillKey, PaperFill fill) { }
     public record ExitRequest(PaperSignalRequest signal, PaperAutomatedWorkflow.ExitInstruction instruction) { }
     public record ExitFillRequest(PaperSignalRequest signal, PaperAutomatedWorkflow.ExitInstruction instruction, String fillKey, PaperFill fill) { }
-    @PostMapping("/api/paper/v1/control/{action}")
-    public ResponseEntity<?> invoke(@PathVariable String action, @RequestBody com.fasterxml.jackson.databind.JsonNode body, HttpServletRequest request) {
+    @PostMapping(value = "/api/paper/v1/control/{action}", consumes = {"application/json", "application/*+json"})
+    public ResponseEntity<?> invoke(@PathVariable String action, @RequestBody byte[] json, HttpServletRequest request) {
         if (!authorized(request)) return result(403, Map.of("code","PAPER_CONTROL_DENIED"));
         try {
-            var mapper=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules()
-                    .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+            // Parse decimals before binding the command so qualification fold totals remain exact.
+            var body = COMMAND_JSON.readTree(json);
             Object outcome=switch(action){
-                case "fixtures" -> { var f=mapper.treeToValue(body,Fixture.class);if(f.marks()==null||f.marks().isEmpty()||f.marks().size()>1115)throw new IllegalArgumentException();
+                case "fixtures" -> { var f=COMMAND_JSON.treeToValue(body,Fixture.class);if(f.marks()==null||f.marks().isEmpty()||f.marks().size()>1115)throw new IllegalArgumentException();
                     var marks=new HashMap<InstrumentId,PaperAdmissionPolicy.Mark>();for(var m:f.marks()){
                         if(marks.put(new InstrumentId(m.instrumentId()),new PaperAdmissionPolicy.Mark(m.price(),m.observedAt()))!=null)throw new IllegalArgumentException();}
                     fixtures.observe(marks,f.provenance());yield Map.of("accepted",marks.size()); }
-                case "signal" -> {var signal=mapper.treeToValue(body,PaperSignalRequest.class);requireAccount(signal);yield workflow.onSignal(signal);}
-                case "recover" -> risk.recover(ACCOUNT,mapper.treeToValue(body,PaperRiskAdmissionCoordinator.RecoveryAuthorization.class));
-                case "initialize" -> {var s=mapper.treeToValue(body,SessionRequest.class);yield initialization.initialize(context(s),ACCOUNT,schedule(s),s.authorization());}
-                case "rollover" -> {var s=mapper.treeToValue(body,SessionRequest.class);yield lifecycle.rollover(context(s),ACCOUNT,calendar,schedule(s),s.authorization(),s.review());}
-                case "eod" -> {var s=mapper.treeToValue(body,SessionRequest.class);yield workflow.advanceEod(context(s),ACCOUNT,schedule(s));}
-                case "close" -> {var s=mapper.treeToValue(body,SessionRequest.class);yield lifecycle.closeSession(context(s),ACCOUNT,schedule(s),s.review());}
-                case "reconcile" -> {var s=mapper.treeToValue(body,SessionRequest.class);yield workflow.reconcile(context(s),ACCOUNT);}
-                case "entry-fill" -> {var f=mapper.treeToValue(body,FillRequest.class);requireAccount(f.signal());yield workflow.recordEntryEvidence(f.signal(),f.fillKey(),f.fill(),currentSchedule());}
-                case "exit" -> {var e=mapper.treeToValue(body,ExitRequest.class);requireAccount(e.signal());yield workflow.onExitObservation(e.signal(),e.instruction(),currentSchedule());}
-                case "exit-fill" -> {var f=mapper.treeToValue(body,ExitFillRequest.class);requireAccount(f.signal());yield workflow.recordExitEvidence(f.signal(),f.instruction(),f.fillKey(),f.fill(),currentSchedule());}
+                case "signal" -> {var signal=COMMAND_JSON.treeToValue(body,PaperSignalRequest.class);requireAccount(signal);yield workflow.onSignal(signal);}
+                case "recover" -> risk.recover(ACCOUNT,COMMAND_JSON.treeToValue(body,PaperRiskAdmissionCoordinator.RecoveryAuthorization.class));
+                case "initialize" -> {var s=COMMAND_JSON.treeToValue(body,SessionRequest.class);yield initialization.initialize(context(s),ACCOUNT,schedule(s),s.authorization());}
+                case "rollover" -> {var s=COMMAND_JSON.treeToValue(body,SessionRequest.class);yield lifecycle.rollover(context(s),ACCOUNT,calendar,schedule(s),s.authorization(),s.review());}
+                case "eod" -> {var s=COMMAND_JSON.treeToValue(body,SessionRequest.class);yield workflow.advanceEod(context(s),ACCOUNT,schedule(s));}
+                case "close" -> {var s=COMMAND_JSON.treeToValue(body,SessionRequest.class);yield lifecycle.closeSession(context(s),ACCOUNT,schedule(s),s.review());}
+                case "reconcile" -> {var s=COMMAND_JSON.treeToValue(body,SessionRequest.class);yield workflow.reconcile(context(s),ACCOUNT);}
+                case "entry-fill" -> {var f=COMMAND_JSON.treeToValue(body,FillRequest.class);requireAccount(f.signal());yield workflow.recordEntryEvidence(f.signal(),f.fillKey(),f.fill(),currentSchedule());}
+                case "exit" -> {var e=COMMAND_JSON.treeToValue(body,ExitRequest.class);requireAccount(e.signal());yield workflow.onExitObservation(e.signal(),e.instruction(),currentSchedule());}
+                case "exit-fill" -> {var f=COMMAND_JSON.treeToValue(body,ExitFillRequest.class);requireAccount(f.signal());yield workflow.recordExitEvidence(f.signal(),f.instruction(),f.fillKey(),f.fill(),currentSchedule());}
                 default -> throw new IllegalArgumentException();
             };
             return result(200,outcome);

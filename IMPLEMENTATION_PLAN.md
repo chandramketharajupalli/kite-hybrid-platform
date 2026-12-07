@@ -2280,6 +2280,42 @@ synthetic loopback HTTPS workflow. Genuine backtesting and qualification
 remain pending written data permission for the applicable scope, which
 still gates the 1 January 2027 target.
 
+#### Computed qualifications through synthetic loopback HTTPS — 7 December 2026
+
+Replayed the Python S06 signal envelopes and computed qualifications through
+the existing Spring-filtered HTTPS harness at `127.0.0.1:18088`. The
+six- and twelve-month cases each used a fresh in-memory paper ledger and
+24 requests over verified TLS. The first six-month run stopped at the
+quantity-risk check because the default JSON tree decoder rounded
+qualification decimals. Reproducing and correcting the blocker took about
+five minutes. The paper control endpoint now decodes decimals directly as
+`BigDecimal`. Both new HTTP regressions verify exact signal and
+qualification fingerprints and risk approval for the original INFY
+envelope. All 89 targeted Java tests passed.
+
+| Window | Risk checks | Fills and EOD |
+| --- | --- | --- |
+| Six months | TCS qualification denied before risk or ledger mutation. Oversized INFY denied by the quantity limit. One-unit entry and EOD reduction approved. | Two explicit fills and one matching EOD proof |
+| Twelve months | TCS qualification denied before risk or ledger mutation. Oversized INFY denied by the quantity limit. One-unit entry and EOD reduction approved. | Two explicit fills and one matching EOD proof |
+
+Each window closed with zero open units and reservations, four journal
+entries, cash of 99,998 and realized net P&L of −2. Both close proofs
+matched the reconciled ledger hashes. Signal, fill and close replays
+preserved the results. Admission alone created no fill. Missing fixture
+admission, a non-paper route and a missing CSRF token were denied before
+repository access. Both HTTPS listeners closed, and the observed 5432
+endpoints and owner PID matched the preflight snapshot.
+
+The local receipt
+`target/computed-paper-https-20261207/verification-result.json` has
+SHA-256 `a57b8d49b5214e40cd21c9a7059c2d4f1b7c8ace4ac17c7da7daaa40f8241b28`.
+This run used in-memory state and made no database starts, Kite calls,
+ticket polls or live trades. The next paper validation is durable
+readback of this handoff using the existing disposable PostgreSQL workflow.
+Genuine full-universe historical execution remains dependent on written
+data permission. Genuine qualification still gates the 1 January 2027
+target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action

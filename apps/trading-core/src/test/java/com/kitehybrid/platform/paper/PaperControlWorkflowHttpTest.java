@@ -4,29 +4,42 @@ import com.fasterxml.jackson.databind.*;
 import com.kitehybrid.platform.order.domain.command.OrderSide;
 import com.kitehybrid.platform.paper.application.*;
 import com.kitehybrid.platform.paper.domain.*;
+import com.kitehybrid.platform.paper.infrastructure.PaperSignalContractAdapter;
 import com.kitehybrid.platform.paper.infrastructure.monitoring.*;
 import com.kitehybrid.platform.paper.infrastructure.runtime.PaperRuntimeGuard;
 import com.kitehybrid.platform.trading.application.*;
 import com.kitehybrid.platform.trading.domain.OperatorPrincipal.Permission;
 import com.kitehybrid.platform.trading.infrastructure.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.time.*;
 import java.util.*;
-import org.junit.jupiter.api.*;
+import java.util.stream.StreamSupport;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import static com.kitehybrid.platform.paper.PaperSignalFixtures.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class PaperControlWorkflowHttpTest {
-    @SuppressWarnings("unchecked") @Test void httpCommandWorkflowReconcilesAndRecordsMarketClose() throws Exception {
-        var account=new PaperAccount.Id(PaperRuntimeGuard.ACCOUNT);var f=new PaperSignalWorkflowTest.Fixture(account);
+    private record HttpFixture(MockMvc mvc, ObjectMapper mapper, MockHttpSession session) { }
+
+    @SuppressWarnings("unchecked")
+    private static HttpFixture httpFixture(PaperSignalWorkflowTest.Fixture f) {
+        var account=f.account;
         var handle="synthetic_session_binding_1234567890";var now=f.clock.instant();
         var permissions=Set.of(Permission.POSITIONS_READ,Permission.ORDERS_READ,Permission.RISK_READ,Permission.PAPER_CONTROL);
         var settings=new EntraDevelopmentAuthenticationProperties(true,"issuer","client","subject",null,null,null,null,null,null,null,null,
@@ -43,6 +56,18 @@ class PaperControlWorkflowHttpTest {
                 new PaperSessionLifecycle(f.store,f.clock),f.store,PaperEodWorkflowTest.calendar(),f.clock,env);
         var mvc=MockMvcBuilders.standaloneSetup(controller).build();var mapper=new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         var http=new MockHttpSession();http.setAttribute(EntraDevelopmentAuthenticationController.class.getName()+".handle",handle);
+        return new HttpFixture(mvc, mapper, http);
+    }
+
+    @Test
+    void httpCommandWorkflowReconcilesAndRecordsMarketClose() throws Exception {
+        var account = new PaperAccount.Id(PaperRuntimeGuard.ACCOUNT);
+        var f = new PaperSignalWorkflowTest.Fixture(account);
+        var now = f.clock.instant();
+        var web = httpFixture(f);
+        var mvc = web.mvc();
+        var mapper = web.mapper();
+        var http = web.session();
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated("operator",null,List.of()));
         try{
             var signal=f.request("AARTIIND","S01",10,"100");var provenance=provenance("fabricated","c".repeat(64),now,now.plusSeconds(5));
@@ -94,8 +119,66 @@ class PaperControlWorkflowHttpTest {
             assertEquals(riskRevision, f.store.control().revision());
         }finally{SecurityContextHolder.clearContext();}
     }
-    private static void call(org.springframework.test.web.servlet.MockMvc mvc,ObjectMapper mapper,MockHttpSession session,String action,Object body)throws Exception{
-        mvc.perform(post("/api/paper/v1/control/"+action).session(session).secure(true).contentType("application/json").content(mapper.writeValueAsBytes(body))
+    @ParameterizedTest
+    @ValueSource(ints = {6, 12})
+    void httpAdmissionPreservesComputedQualificationAndSignalFingerprints(int months) throws Exception {
+        var signal = computedInfySignal(months);
+        var f = new PaperSignalWorkflowTest.Fixture(signal.accountId());
+        f.clock.now = signal.signal().timestamp();
+        var web = httpFixture(f);
+        f.mark("INFY", signal.signal().referencePrice().toPlainString());
+
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated("operator", null, List.of()));
+        try {
+            call(web.mvc(), web.mapper(), web.session(), "signal", signal)
+                    .andExpect(jsonPath("$.reason").value("SYNTHETIC_PAPER_ONLY"))
+                    .andExpect(jsonPath("$.admission.reason").value("APPROVED"))
+                    .andExpect(jsonPath("$.fingerprint").value(signal.fingerprint()));
+
+            var stored = f.store.signalReceipts().get(signal.key());
+            assertNotNull(stored);
+            assertEquals(signal.fingerprint(), stored.fingerprint());
+            assertEquals(signal.qualification().fingerprint(), stored.request().qualification().fingerprint());
+            assertEquals(PaperOrder.State.RESERVED, f.store.snapshot().orders().get(signal.orderId()).state());
+            assertTrue(f.store.snapshot().fills().isEmpty());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private static PaperSignalRequest computedInfySignal(int months) throws Exception {
+        var contracts = Path.of(System.getProperty("contracts.dir"));
+        var fixtures = contracts.resolve("fixtures/v1");
+        var captureBytes = Files.readAllBytes(fixtures.resolve("paper-causal-qualification.synthetic.json"));
+        var hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(captureBytes));
+        var mapper = new ObjectMapper();
+        var capture = mapper.readTree(captureBytes);
+        var signals = mapper.readTree(Files.readAllBytes(
+                fixtures.resolve("paper-signal.causal-qualification.synthetic.json")));
+        assertEquals(hash, signals.required("qualification_capture_sha256").textValue());
+
+        var row = StreamSupport.stream(capture.required("results").spliterator(), false)
+                .filter(value -> "INFY".equals(value.required("symbol").textValue())
+                        && months == value.required("months").intValue())
+                .findFirst().orElseThrow();
+        var instrument = PaperSignalUniverse.syntheticInstrument("INFY").value().toString();
+        var envelope = StreamSupport.stream(signals.required("signals").spliterator(), false)
+                .filter(value -> months == value.required("research").required("history_window_months").intValue()
+                        && instrument.equals(value.required("signal_event").required("payload")
+                                .required("instrument_id").textValue()))
+                .findFirst().orElseThrow();
+
+        var time = Instant.parse(envelope.required("signal_event").required("event_timestamp").textValue());
+        var qualification = PaperCausalQualificationReplayTest.qualification(capture, row, hash, time);
+        assertTrue(qualification.fixtureChecksPassed());
+        return new PaperSignalContractAdapter(contracts, Clock.fixed(time, ZoneOffset.UTC))
+                .parse(envelope.toString(), qualification);
+    }
+
+    private static ResultActions call(MockMvc mvc, ObjectMapper mapper, MockHttpSession session, String action,
+            Object body) throws Exception {
+        return mvc.perform(post("/api/paper/v1/control/"+action).session(session).secure(true).contentType("application/json").content(mapper.writeValueAsBytes(body))
                 .with(r->{r.setServerName("localhost");r.setServerPort(8443);r.setRemoteAddr("127.0.0.1");return r;})).andExpect(status().isOk());
     }
 }

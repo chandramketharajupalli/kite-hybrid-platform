@@ -1,11 +1,11 @@
 package com.kitehybrid.platform.paper.infrastructure.monitoring;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.paper.application.*;
 import com.kitehybrid.platform.trading.application.*;
 import com.kitehybrid.platform.trading.domain.OperatorPrincipal.Permission;
 import com.kitehybrid.platform.trading.infrastructure.*;
+import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.*;
@@ -51,22 +51,23 @@ class PaperControlControllerTest {
          "provenance":{"sourceIdentity":"fabricated","fingerprint":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
          "observedAt":"2026-10-05T04:05:00Z","expiresAt":"2026-10-05T04:05:05Z","origin":"SYNTHETIC_FIXTURE","retention":"SYNTHETIC_ONLY"}}
         """;}
-    @Test void onlyControlGrantCanLoadSyntheticFixture() throws Exception {
-        var json=new ObjectMapper().readTree(payload());
+    @Test void onlyControlGrantCanLoadSyntheticFixture() {
+        var json=payload().getBytes(StandardCharsets.UTF_8);
         assertEquals(200,controller.invoke("fixtures",json,request).getStatusCode().value());assertEquals(1,book.get().size());
         session=new OperatorSessionRegistryPort.Session(session.digest(),session.event(),session.absoluteExpiresAt(),session.lastActivityAt(),session.inactivity(),Set.of(Permission.RISK_READ),session.accounts(),session.policyVersion(),false,session.revision());
         assertEquals(403,controller.invoke("fixtures",json,request).getStatusCode().value());
     }
-    @Test void unauthenticatedAndNonSyntheticEvidenceFailClosed() throws Exception {
-        var mapper=new ObjectMapper();SecurityContextHolder.clearContext();
-        assertEquals(403,controller.invoke("fixtures",mapper.readTree(payload()),request).getStatusCode().value());
+    @Test void unauthenticatedAndNonSyntheticEvidenceFailClosed() {
+        SecurityContextHolder.clearContext();
+        assertEquals(403,controller.invoke("fixtures",payload().getBytes(StandardCharsets.UTF_8),request).getStatusCode().value());
         SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated("operator",null,List.of()));
-        assertEquals(400,controller.invoke("fixtures",mapper.readTree(payload().replace("SYNTHETIC_FIXTURE","LOCAL_UNVERIFIED")),request).getStatusCode().value());
+        var unverified=payload().replace("SYNTHETIC_FIXTURE","LOCAL_UNVERIFIED").getBytes(StandardCharsets.UTF_8);
+        assertEquals(400,controller.invoke("fixtures",unverified,request).getStatusCode().value());
         assertTrue(book.get().isEmpty());
     }
-    @Test void configuredAccountMustMatchOwnerApprovedOperatorAccount() throws Exception {
+    @Test void configuredAccountMustMatchOwnerApprovedOperatorAccount() {
         environment.setProperty("paper.monitoring.operator-account","other-account");
-        assertEquals(403,controller.invoke("fixtures",new ObjectMapper().readTree(payload()),request).getStatusCode().value());
+        assertEquals(403,controller.invoke("fixtures",payload().getBytes(StandardCharsets.UTF_8),request).getStatusCode().value());
         assertTrue(book.get().isEmpty());
     }
 }
