@@ -2675,6 +2675,14 @@ and no listener. The protected `5432` service and loopback listeners
 matched their recorded identities. Earlier durable receipts matched
 their hashes. Metadata verification took less than five minutes.
 
+Follow-up static checks matched all 65 sealed artifacts, 15 prior artifact
+pins and seven configuration or helper hashes. The launcher parsed and
+the run directory was empty. Available Windows event metadata contained
+no matching exit or error record for the owner PID. The launcher prints
+pre-admission failures to the console and persists a cycle receipt only
+after admission, so the existing console result is the remaining source
+for the precise failure code.
+
 The in-memory delayed-fill and review-gate result still passes. Durable
 fills, the reviewed close proof and shutdown from this attempt remain
 unverified. The next step is to record the fixed console result from the
