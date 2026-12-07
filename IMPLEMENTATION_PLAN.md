@@ -2750,6 +2750,32 @@ for the paper readiness review. Genuine backtesting still awaits written
 historical-data permission, which gates qualification for the 1 January
 2027 target. The cycle made zero Kite calls, ticket polls or live trades.
 
+#### Scheduled EOD read-only restart stopped before startup — 7 December 2026
+
+The sealed readback verified prior R2 receipts and the exact read-only
+startup arguments. An offline check accepted the pinned loopback start
+vector and rejected five malformed vectors. The restart verifier was
+bound to `paper_scheduled_eod_20261207` and the existing reviewed proof.
+It used the retained disposable administrator prompt because R2 generated
+its restricted app-role password in memory.
+
+The single launch ended after 102.2 seconds. The worker reported
+`LOCAL_PASSWORD_TIMEOUT` during its one masked read and exited with code 2
+before opening a JDBC connection or starting the database. Both durable
+recorder receipts and their binding to the child cycle and exit verified.
+Independent checks confirmed `55442` stayed stopped, `5432` retained its
+protected identity, and earlier evidence matched. The readback remains
+unverified after restart. The original R2 durable fills and reviewed proof
+remain verified from that earlier cycle.
+
+The local receipt
+`target/paper-durable-scheduled-eod-readback-55442-20261207/approved-run-verification.json`
+has SHA-256 `b31d5bf4285ce2edf444fa1f0261d43db731a12d374b5d6c4f8e32d9a5032dce`.
+There were zero SQL writes, startups, retries, Kite calls, ticket polls or
+live trades. A post-restart readback remains pending a separately authorized
+launch with the owner ready for the masked prompt. Written historical-data
+permission still gates genuine qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
