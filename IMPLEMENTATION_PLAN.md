@@ -1624,6 +1624,47 @@ processing and retention. Written full-universe permission and genuine
 qualification still gate the 1 January 2027 target. No Kite calls,
 ticket polling or live trading occurred.
 
+#### Full-universe offline historical runner — 7 December 2026
+
+The `strategy_engine.phase1460b.historical_runner` command uses the existing
+causal evaluator, frozen NSE universe, S01–S06 and qualification policy. It
+pins the 1 December 2026 IST cutoff from the Zerodha request. A genuine-mode
+invocation returned exit 2 and `GENUINE_RESEARCH_NOT_AUTHORIZED` before
+reading inputs or creating output. No provider or credential path is wired.
+
+The offline command ran all 13,380 combinations. For each stock it used a
+six-bar fabricated session on 16 November 2026 in both windows and another
+on 16 March 2026 in the twelve-month window. The six-month window reused
+the same overlapping candle objects. These sparse fixtures exercise execution,
+window slicing and reporting. The separate full-length synthetic run above
+covers the larger candle workload.
+
+| Synthetic window | Verified qualification rows | Closed simulated trades |
+| --- | ---: | ---: |
+| Six months | 6,690 | 2,230 |
+| Twelve months | 6,690 | 4,460 |
+
+CSV and JSON agreed on all ordered keys and values. Every row was synthetic
+and `INSUFFICIENT_EVIDENCE`, with zero genuine qualifications. The ledger
+contains holdout aggregates and status. Raw candles and trade-level details
+stay in memory. The report receipt verifies both ledger hashes. Evidence is
+in `target/p1115-offline-20261207/report-verified/` under the original workspace,
+outside the `develop` checkout. The SHA-256 of `run-summary.json` is
+`4b1cd7cc171fa75a2ced9465b43bb2f28dcd2c810dec2b8ac4c533ab3aae17cf`.
+
+With `apps/strategy-engine/src` on `PYTHONPATH`, the offline command is
+`python -B -m strategy_engine.phase1460b.historical_runner --mode offline`
+with `--costs` pointing to a local synthetic tariff JSON and `--output`
+pointing to a fresh directory outside the checkout.
+
+The first rehearsal exposed a missing open-interest field in the fabricated
+bars. The fixture now supplies an explicit absent value. The corrected run
+and 40 targeted tests passed, along with Ruff and strict mypy. No Kite calls,
+ticket polling or live trading occurred. Keep genuine acquisition blocked
+pending written permission covering retrieval, processing and aggregate
+retention under Gmail thread `1a24e89eafee9e1d`. Genuine data permission and
+qualification still gate the 1 January 2027 target.
+
 #### Paper signal session boundaries — 6 December 2026
 
 The synthetic paper signal exporter could treat the first available candle as
