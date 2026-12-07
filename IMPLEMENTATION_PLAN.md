@@ -2719,6 +2719,37 @@ or live trades occurred. The next step is owner approval of this seal before
 the one disposable startup. Written historical-data permission still
 gates genuine qualification for the 1 January 2027 target.
 
+#### Scheduled EOD recorder R2 verified on 55442 — 7 December 2026
+
+The owner ran the approved seal once in 53.9 seconds. The durable
+pre-admission and exit receipts matched the manifest, recorder process
+and nonce. The recorder bound the cycle digest to the observed child,
+which exited with code zero. There were zero retries.
+
+In the synthetic session, the scheduler canceled one pending entry and
+waited for distinct sell evidence on two holdings. One sell arrived
+before the 15:15 IST target and the other arrived one second after it.
+The deadline incident stayed latched through market close. The scheduler
+withheld the proof until explicit review, then replay preserved the
+reviewed close proof and reconciled ledger.
+
+A fresh read-only JDBC transaction verified four durable fills, ten
+journal entries, the incident history and one reviewed EOD proof. The
+account finished flat with zero reservations, INR 99,995 cash and
+INR −5 realized net P&L. The worker closed all 71 JDBC connections.
+Independent metadata verified that the recorder, child and disposable
+postmaster exited, the `55442` listener was absent, and the cluster
+state was `shut down`. The protected `5432` listener identity and
+earlier evidence hashes matched.
+
+The local receipt
+`target/paper-durable-scheduled-eod-55442-20261207-r2/approved-run-verification.json`
+has SHA-256 `724d09e0ee8daf2257423ea624eaaf2d3233a66fc35f73fcfbd8c6f57863920a`.
+There was no runtime blocker. The verified scheduled close is available
+for the paper readiness review. Genuine backtesting still awaits written
+historical-data permission, which gates qualification for the 1 January
+2027 target. The cycle made zero Kite calls, ticket polls or live trades.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
