@@ -1564,7 +1564,10 @@ handling is still required for the 1 January 2027 target.
 
 #### Full-universe Zerodha permission request — 7 December 2026
 
-**Status** Draft ready for owner review. Unsent.
+**Status** Sent once on 7 December 2026. Awaiting written permission.
+
+Gmail confirmed the send to `kiteconnect@zerodha.com`. The message and thread
+reference is `1a24e89eafee9e1d`.
 
 The proposed windows use the same 1 December 2026 IST cutoff as the verified
 synthetic run. The 12-month span contains 261 weekdays, so one request per
@@ -1614,11 +1617,12 @@ proposed bounds, subject to written permission and provider limits.
 >
 > Thank you.
 
-The draft was checked against the frozen stock inventory and both date
-windows. No technical blocker arose during drafting. The next step is owner
-review before sending. Genuine acquisition remains disabled. Written
-full-universe permission and genuine qualification still gate the
-1 January 2027 target. No Kite calls, ticket polling or live trading occurred.
+The approved text was checked against the frozen stock inventory and both
+date windows, then sent as a separate message. No technical blocker arose.
+Keep genuine acquisition on hold until a written decision covers retrieval,
+processing and retention. Written full-universe permission and genuine
+qualification still gate the 1 January 2027 target. No Kite calls,
+ticket polling or live trading occurred.
 
 #### Paper signal session boundaries — 6 December 2026
 
