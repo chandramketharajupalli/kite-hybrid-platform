@@ -2932,6 +2932,38 @@ EOD proof. It requires separate approval because it uses a different proof.
 Written historical-data permission remains the external dependency for
 genuine qualification and the 1 January 2027 target.
 
+#### Reviewed EOD rollover and recovery gate verified on 55442 — 8 December 2026
+
+The fresh `paper_reviewed_rollover_20261208` fixture pinned the 27 and
+30 November sessions and both intervening non-trading days before the
+first trade. The offline rehearsal and 21 focused lifecycle, scheduler
+and EOD tests passed. The single owner run completed in 64.0 seconds.
+
+The workflow required the matching review reference to roll forward and
+rejected new execution with `PAPER_RECOVERY_REQUIRED`. A fresh read-only
+JDBC transaction verified the sole reviewed EOD proof, all four fills,
+ten journal entries, and the risk revision transition from 6 to 7 across
+eight history rows. The rollover preserved the proof and ledger. The
+account was flat with zero reservations and opening equity of `99995`.
+The emergency stop and risk halt stayed active, with entries and reductions
+disabled and the recovery epoch empty. The reconciliation and proof ledger
+hashes both matched `b9f07db5964e66f11060583c2b44f63cb126494f66969dfe55c353fc961aa535`.
+
+One startup, workflow and clean shutdown verified. Both recorder receipts
+matched the seal and the child exited with code 0. The postmaster exited,
+`55442` had no listener or PID file, and `5432` retained its service and
+listener identities. All 68 sealed artifacts and 19 earlier receipt hashes
+matched. There were zero retries, Kite calls, ticket polls or live trades.
+The local verification receipt is
+`target/paper-durable-reviewed-rollover-55442-20261208/approved-run-verification.json`
+with SHA-256 `b03619a8ce8d66f677b1c7ca534084f7acc6538dc581e31981d488025e4974ad`.
+
+The fresh two-session fixture resolved the calendar blocker for this test.
+No new technical blocker arose. The next synthetic validation is explicit
+recovery from the reviewed rollover before admitting next-session signals.
+Written historical-data permission still gates genuine qualification for
+the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
