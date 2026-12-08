@@ -3380,6 +3380,34 @@ No runtime blocker arose. The next synthetic check is a read-only restart
 of the third-session gate. Written historical-data permission remains
 the dependency for genuine backtesting and qualification for 1 January 2027.
 
+#### Third-session recovery gate verified after read-only restart — 8 December 2026
+
+One read-only restart of disposable PostgreSQL `55442` completed in 26.3
+seconds using one masked prompt. One JDBC transaction verified a fresh
+postmaster and read-only settings at both the server and transaction levels.
+
+The durable ledger matched the approved rollover, including four fills,
+eight journal entries and both EOD proofs. The second proof matched ledger
+reconciliation at
+`de5a575d9c85053aadecbfc3f5f8a980169bafa76068e07b71ed60392963ff5c`.
+On the third session, risk revision 7 retained the emergency stop, risk
+halt, disabled entry and reduction authority, and empty recovery epoch.
+The readback confirmed the fail-closed state and the absence of third-session
+admission receipts or a close proof. The account remained flat with zero
+reservations.
+
+Clean shutdown was verified by postmaster exit and the absence of the
+`55442` listener and PID file. The protected `5432` service and listeners,
+all 115 prior receipt hashes, and both the preceding and restart seals
+matched. There were zero SQL writes, retries, Kite calls, ticket polls or
+live trades. The local verification receipt is
+`target/paper-durable-infy-three-session-rollover-readback-55442-20261208/approved-run-verification.json`
+with SHA-256 `62e37c46defb69c4fa59d06f475d1e7b7f13afd664ced39a355ea93de57a7b80`.
+
+No runtime blocker arose. Explicit paper recovery is the next synthetic
+step for this fixture. Written historical-data permission remains the
+dependency for genuine backtesting and qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
