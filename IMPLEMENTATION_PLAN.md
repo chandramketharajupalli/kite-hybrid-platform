@@ -2901,6 +2901,37 @@ startup. The synthetic scheduled close and post-restart readback are
 complete. The next genuine backtest still depends on written historical
 data permission, which gates qualification for the 1 January 2027 target.
 
+#### Reviewed EOD rollover blocked by the pinned calendar — 8 December 2026
+
+The retained reviewed EOD proof and its risk control bind the calendar
+containing only the 27 November 2026 session. The calendar marks 28–30
+November as unknown. Adding the intervening non-trading days and the 30
+November session changes the fingerprint. The existing lifecycle then
+rejects rollover with `Paper rollover provenance mismatch` before any
+ledger or risk-control write. Blocker analysis completed within 15 minutes.
+
+The 14 offline lifecycle and scheduler tests passed. The regression
+using the same single-day calendar verified that rejection preserves the
+proof, ledger and controls and leaves recovery closed. A separate
+synthetic control with the sessions already pinned verified that a
+matching review permits rollover while the emergency stop stays active
+and recovery remains required.
+
+The R2 replay source, three compiled replay classes and all 19 receipt
+hashes referenced by the approved run and restart records matched.
+Both records retain the same reviewed proof and four durable fills.
+Read-only host metadata confirmed that `55442` remained cleanly stopped
+with no postmaster PID file or listener and that the protected `5432`
+service and listener identities matched. This check made zero database
+starts, SQL calls, retries, Kite calls, ticket polls or live trades.
+Durable rollover from the retained reviewed proof remains blocked.
+
+The smallest next test is a fresh isolated synthetic fixture that pins
+both sessions and all intervening days before generating its own reviewed
+EOD proof. It requires separate approval because it uses a different proof.
+Written historical-data permission remains the external dependency for
+genuine qualification and the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
