@@ -3210,6 +3210,37 @@ The next synthetic check is retention of the exit and both EOD proofs
 after a read-only restart. Written historical-data permission still
 gates genuine qualification for the 1 January 2027 target.
 
+#### INFY exit and both EOD proofs verified after read-only restart — 8 December 2026
+
+The sealed readback passed offline checks and the stopped-cluster gate.
+One owner launch used one masked prompt and completed in 24.7 seconds.
+Both recorder receipts matched, and the recorder and worker exited with
+code 0.
+
+One JDBC transaction verified a fresh postmaster, read-only server default
+and read-only transaction. The durable INFY reducing sell for one unit
+at `100` with a `1` charge matched the approved exit receipt. All 43
+durable fields matched, including six fills, fourteen journal entries,
+zero open units, zero reservations, cash `99993` and risk revision 11.
+Both EOD proofs matched their stored dates and hashes. Ledger replay
+matched the later proof and reconciliation hash
+`43b7a8eabc5136250ebd3a041e93b045c8122974f8e317ee86411523187fe2f2`.
+The four signal and seven risk receipts passed identity and digest checks.
+
+One clean shutdown verified, including postmaster exit and the absence
+of the `55442` listener and PID file. The protected `5432` identities,
+233 sealed artifacts and 79 prior receipt hashes matched. There were
+zero SQL writes, retries, Kite calls, ticket polls or live trades. The
+local verification receipt is
+`target/paper-durable-reviewed-recovery-infy-exit-readback-55442-20261208/approved-run-verification.json`
+with SHA-256 `d8900cf6dce04b0c9cf1ee2d16371590748db407d17eb5fbfcfeeff00def28c4`.
+
+No new technical blocker arose. This completes the retained synthetic
+INFY chain from recovery and admission through entry, exit, EOD close
+and post-restart verification. Written historical-data permission still
+gates the next genuine backtest and qualification for the 1 January
+2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
