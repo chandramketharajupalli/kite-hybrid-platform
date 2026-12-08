@@ -3057,6 +3057,33 @@ The next synthetic validation can verify retained recovery and reservation
 readback after a restart. Written historical-data permission still gates
 genuine qualification for the 1 January 2027 target.
 
+#### Recovery readback stopped at readiness — 8 December 2026
+
+The sealed readback reused the R2 durable verifier and the signed
+PowerShell runtime at its updated package path. The offline checks passed
+for the read-only startup arguments, one readback receipt and nine
+invalid variants. The 135-artifact seal and stopped-cluster preflight
+passed with no database or credential input.
+
+The single local launch ended after 69.2 seconds. Both recorder receipts
+matched and confirmed worker exit code 2. The fixed-button helper exited
+with `TIMEOUT`, and the worker recorded `PASSWORD_READINESS_TIMEOUT`.
+The password timer never started. The cycle recorded zero database
+starts, JDBC attempts, SQL writes and retries. The retained cluster
+stayed cleanly stopped, with the protected `5432` identities, all
+135 sealed artifacts and 37 prior receipt hashes verified. There were
+zero Kite calls, ticket polls or live trades.
+
+Post-restart readback of risk revision 8, the `101.5` INFY reservation
+and the reviewed EOD proof remains pending. The previously verified R2
+result is preserved. The closeout receipt is
+`target/paper-durable-reviewed-recovery-readback-55442-20261208/approved-run-verification.json`
+with SHA-256 `90cbc850674988800a636c89428557cca75a9270ce95c7a83669794265ac82f1`.
+For a separately approved attempt, the established masked console prompt
+from the passing R2 run can serve as the gate before startup. Written
+historical-data permission still gates genuine qualification for the
+1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
