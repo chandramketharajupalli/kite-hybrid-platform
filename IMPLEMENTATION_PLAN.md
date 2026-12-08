@@ -2982,13 +2982,21 @@ seal and stopped-cluster gates passed with zero JDBC or credential input.
 The manifest SHA-256 is
 `b98810c37a19727093ca79cca562108057ccdbf4750878187d6deb34ac9a168e`.
 
-No launch receipt was present at the latest check. `55442` was cleanly
-stopped, and the protected `5432` service and listener identities matched.
-No new technical blocker arose. The pending owner launch and masked
-credential input are required to verify durable recovery, the reservation
-and clean shutdown after the attempt. No Kite calls, ticket polls or live
-trades occurred. Written historical-data permission still gates genuine
-qualification for the 1 January 2027 target.
+The owner reported one local launch. After four minutes of observation,
+the run directory still had no admission, workflow, cycle or exit receipt,
+and no matching recorder or worker was observed. Read-only host metadata
+showed `55442` cleanly stopped and confirmed the protected `5432` service
+and listener identities. All 86 sealed artifacts, three prior verification
+reports and their 28 referenced receipt hashes matched.
+
+Launch remains unverified. The last verified durable state is risk
+revision 7 with one reviewed EOD proof and zero reservations. Durable
+recovery, the INFY reservation and shutdown of the reported attempt
+remain unverified. The next action is to reconcile the fixed marker or
+status from the original owner console with the existing receipts. No
+retry, Kite call, ticket poll or live trade was made. Written historical
+data permission still gates genuine qualification for the 1 January
+2027 target.
 
 ## Session update format
 
