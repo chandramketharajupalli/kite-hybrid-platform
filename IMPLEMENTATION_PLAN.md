@@ -3241,6 +3241,34 @@ and post-restart verification. Written historical-data permission still
 gates the next genuine backtest and qualification for the 1 January
 2027 target.
 
+#### Verified INFY exit and EOD close replayed offline — 8 December 2026
+
+The in-memory fixture reconstructed the verified exit and matched its
+stored workflow result before replay. A fresh coordinator replayed the
+same reducing admission, fill and 30 November EOD close through the
+existing services. The calls returned the original results without
+recovering the coordinator or committing a new operation. Reusing the
+same fill key with a changed charge was rejected as an idempotency
+conflict.
+
+There were zero duplicate fills, journal entries or EOD proofs. The
+ledger still held six fills, fourteen journal entries and two proofs.
+Risk revision 11, both proof hashes, all signal and risk receipts, and
+the journal and reconciliation hashes matched the verified baseline.
+
+`55442` remained cleanly stopped and its control-file hash matched before
+and after the replay. Protected `5432` service and listener identities,
+233 sealed artifacts, ten earlier verification reports and their 88
+receipt hashes matched. There were zero database starts, JDBC attempts,
+SQL writes, Kite calls, ticket polls or live trades. The local evidence is
+`target/paper-durable-reviewed-recovery-infy-exit-idempotency-offline-20261208/offline-verification.json`
+with SHA-256 `576b4674a4df3f42b3de81029d2177f2d02e5b78b097ad70682568a056d897e4`.
+
+No workflow blocker arose. Same-key exit and EOD replay now have exact
+synthetic evidence. Written historical-data permission remains the gate
+for the next genuine backtest and qualification for the 1 January 2027
+target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
