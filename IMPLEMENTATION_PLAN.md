@@ -2964,7 +2964,7 @@ recovery from the reviewed rollover before admitting next-session signals.
 Written historical-data permission still gates genuine qualification for
 the 1 January 2027 target.
 
-#### Explicit recovery from reviewed rollover prepared — 8 December 2026
+#### Explicit recovery launch unverified — 8 December 2026
 
 The offline rehearsal recovered the 30 November session from risk revision
 7 to 8. The existing signal and risk workflow approved one synthetic INFY
@@ -2982,21 +2982,22 @@ seal and stopped-cluster gates passed with zero JDBC or credential input.
 The manifest SHA-256 is
 `b98810c37a19727093ca79cca562108057ccdbf4750878187d6deb34ac9a168e`.
 
-The owner reported one local launch. After four minutes of observation,
-the run directory still had no admission, workflow, cycle or exit receipt,
-and no matching recorder or worker was observed. Read-only host metadata
-showed `55442` cleanly stopped and confirmed the protected `5432` service
-and listener identities. All 86 sealed artifacts, three prior verification
-reports and their 28 referenced receipt hashes matched.
+The owner reported one local launch. Four minutes of observation found no
+admission, workflow, cycle or exit receipt and no matching recorder or
+worker. The owner ran a metadata-only check in the original idle
+PowerShell console and reported `RECOVERY_HISTORY_NO_MATCH`. The check
+found no retained matching history entry. The cause remains unknown,
+and the reported launch is closed as unverified before admission.
 
-Launch remains unverified. The last verified durable state is risk
-revision 7 with one reviewed EOD proof and zero reservations. Durable
-recovery, the INFY reservation and shutdown of the reported attempt
-remain unverified. The next action is to reconcile the fixed marker or
-status from the original owner console with the existing receipts. No
-retry, Kite call, ticket poll or live trade was made. Written historical
-data permission still gates genuine qualification for the 1 January
-2027 target.
+The last verified durable state is risk revision 7 with one reviewed EOD
+proof and zero reservations. Durable recovery and the INFY reservation
+remain pending. Read-only host metadata confirmed that `55442` is cleanly
+stopped and that the protected `5432` service and listener identities
+match. All 86 sealed artifacts, three prior verification reports and their
+28 referenced receipt hashes matched. There were zero retries, database
+starts, Kite calls, ticket polls or live trades during closeout. Written
+historical-data permission still gates genuine qualification for the
+1 January 2027 target.
 
 ## Session update format
 
