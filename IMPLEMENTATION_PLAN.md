@@ -3084,6 +3084,36 @@ from the passing R2 run can serve as the gate before startup. Written
 historical-data permission still gates genuine qualification for the
 1 January 2027 target.
 
+#### Recovery and INFY reservation verified after read-only restart — 8 December 2026
+
+One owner launch used a single masked console prompt and completed in
+19.1 seconds. The seal and read-only startup options passed preflight.
+Both launch receipts matched, and the recorder and worker exited with
+code 0. The prompt resolved the prior readiness blocker. Its timeout
+receipts remain intact.
+
+One fresh JDBC transaction confirmed a new postmaster, a read-only server
+default and a read-only transaction. All durable fields matched R2.
+Risk revision 8 and its recovery epoch persisted. The INFY S03 buy
+still reserved `101.5` cash for one unit, with zero open units, four
+original fills and zero new fills. The original reviewed EOD proof and
+journal prefix matched, and ledger replay matched reconciliation hash
+`ab4ad98e0e9b2f6744662a2eb67413d933e1c43364c62a264935984d80abdec3`.
+The transaction closed without writes.
+
+One clean shutdown verified, including postmaster exit and the absence
+of the `55442` listener and PID file. Protected `5432` service and
+listener identities, 136 sealed artifacts and 43 prior receipt hashes
+matched. There were zero retries, Kite calls, ticket polls or live trades.
+The verification receipt is
+`target/paper-durable-reviewed-recovery-single-prompt-readback-55442-20261208/approved-run-verification.json`
+with SHA-256 `0eed863c4a3e2c8effbba694b0ae9d49838305637341bbd73cbef6e1df7316ed`.
+
+This completes synthetic post-restart retention verification. The
+reservation is still unfilled in the stopped fixture. Written historical
+data permission remains the dependency for genuine backtesting and
+qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
