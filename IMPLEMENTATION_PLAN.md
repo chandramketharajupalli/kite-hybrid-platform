@@ -3178,6 +3178,38 @@ reducing-only exit and EOD reconciliation for the retained open unit.
 Written historical-data permission still gates genuine qualification
 for the 1 January 2027 target.
 
+#### Retained INFY reducing-only exit and EOD close verified — 8 December 2026
+
+The offline replay matched all 40 outputs, and 28 focused tests passed.
+One owner launch on `55442` completed in 22.9 seconds using one masked
+prompt. The recorder and worker exited with code 0, and both launch
+receipts matched the seal and child cycle.
+
+The workflow bound the original INFY S03 entry to a fresh recovery at
+risk revision 10 with entries disabled and reductions allowed. One
+synthetic EOD sell filled the held unit at `100` with a `1` charge.
+Recovery, reduction, fill and close proof committed together. A fresh
+read-only JDBC transaction verified six durable fills, seven orders,
+fourteen journal entries and two EOD proofs. The account was flat with
+zero reservations, cash `99993` and realized net P&L `-7`. The close
+halted further admission at risk revision 11. The original reviewed
+proof and ten prior signal and risk receipts remained intact. The new
+EOD proof matched the ledger reconciliation hash
+`43b7a8eabc5136250ebd3a041e93b045c8122974f8e317ee86411523187fe2f2`.
+
+One startup, workflow and clean shutdown verified. The postmaster exited
+and `55442` had no listener or PID file. The protected `5432` identities,
+212 sealed artifacts and 70 prior receipt hashes matched. There were
+zero retries, Kite calls, ticket polls or live trades. The verification
+receipt is
+`target/paper-durable-reviewed-recovery-infy-exit-55442-20261208/approved-run-verification.json`
+with SHA-256 `7b83739b5442384d3c2597f8e913d76b9667152730c8aac7f0ed7078f5ab772f`.
+
+No new technical blocker arose. The retained synthetic position is closed.
+The next synthetic check is retention of the exit and both EOD proofs
+after a read-only restart. Written historical-data permission still
+gates genuine qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
