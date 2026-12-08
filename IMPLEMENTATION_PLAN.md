@@ -3408,6 +3408,33 @@ No runtime blocker arose. Explicit paper recovery is the next synthetic
 step for this fixture. Written historical-data permission remains the
 dependency for genuine backtesting and qualification for 1 January 2027.
 
+#### Third-session INFY recovery and admission verified — 8 December 2026
+
+One explicit synthetic paper recovery on the retained `55442` fixture
+advanced risk revision 7 to 8. The existing risk workflow admitted the
+same INFY S03 buy candidate that the third-session gate had denied. The
+recovery and paper admission committed together in one account transaction.
+
+A fresh read-only JDBC check verified one reservation of `101.50`, five
+orders, nine journal entries and zero open units. The four existing fills,
+both earlier EOD proofs and all six prior signal and risk receipt digests
+matched. The workflow added no fill. Cash stayed `99996` and realized net
+P&L stayed `-4`. Ledger reconciliation matched the offline rehearsal at
+`3349547820ebd022f9724a31ac925339a2646c4534a5b111ff431e4f0df5d9f7`.
+
+The 17.4-second cycle completed one startup, workflow and clean shutdown.
+The protected `5432` service and listeners, 124 prior receipt hashes,
+254 predecessor artifacts and 193 current sealed artifacts matched.
+There were zero retries, Kite calls, ticket polls or live trades.
+The local verification receipt is
+`target/paper-durable-infy-third-session-recovery-55442-20261208/approved-run-verification.json`
+with SHA-256 `899072871a81cbd51af097fcc95b2f1b6108e2ccbc174526a95ed478c7ffa168`.
+
+No runtime blocker arose. The next synthetic check is retaining revision
+8 and the reservation through a read-only restart. Written historical-data
+permission remains the dependency for genuine backtesting and qualification
+for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
