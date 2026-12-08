@@ -3322,6 +3322,34 @@ replay and restart. The next genuine backtest and qualification still
 depend on written historical-data permission for the applicable scope,
 which remains a dependency for the 1 January 2027 target.
 
+#### Second INFY EOD rollover blocked by the pinned calendar — 8 December 2026
+
+The retained 30 November close proof and risk revision 11 bind a calendar
+with trading sessions on 27 and 30 November and non-trading days on 28 and
+29 November. The calendar has no 1 December entry. Appending that date
+changes the fingerprint and the existing rollover service rejects it
+before it updates the risk control or ledger.
+
+The blocker was confirmed within 15 minutes. All eight offline
+`PaperSessionLifecycleTest` cases passed. The calendar-extension regression
+confirmed that the provenance rejection preserves the proof and ledger
+and leaves recovery closed. The existing post-replay readback shows the
+retained ledger at six fills, fourteen journal entries and two EOD proofs,
+with the emergency stop and risk halt at revision 11.
+
+Host metadata confirmed `55442` remained cleanly stopped with no listener
+or postmaster PID file. The protected `5432` service and listeners,
+255 sealed artifacts and 106 prior receipt hashes matched. No database
+startup, SQL, retries, Kite calls, ticket polling or live trading occurred.
+The second close proof and reconciliation remain
+`43b7a8eabc5136250ebd3a041e93b045c8122974f8e317ee86411523187fe2f2`.
+
+A separate three-session synthetic fixture can verify a third-session
+rollover with all dates pinned before generating its own close proofs.
+It needs owner approval because it uses different proof provenance.
+Written historical-data permission remains the dependency for genuine
+backtesting and qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
