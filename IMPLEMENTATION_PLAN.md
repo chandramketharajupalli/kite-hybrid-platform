@@ -2964,6 +2964,32 @@ recovery from the reviewed rollover before admitting next-session signals.
 Written historical-data permission still gates genuine qualification for
 the 1 January 2027 target.
 
+#### Explicit recovery from reviewed rollover prepared — 8 December 2026
+
+The offline rehearsal recovered the 30 November session from risk revision
+7 to 8. The existing signal and risk workflow approved one synthetic INFY
+S03 buy for one unit and reserved `101.5` in cash. The reviewed EOD proof
+and its ten-entry journal prefix remained intact. The rehearsal ended with
+four original fills, zero new fills and zero open units. All 30 focused
+risk, lifecycle and signal workflow tests passed.
+
+The retained `paper_reviewed_rollover_20261208` database and its restricted
+role are bound to the recovery launcher. Its single masked administrator
+prompt authenticates the local connection before the launcher sets the
+session and current SQL identities to the fixture role. The launcher
+performs no database provisioning, migration or password rotation. The
+seal and stopped-cluster gates passed with zero JDBC or credential input.
+The manifest SHA-256 is
+`b98810c37a19727093ca79cca562108057ccdbf4750878187d6deb34ac9a168e`.
+
+No launch receipt was present at the latest check. `55442` was cleanly
+stopped, and the protected `5432` service and listener identities matched.
+No new technical blocker arose. The pending owner launch and masked
+credential input are required to verify durable recovery, the reservation
+and clean shutdown after the attempt. No Kite calls, ticket polls or live
+trades occurred. Written historical-data permission still gates genuine
+qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
