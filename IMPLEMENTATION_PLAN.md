@@ -2999,6 +2999,62 @@ starts, Kite calls, ticket polls or live trades during closeout. Written
 historical-data permission still gates genuine qualification for the
 1 January 2027 target.
 
+#### Reviewed recovery R2 sealed and tested offline — 8 December 2026
+
+R2 uses a fresh receipt directory and the same retained recovery fixture.
+The sealed recorder wrote its durable pre-admission receipt before
+starting one inert child, then wrote the matching exit receipt after
+verifying the child identity and exit code 0. A second offline claim was
+rejected before child dispatch and both receipt hashes stayed identical.
+The runtime receipt directories were left empty. R1 remains closed as an
+unverified launch and its 86 sealed artifacts matched their prior hashes.
+
+The offline replay matched all 34 expected outputs, including risk
+revision 7 to 8, one INFY S03 reservation for `101.5`, zero new fills and
+preservation of the reviewed proof. All 30 focused tests passed. The
+104-artifact seal and stopped-cluster preflight passed. The protected
+`5432` identities, three prior verification reports and 28 referenced
+receipt hashes matched. There were zero database starts, JDBC connections,
+credential reads, Kite calls, ticket polls or live trades.
+
+R2 manifest SHA-256 is
+`bf55c9a3b05f494809daebd68beb8fde7ef6a58397be794a2ab5f7ec48ae5ab9`.
+The local verification receipt is
+`target/paper-durable-reviewed-recovery-55442-20261208-r2/offline-verification.json`
+with SHA-256 `cdeb850a853951c5e08a532478cc1cc84ccf25bb4b689860bfac3710113673a3`.
+No new technical blocker arose in offline testing. One approved owner run
+is pending to verify durable recovery, the INFY reservation and clean
+shutdown. Written historical-data permission still gates genuine
+qualification for the 1 January 2027 target.
+
+#### Reviewed recovery R2 sealed and tested offline — 8 December 2026
+
+R2 uses a fresh receipt directory and the same retained recovery fixture.
+The sealed recorder wrote its durable pre-admission receipt before
+starting one inert child, then wrote the matching exit receipt after
+verifying the child identity and exit code 0. A second offline claim was
+rejected before child dispatch and both receipt hashes stayed identical.
+The runtime receipt directories were left empty. R1 remains closed as an
+unverified launch and its 86 sealed artifacts matched their prior hashes.
+
+The offline replay matched all 34 expected outputs, including risk
+revision 7 to 8, one INFY S03 reservation for `101.5`, zero new fills and
+preservation of the reviewed proof. All 30 focused tests passed. The
+104-artifact seal and stopped-cluster preflight passed. The protected
+`5432` identities, three prior verification reports and 28 referenced
+receipt hashes matched. There were zero database starts, JDBC connections,
+credential reads, Kite calls, ticket polls or live trades.
+
+R2 manifest SHA-256 is
+`bf55c9a3b05f494809daebd68beb8fde7ef6a58397be794a2ab5f7ec48ae5ab9`.
+The local verification receipt is
+`target/paper-durable-reviewed-recovery-55442-20261208-r2/offline-verification.json`
+with SHA-256 `cdeb850a853951c5e08a532478cc1cc84ccf25bb4b689860bfac3710113673a3`.
+No new technical blocker arose in offline testing. One approved owner run
+is pending to verify durable recovery, the INFY reservation and clean
+shutdown. Written historical-data permission still gates genuine
+qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
