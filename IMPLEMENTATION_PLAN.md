@@ -3269,6 +3269,33 @@ synthetic evidence. Written historical-data permission remains the gate
 for the next genuine backtest and qualification for the 1 January 2027
 target.
 
+#### INFY exit and EOD close replayed on PostgreSQL — 8 December 2026
+
+The exact saved INFY reduction admission, fill and EOD close were replayed
+once on disposable PostgreSQL `55442` after the offline rehearsal passed.
+The replay used the normal account row lock and rejected any ledger
+mutation. It returned the original admission, fill and close proof with
+zero new fills, journal entries or EOD proofs.
+
+Fresh read-only checks before and after matched all 43 durable fields and
+all eleven signal and risk receipt digests. The ledger retained six fills,
+fourteen journal entries and two EOD proofs, with zero open units or
+reservations and risk revision 11. Both proof hashes matched and the
+later proof still matched reconciliation at
+`43b7a8eabc5136250ebd3a041e93b045c8122974f8e317ee86411523187fe2f2`.
+
+The single cycle completed in 18 seconds with clean shutdown and no
+remaining `55442` listener or PID file. The launch and exit receipts,
+protected `5432` process and listeners, 234 sealed artifacts and 88 prior
+receipt hashes all matched. There were zero retries, Kite calls, ticket
+polls or live trades. The local verification receipt is
+`target/paper-durable-reviewed-recovery-infy-exit-replay-55442-20261208/approved-run-verification.json`
+with SHA-256 `bee0e34c33dbe3354340f0ef40fb97ff9def8ff883df7d97a3b32bd6271a6058`.
+
+No runtime blocker arose. This closes the retained synthetic INFY replay
+check. The next genuine backtest remains gated on written historical-data
+permission for its scope, which still affects the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
