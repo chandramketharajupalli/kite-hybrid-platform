@@ -3114,6 +3114,40 @@ reservation is still unfilled in the stopped fixture. Written historical
 data permission remains the dependency for genuine backtesting and
 qualification for the 1 January 2027 target.
 
+#### Retained INFY reservation filled and reconciled — 8 December 2026
+
+One owner launch on the retained `55442` fixture completed in 25.6
+seconds. The offline replay matched all 34 outputs and 29 focused tests
+passed. Both runtime recorder receipts matched the seal, and the worker
+and recorder exited with code 0 after one masked password read.
+
+The workflow verified the exact R2 reservation and revision-8 admission
+before any application write. The existing recovery gate issued a fresh
+owner-run epoch at revision 9 without clearing any halt. Recovery and
+the one synthetic fill committed in one account transaction. The INFY
+S03 buy filled one unit at `100` with a `1` charge. Cash became `99894`,
+reserved cash and reservations became zero, and one synthetic INFY unit
+remained open. Realized net P&L remained `-5`.
+
+Fresh read-only JDBC verified five total fills, one new fill, six orders,
+twelve journal entries and the same reviewed EOD proof. All four signal
+receipts and six risk receipts retained their identities and hashes. The
+ledger replay matched reconciliation hash
+`eff80f710ea58044d8632aa67f8c70ea10362766dde3768e5c2d41da906e080d`.
+The stored recovery epoch applies to the completed synthetic owner run.
+
+One startup, workflow and clean shutdown verified. The postmaster exited
+and `55442` had no listener or PID file. The protected `5432` identities,
+163 sealed artifacts and 52 prior receipt hashes matched. There were zero
+retries, Kite calls, ticket polls or live trades. The verification receipt is
+`target/paper-durable-reviewed-recovery-infy-fill-55442-20261208/approved-run-verification.json`
+with SHA-256 `11b93c2b28036cffa828521f20d47f45b63595c86f939cc8b9ff956e99112b15`.
+
+No new technical blocker arose. One open synthetic position remains in
+the stopped fixture. A subsequent read-only restart can verify retention
+of the fill and position. Written historical-data permission still
+gates genuine qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
