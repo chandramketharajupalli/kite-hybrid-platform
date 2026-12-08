@@ -3148,6 +3148,36 @@ the stopped fixture. A subsequent read-only restart can verify retention
 of the fill and position. Written historical-data permission still
 gates genuine qualification for the 1 January 2027 target.
 
+#### Retained INFY fill and open unit verified after read-only restart — 8 December 2026
+
+One owner launch used a single masked prompt and completed in 28.8 seconds.
+The seal, read-only startup options and stopped-cluster gates passed.
+The recorder receipts matched the seal and worker identity, and both
+processes exited with code 0.
+
+One fresh JDBC transaction verified the new postmaster, read-only server
+default and read-only transaction. All 41 durable fields matched the
+approved fill result. The same INFY S03 fill at `100` with a `1` charge
+persisted, with one open unit, zero reservations, cash `99894`, five total
+fills and twelve journal entries. Risk revision 9 and the original
+reviewed EOD proof remained intact. The ten stored signal and risk
+receipts passed identity and digest checks. Ledger replay matched
+`eff80f710ea58044d8632aa67f8c70ea10362766dde3768e5c2d41da906e080d`.
+The transaction closed without writes.
+
+One clean shutdown verified, including postmaster exit and the absence
+of the `55442` listener and PID file. Protected `5432` identities,
+184 sealed artifacts and 61 prior receipt hashes matched. There were
+zero retries, Kite calls, ticket polls or live trades. The verification
+receipt is
+`target/paper-durable-reviewed-recovery-infy-fill-readback-55442-20261208/approved-run-verification.json`
+with SHA-256 `ee058a7a179ee3659c7bb0f4c27cb4bd181fc9c073a7fb71841b3e5102d51d5c`.
+
+No new technical blocker arose. The next synthetic validation is a
+reducing-only exit and EOD reconciliation for the retained open unit.
+Written historical-data permission still gates genuine qualification
+for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
