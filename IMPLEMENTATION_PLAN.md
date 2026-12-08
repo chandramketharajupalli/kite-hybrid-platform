@@ -2871,6 +2871,36 @@ One separately approved restart would verify the four fills and reviewed
 EOD proof after startup. Written historical-data permission still gates
 genuine qualification for the 1 January 2027 target.
 
+#### Scheduled EOD proof verified after read-only restart — 8 December 2026
+
+The installed PowerShell runtime moved to a new package path. The
+readback packet was resealed for the new location after verifying the
+Microsoft signature and matching the executable and all three dialog
+component hashes. The original packet and earlier evidence were retained.
+The refreshed manifest SHA-256 is
+`78703720a4ec882c70c395c5968e418d9d132d9075bf6bb06fcec788907433d8`.
+
+The one owner launch completed in 36.9 seconds. The fixed-button dialog
+recorded `YES_SELECTED` and verified helper exit before the password
+prompt. Both recorder receipts matched the seal and process identity.
+The child exited with code 0. One read-only JDBC transaction verified
+the new postmaster, four durable fills, ten journal entries and the
+same reviewed EOD proof and reconciliation hash as R2. The account was
+flat with zero reservations, and the deadline incident remained latched.
+
+Independent checks confirmed clean shutdown, the absence of the `55442`
+listener and the preserved `5432` service and listener identities.
+All sealed artifact hashes and earlier R2 receipts matched. There were
+zero retries, SQL writes, Kite calls, ticket polls or live trades.
+The local verification receipt is
+`target/paper-durable-scheduled-eod-dialog-readback-bind-55442-20261208/approved-run-verification.json`
+with SHA-256 `20697a5bf7f851ea25a7dfc5cb611fb1ad36ab6fd2c695169b60abc4fa1f2fb8`.
+
+The host path blocker was resolved by rebinding the same binaries before
+startup. The synthetic scheduled close and post-restart readback are
+complete. The next genuine backtest still depends on written historical
+data permission, which gates qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
