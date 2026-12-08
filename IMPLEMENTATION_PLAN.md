@@ -3350,6 +3350,36 @@ It needs owner approval because it uses different proof provenance.
 Written historical-data permission remains the dependency for genuine
 backtesting and qualification for the 1 January 2027 target.
 
+#### Third-session INFY rollover verified on a fresh fixture — 8 December 2026
+
+The fresh `paper_infy_three_session_20261208` fixture pinned the 27 and
+30 November and 1 December trading sessions and the 28–29 November
+non-trading days before generating its EOD proofs. Two INFY S03 round
+trips produced a reviewed first close and a clean second close.
+The existing lifecycle rolled from the second proof into 1 December at
+03:50 UTC and advanced the risk revision from 6 to 7.
+
+A third-session INFY entry returned `RECOVERY_REQUIRED`. The denial probe
+was rolled back after verification. Fresh read-only JDBC checks confirmed
+the emergency stop and risk halt, disabled entry and reduction authority,
+and an empty recovery epoch. Both EOD proofs, four fills and eight ledger
+journal entries persisted. The account was flat with zero reservations,
+cash `99996` and realized net P&L `-4`. The second proof matched
+reconciliation at
+`de5a575d9c85053aadecbfc3f5f8a980169bafa76068e07b71ed60392963ff5c`.
+
+The 23.6-second cycle matched the offline rehearsal and completed one
+startup, workflow and clean shutdown. The protected `5432` identities and
+106 prior receipt hashes matched. All 255 artifacts from the preceding
+seal and 242 artifacts from the new seal verified. There were zero retries,
+Kite calls, ticket polls or live trades. The local verification receipt is
+`target/paper-durable-infy-three-session-rollover-55442-20261208/approved-run-verification.json`
+with SHA-256 `db4a02d9fffcf7d9f1c7346767fe220d3f93adf299dab7c0ccb3841c824044af`.
+
+No runtime blocker arose. The next synthetic check is a read-only restart
+of the third-session gate. Written historical-data permission remains
+the dependency for genuine backtesting and qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
