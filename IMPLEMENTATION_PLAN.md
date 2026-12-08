@@ -3296,6 +3296,32 @@ No runtime blocker arose. This closes the retained synthetic INFY replay
 check. The next genuine backtest remains gated on written historical-data
 permission for its scope, which still affects the 1 January 2027 target.
 
+#### INFY replay state verified after read-only restart — 8 December 2026
+
+One restart of disposable PostgreSQL `55442` completed in 18 seconds
+using a single masked prompt. A fresh postmaster and one JDBC session
+verified both the server's read-only default and the read-only transaction.
+
+The ledger matched all 43 durable fields from the approved INFY replay,
+including six fills, fourteen journal entries, two EOD proofs, zero open
+units or reservations, and risk revision 11. Both proof hashes and all
+eleven signal and risk receipt digests matched. Ledger replay reconciled
+to the later proof at
+`43b7a8eabc5136250ebd3a041e93b045c8122974f8e317ee86411523187fe2f2`.
+
+Clean shutdown was verified by postmaster exit and the absence of the
+`55442` listener and PID file. The protected `5432` service and listeners,
+255 sealed artifacts and 97 prior receipt hashes matched. The cycle recorded
+zero SQL writes, retries, Kite calls, ticket polls or live trades. The local
+verification receipt is
+`target/paper-durable-reviewed-recovery-infy-exit-replay-readback-55442-20261208/approved-run-verification.json`
+with SHA-256 `508979d22d27f0d9fa720553b7f25f948317207af254d4548146e2cc5ea737a8`.
+
+No runtime blocker arose. This verifies durable state after the synthetic
+replay and restart. The next genuine backtest and qualification still
+depend on written historical-data permission for the applicable scope,
+which remains a dependency for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
