@@ -3027,6 +3027,36 @@ is pending to verify durable recovery, the INFY reservation and clean
 shutdown. Written historical-data permission still gates genuine
 qualification for the 1 January 2027 target.
 
+#### Reviewed recovery R2 and durable INFY admission verified — 8 December 2026
+
+The one owner launch completed in 31.8 seconds. The durable pre-admission
+and exit receipts matched the approved R2 seal, recorder identity and
+child cycle hash. The worker and recorder exited with code 0.
+
+A fresh read-only JDBC transaction verified explicit recovery from risk
+revision 7 to 8 and one approved INFY S03 buy reservation for one unit and
+`101.5` cash. The admission bound to recovery revision 8. The recovery
+epoch, nine risk history rows and both admission receipts matched. The
+ledger replay verified six orders, eleven journal entries, four original
+fills, zero new fills and zero open units. The sole reviewed EOD proof
+and its original journal prefix were preserved. The current
+reconciliation hash is
+`ab4ad98e0e9b2f6744662a2eb67413d933e1c43364c62a264935984d80abdec3`.
+
+One startup, workflow and clean shutdown verified. The postmaster exited
+and `55442` had no listener or PID file. The protected `5432` identities,
+104 sealed artifacts, 28 prior receipt hashes, the R1 packet and offline
+R2 receipts matched. The run made zero retries, Kite calls, ticket polls
+or live trades. The local verification receipt is
+`target/paper-durable-reviewed-recovery-55442-20261208-r2/approved-run-verification.json`
+with SHA-256 `e1e362fc681ef841d9d27147724ab58458f3b6ebd9561c6c9baa787d57fd909d`.
+
+R2 resolved the launch blocker and completed this synthetic admission
+check. The reservation remains unfilled in the stopped disposable fixture.
+The next synthetic validation can verify retained recovery and reservation
+readback after a restart. Written historical-data permission still gates
+genuine qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
