@@ -3589,6 +3589,34 @@ and made no startup, retry, Kite call, ticket poll or live trade.
 Written historical-data permission still governs genuine qualification
 for the 1 January 2027 target.
 
+#### Corrected third-session INFY exit packet verified offline — 9 December 2026
+
+A fresh packet corrects the recorder's child-cycle acceptance to expect
+six durable fills. The offline harness exercised the actual recorder
+acceptance function and verified its runtime call site. It accepted six
+fills with two prior EOD proofs and a clean shutdown receipt. It rejected
+four, five, seven, a missing count, and a text-valued count, as well as
+eight cases that violated existing exit or preservation checks.
+The recorder test receipt is
+`target/paper-durable-infy-third-session-exit-r2-55442-20261209/recorder-offline-test-result.json`
+with SHA-256 `2c9d94f3cc0ff5dd251ebc19acdac61f60cb2eaa8e20d23e3a22da120fe7ef20`.
+
+The rebuilt in-memory exit matched all 49 fields of the original
+rehearsal. It ended at risk revision 10 with six fills, zero open units,
+zero reservations and both prior EOD proofs intact. Seal and stopped
+cluster preflight passed with zero startup attempts, JDBC connections
+or password reads. The protected `5432` identities matched. The `55442`
+control file hash was unchanged, and both packet receipt directories
+were empty. All 160 prior receipt hashes and all 243 original packet
+artifacts matched. The new packet seals 247 artifacts at
+`d401180adc20e8908b87ab2d27010c830cf14bdda564f5ac7c5f8df35f93203b`.
+
+The recorder validation defect is resolved offline. The reported old
+exit remains unverified. The new packet is held for approval before
+startup. A separately authorized read-only position check is the next
+database action before any exit write. Historical-data permission
+remains the dependency for genuine qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
