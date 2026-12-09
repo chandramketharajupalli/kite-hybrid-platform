@@ -3662,10 +3662,20 @@ The original PowerShell console was idle with no fixed result. The
 sealed recorder writes pre-admission before host checks, seal checks or
 starting the read-only runner. The absence of all receipts gives no
 evidence the launch reached pre-admission. The recorder's completion
-checks agree with the read-only runner's requirements. The next safe
-check is an exact, metadata-only history match in the original console
-that emits only match status and duration. The restart remains
-unverified and both exit packets remain unused.
+checks agree with the read-only runner's requirements.
+
+The original console returned `INFY_PRE_EXIT_READBACK_HISTORY: NO_MATCH`
+with `Found=false` and no duration. That session contains no exact match
+for the sealed command. This does not establish what happened outside
+that session. Both receipt directories remained empty and all 238
+sealed artifacts matched. The restart remains unverified. The last verified
+ledger shows one open INFY unit, and both exit packets remain unused.
+
+The next safe step is an offline owner-console handoff check using the
+same PowerShell executable and a separate test script that writes one
+receipt to a fresh evidence directory and exits. It needs no password
+and does not invoke the database runner. A successful handoff would
+verify the launch path before a separately authorized position check.
 
 The follow-up took under 15 minutes. It made no database connection,
 startup, retry, Kite call, ticket poll or live trade. Historical-data
