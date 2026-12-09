@@ -3849,6 +3849,43 @@ verification of the flat ledger after restart, under its own startup
 scope. Genuine historical qualification for 1 January 2027 remains
 gated by the clarifications to tickets `599364` and `600882`.
 
+#### Third-session INFY exit verified after read-only restart (9 December 2026)
+
+The verifier reused the existing date-filtered Java readback and the
+PowerShell recorder. The 254-artifact seal bound the completed writer
+and its saved evidence. The Java build and offline verifier passed.
+The runner accepted the 50-field baseline and rejected 17 altered
+results before any database startup.
+
+One owner launch completed with one masked prompt. One read-only JDBC
+transaction on a fresh 55442 postmaster confirmed the reducing-only INFY
+fill, six total fills, twelve journal entries, risk revision 10, zero
+open units and zero reservations. All 50 durable fields matched the
+writer receipt. Both earlier EOD proofs matched by date, and there was
+no third-session EOD proof. The journal and reconciliation hashes matched
+the written exit. The connection rolled back and closed with zero SQL
+writes.
+
+One startup, workflow and clean shutdown completed in 26.6 seconds.
+Independent Windows metadata confirmed the postmaster stopped at
+22:51:39 IST with no listener or PID file. The 5432 service and listeners
+matched the baseline. All 254 read-only seal artifacts, 256 writer seal
+artifacts, ten writer evidence pins and 160 historical receipt hashes
+matched. Both older exit packets remained unused. There were zero
+retries, Kite calls, ticket polls or live trades.
+
+The readback seal is `172C0493A5FCB249328CE2CD3E4F684578E345E670D2CA3B8342335BFFFCAF72`.
+The workflow receipt is `target/paper-durable-infy-third-session-exit-readback-55442-20261209/run-01/workflow-result.json`
+with SHA-256 `8F474C5EF05F2F2C4B018A1861629EF5F94F98E688E54634F83B0264EDB40D1D`.
+The owner console reported the same SHA-256 as the saved owner receipt,
+`0C55C07E441AB4A6F4D914F50CE632FBE5D19D10739131BB79F3BCB94D1B966B`.
+
+Preparation and readback took under 15 minutes with no unresolved
+technical blocker. The next synthetic step is to verify the
+third-session close on the flat ledger within its own authorized write
+scope. The Zerodha clarifications on tickets `599364` and `600882`
+still gate genuine qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
