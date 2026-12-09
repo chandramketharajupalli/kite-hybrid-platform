@@ -3569,15 +3569,20 @@ verified fill readback and before the exit packet was sealed. The exit
 recorder writes pre-admission before its host and seal checks and before
 launching the runner. Empty receipt directories and the checkpoint
 provide no evidence that the reported invocation reached pre-admission.
-The next diagnostic is one metadata-only history check in the original
-console that reports whether the exact command was submitted and its
-PowerShell status, without printing command text.
+The original console returned `INFY_EXIT_HISTORY: NO_MATCH` with
+`Found=false` and no invocation duration. This history contains no exact
+launch command for the sealed exit. The result does not establish what
+happened outside that session. The exit stays unverified, and the last
+verified ledger still has one open INFY unit. Both receipt directories
+remained empty and all 243 seal artifacts matched.
 
 Static review also found a separate completion-check defect. The sealed
 recorder expects four durable fills, while the exit runner verifies six.
 That mismatch is downstream of pre-admission. Preserve the original
-seal as evidence. Any future authorized exit requires a corrected seal
-and an offline check of the recorder's child-cycle success path.
+seal as evidence. The next safe step is offline preparation of a
+corrected seal, with a recorder test that accepts six durable fills and
+rejects a mismatched count. Before any future exit write, verify the
+position in a separately authorized read-only check.
 
 The follow-up took under 15 minutes. It opened no database connection
 and made no startup, retry, Kite call, ticket poll or live trade.
