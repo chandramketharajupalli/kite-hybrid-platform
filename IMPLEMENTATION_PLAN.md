@@ -3642,6 +3642,28 @@ while fresh position and shutdown verification remain pending. Written
 historical-data permission still governs genuine qualification for
 1 January 2027.
 
+#### Pre-exit read-only restart reported without receipts — 9 December 2026
+
+The owner reported one local launch of the read-only position check.
+There was no pre-admission, workflow or exit receipt, and Windows
+metadata showed no active recorder or runner for the packet. The
+disposable `55442` cluster was cleanly stopped with no listener or PID
+file. Its latest checkpoint was still 07:52:15 IST from the prior dated
+fill readback. This verifies the current stopped state. The reported
+restart, fresh position readback and its shutdown remain unverified.
+
+The protected `5432` service and listeners matched. All 160 prior receipt
+hashes and all 238 read-only packet artifacts matched. Both exit packets
+remained unused, and all 243 original and 247 corrected exit artifacts
+matched. The last verified ledger shows one open INFY unit. The exit
+remains on hold.
+
+The metadata check took under 15 minutes. The remaining evidence is a
+fixed marker or error from the original PowerShell window. No database
+was started or contacted during verification, and no retry, Kite call,
+ticket poll or live trade occurred. Historical-data permission remains
+the dependency for genuine qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
