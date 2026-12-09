@@ -3682,16 +3682,17 @@ startup, retry, Kite call, ticket poll or live trade. Historical-data
 permission remains the dependency for genuine qualification for
 1 January 2027.
 
-#### Offline PowerShell handoff reported PASS, receipt unverified (9 December 2026)
+#### Offline PowerShell handoff unverified (9 December 2026)
 
 The password-free probe used the same pinned PowerShell executable as the
 sealed 55442 packets. Static parsing and the command allowlist passed.
 The owner reported `INFY_PRE_EXIT_HANDOFF_PASS` for the one-shot command.
 The script prints that marker after closing its write-once receipt.
 The expected `target/infy-pre-exit-powershell-handoff-20261209/handoff-receipt.json`
-was absent in both Windows filesystem checks. The expected directory
-contained only the unchanged script. The reported marker is recorded and
-independent receipt verification remains pending.
+was absent in both Windows filesystem checks. The owner then returned
+`INFY_HANDOFF_RECEIPT_ABSENT` from the read-only check in the original
+console. The reported marker and missing receipt are recorded. The cause
+of the discrepancy is unknown and the handoff remains unverified.
 
 Read-only Windows metadata confirmed 55442 remained stopped with its control
 file unchanged. The 5432 PostgreSQL process, service and listeners matched
@@ -3700,11 +3701,13 @@ hashes and 238 pre-exit packet artifact hashes matched. Both sealed exit
 packets remained unused. This follow-up made no database connection,
 startup, exit, retry, Kite call, ticket poll or live trade.
 
-The receipt follow-up took under 15 minutes. The next step is to compare
-the owner's local receipt-path result without relaunching the probe.
-The pre-exit restart remains unverified and the last verified fixture ledger
-shows one open INFY unit. Historical-data permission remains the external
-dependency for genuine qualification for 1 January 2027.
+The receipt follow-up took under 15 minutes. Close this launch investigation
+and keep the INFY exit on hold. The last verified fixture ledger shows one
+open INFY unit at risk revision 9. Continue independent offline work. When
+55442 work resumes under separate authorization, start with a read-only
+position check whose durable receipt can be verified before any exit.
+Historical-data permission remains the external dependency for genuine
+qualification for 1 January 2027.
 
 ## Session update format
 
