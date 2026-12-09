@@ -20,7 +20,7 @@ the cause and simplest same-machine alternative without repeatedly retrying.
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
-| Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Ticket `599364` remains an external dependency. Review the written decision and verify the exact scope before enabling genuine acquisition or retaining aggregates. Full-universe acquisition requires its own permission. |
+| Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Zerodha replied on tickets `599364` and `600882` on 9 December. The bounded INFY evaluator needs clarification under the simulated-trading restriction. The proposed full-universe runner holds candles in RAM, which the reply disallows. See the dated decisions below. Genuine acquisition remains blocked. |
 | Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. The durable S01–S06 INFY replay verified six risk denials, 12 fills and an EOD close proof. A read-only restart confirmed all fills and the same EOD proof. A fresh multi-session fixture passed HTTPS rollover and a read-only restart verified the durable rollover, preserved EOD proof and closed recovery gate. | Carry forward the verified synthetic paper evidence. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
@@ -464,13 +464,12 @@ On 5 December 2026, the existing signed-in Kite developer console showed the
 app matching the registered loopback callback. Its product label was
 `Kite connect + Historical Chart data`, its status was `Active`, and the
 subscription listed `05 Jan 2027` under expiry. This verifies the app-level
-historical entitlement shown by Zerodha. Permission for the proposed research
-and aggregate retention remains pending. The check used no fresh Kite login,
-historical request, order or live-trading action.
+historical entitlement shown by Zerodha on that date. The check used no
+fresh Kite login, historical request, order or live-trading action.
 [Kite developer console](https://developers.kite.trade/apps)
 · [Zerodha Kite Connect FAQ](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/kite-connect-api-faqs)
 
-**Ticket acknowledged | Awaiting written permission**
+**Ticket 599364 | Written reply received, evaluator scope unresolved**
 
 Sent on 5 December 2026 at 17:12:12 IST. Gmail Sent contains exactly one
 matching message with the approved subject, recipient and body.
@@ -480,9 +479,6 @@ The 17:14 IST check on 5 December 2026 found only the outbound request. At
 17:29:08 IST, Zerodha acknowledged ticket `599364` in the same thread. Gmail
 message `1a246128942840d8` passed DKIM and DMARC checks for Zerodha's mail
 domain. The acknowledgment says its team will respond within 24 working hours.
-The thread and a separate Gmail search for the ticket found no permission
-decision. Both the in-memory `NSE:INFY` backtest and retention of private
-per-strategy aggregates remain pending.
 
 **To** `kiteconnect@zerodha.com`
 
@@ -512,10 +508,24 @@ per-strategy aggregates remain pending.
 [Kite Connect compliance contact](https://kite.trade/forum/discussion/10622/kite-connect-api-terms-and-conditions)
 · [Zerodha forum referral for comparable data-use questions](https://kite.trade/forum/discussion/16386/permission-for-private-historical-backtesting-and-local-data-storage)
 
-The genuine acquisition gate remains closed until written permission covers
-this scope. The message included no app credentials or account identifier. Do
-not poll ticket `599364` again until a response notification arrives or the
-stated 24 working hours elapse. Continue independent synthetic work meanwhile.
+On 9 December 2026 at 10:14:22 IST, Kite Connect replied in message
+`1a2591defedf3f84` on ticket `599364`. Gmail recorded SPF, DKIM and
+DMARC passes for Zerodha's mail domain. The written reply permits fetching
+five-minute NSE:INFY candles for private analysis on an active paid
+subscription, subject to API limits and discarding the raw data after use.
+It permits private strategy-level counts and aggregate net P&L after expiry
+when the output cannot expose or reconstruct raw data. It states the
+described personal, non-commercial, no-order research does not require
+separate exchange registration for algorithmic trading.
+
+The reply also excludes mock trading, simulated trading and virtual
+portfolios. Our existing S01–S06 evaluator models historical entries,
+exits and costs to compute counts and P&L. The reply leaves open whether
+this exact offline evaluator falls within the exclusion. Keep the genuine
+INFY gate closed pending clarification on those mechanics, and keep all Kite
+candles out of paper-trading workflows. Limit any future sample to the
+original one-request scope. The existing fixture covers one regular
+session of 75 candles. [Kite Connect terms](https://kite.trade/terms/)
 
 #### Permission-gated in-memory INFY sample
 
@@ -1564,7 +1574,7 @@ handling is still required for the 1 January 2027 target.
 
 #### Full-universe Zerodha permission request — 7 December 2026
 
-**Status** Sent once on 7 December 2026. Awaiting written permission.
+**Ticket 600882 | Written reply received, proposed in-memory run blocked**
 
 Gmail confirmed the send to `kiteconnect@zerodha.com`. The message and thread
 reference is `1a24e89eafee9e1d`.
@@ -1618,11 +1628,32 @@ proposed bounds, subject to written permission and provider limits.
 > Thank you.
 
 The approved text was checked against the frozen stock inventory and both
-date windows, then sent as a separate message. No technical blocker arose.
-Keep genuine acquisition on hold until a written decision covers retrieval,
-processing and retention. Written full-universe permission and genuine
-qualification still gate the 1 January 2027 target. No Kite calls,
-ticket polling or live trading occurred.
+date windows, then sent as a separate message on 7 December. Zerodha
+acknowledged ticket `600882`, then replied on 9 December at 16:41:33 IST
+in Gmail message `1a25a8069940d342`. Gmail recorded SPF, DKIM and DMARC
+passes for Zerodha's mail domain.
+
+The reply confirms the per-instrument request model, daily instrument dump
+for available NSE instrument tokens, 100-day maximum per five-minute
+request and three historical requests per second. It describes no bulk
+endpoint and no published daily or monthly limit. It warns that delisted
+or missing instruments may be unavailable.
+[Historical Candle Data API](https://kite.trade/docs/connect/v3/historical/)
+· [API rate limits](https://kite.trade/docs/connect/v3/exceptions/#api-rate-limit)
+
+The reply explicitly disallows storing raw market data even temporarily in
+RAM, as well as in caches, files and databases. The proposed runner retains
+and reuses raw candles in RAM per stock, so this reply does not clear that
+workflow. Summary retention is subject to the applicable data-use rules and
+requires outputs that cannot reconstruct raw data. The reply leaves
+retention after expiry and approval of the proposed 13,380-row study
+unresolved. The INFY reply applies to its own request.
+
+Both genuine acquisition gates remain closed. Keep the runners on synthetic
+fixtures while the exact offline INFY evaluator and an approved full-universe
+processing method and retention scope are clarified. This limits genuine
+qualification for 1 January 2027. The reply review took under 15 minutes.
+No Kite calls, candle requests, orders or live trades occurred during the review.
 
 #### Full-universe offline historical runner — 7 December 2026
 
