@@ -3521,6 +3521,32 @@ synthetic step is a reducing-only exit of the held unit. Written
 historical-data permission remains the dependency for genuine backtesting
 and qualification for 1 January 2027.
 
+#### Third-session reducing-only INFY exit prepared — 9 December 2026
+
+The reducing-only exit compiled and passed a full in-memory rehearsal.
+A synthetic one-unit INFY S03 sell at `100` with a `1` charge left zero
+open units and reservations. The rehearsal produced six fills and twelve
+journal entries with both earlier dated EOD proofs intact. Recovery
+advanced from risk revision 9 to 10 with new entries disabled and
+reductions enabled. Simulated ledger reconciliation matched
+`e7efee64a9c52c8f78176572d23f1e755c6f1cbe34ebffbe141a72a2d4b48243`.
+
+The single-run packet passed seal and stopped-cluster preflight. It uses
+the already-verified date-filtered proof lookup. The disposable `55442`
+cluster was cleanly stopped, and protected `5432` service and listener
+identities matched. The launch receipt was absent at this checkpoint.
+Preflight made no database connection, retries, Kite calls, ticket polls
+or live trades.
+
+The next action is the one local launch with a masked administrator
+prompt, followed by fresh durable verification and clean shutdown.
+The packet is
+`target/paper-durable-infy-third-session-exit-55442-20261209`
+with manifest SHA-256 `43f6d52c77f122c80e11d005168ef898236563c3fa127b77fd06166d35a2675e`.
+The offline checks encountered no unresolved technical blocker.
+Written historical-data permission remains the dependency for genuine
+backtesting and qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
