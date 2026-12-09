@@ -3682,25 +3682,27 @@ startup, retry, Kite call, ticket poll or live trade. Historical-data
 permission remains the dependency for genuine qualification for
 1 January 2027.
 
-#### Offline PowerShell handoff pending (9 December 2026)
+#### Offline PowerShell handoff reported PASS, receipt unverified (9 December 2026)
 
-Prepared a password-free probe using the same signed PowerShell executable as
-the sealed 55442 packets. Static parsing and the command allowlist passed.
-The one-shot command was given to the owner. The fresh evidence directory at
-`target/infy-pre-exit-powershell-handoff-20261209/` had no
-`handoff-receipt.json` after the receipt wait. The probe launch and
-handoff remain unverified.
+The password-free probe used the same pinned PowerShell executable as the
+sealed 55442 packets. Static parsing and the command allowlist passed.
+The owner reported `INFY_PRE_EXIT_HANDOFF_PASS` for the one-shot command.
+The script prints that marker after closing its write-once receipt.
+The expected `target/infy-pre-exit-powershell-handoff-20261209/handoff-receipt.json`
+was absent in both Windows filesystem checks. The expected directory
+contained only the unchanged script. The reported marker is recorded and
+independent receipt verification remains pending.
 
 Read-only Windows metadata confirmed 55442 remained stopped with its control
-file unchanged. The 5432 PostgreSQL process, service and listeners matched the
-baseline. All 160 prior receipt hashes, 242 prior fill-readback artifact hashes
-and 238 pre-exit packet artifact hashes matched. Both sealed exit packets
-remained unused. No database connection, startup, exit, retry, Kite call,
-ticket poll or live trading was performed.
+file unchanged. The 5432 PostgreSQL process, service and listeners matched
+the baseline. All 160 prior receipt hashes, 242 prior fill-readback artifact
+hashes and 238 pre-exit packet artifact hashes matched. Both sealed exit
+packets remained unused. This follow-up made no database connection,
+startup, exit, retry, Kite call, ticket poll or live trade.
 
-Under 15 minutes were spent on this check, including the receipt wait. The
-next action is to verify the receipt from the one issued offline command.
-The pre-exit restart remains unverified. The last verified fixture ledger
+The receipt follow-up took under 15 minutes. The next step is to compare
+the owner's local receipt-path result without relaunching the probe.
+The pre-exit restart remains unverified and the last verified fixture ledger
 shows one open INFY unit. Historical-data permission remains the external
 dependency for genuine qualification for 1 January 2027.
 
