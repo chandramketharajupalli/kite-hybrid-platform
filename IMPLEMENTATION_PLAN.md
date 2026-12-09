@@ -3814,6 +3814,41 @@ A durable exit remains pending separate startup and write authorization.
 The Zerodha clarifications on tickets `599364` and `600882` still gate
 genuine historical qualification for 1 January 2027.
 
+#### Third-session reducing-only INFY exit verified on 55442 (9 December 2026)
+
+The owner ran the sealed packet once with one masked prompt. The
+pre-admission, owner and child receipts bind the same launch and manifest.
+The owner's reported receipt hash matched the saved owner receipt, and
+the recorder and worker returned exit code 0.
+
+The synthetic workflow sold one INFY unit at 100 with a charge of 1.
+Risk advanced from revision 9 to 10 with entries disabled and reductions
+allowed. A fresh read-only JDBC connection verified the reducing-only
+fill, six total fills, twelve journal entries, zero open units and zero
+reservations. The ledger replay matched reconciliation hash
+`e7efee64a9c52c8f78176572d23f1e755c6f1cbe34ebffbe141a72a2d4b48243`.
+Both prior EOD proofs were preserved. The third-session close proof
+remains pending as a separate step.
+
+One startup, workflow and clean shutdown completed in 52.5 seconds.
+All three JDBC connections closed. Independent Windows metadata verified
+55442 stopped at 22:40:03 IST with no listener or postmaster PID file.
+The 5432 service and listeners matched the baseline. All 256 current
+seal artifacts, 160 earlier receipt hashes and nine pre-exit artifacts
+matched. Both older exit packets remained unused. There were zero retries,
+Kite calls, ticket polls or live trades.
+
+The durable workflow receipt is
+`target/paper-durable-infy-third-session-exit-r2-bind-55442-20261209/run-01/workflow-result.json`
+with SHA-256 `A26C61C93BC5E29B409F9AFBA5F144A018A964CC4463AD222A58849556F4EC70`.
+The owner receipt is `target/paper-durable-infy-third-session-exit-r2-bind-55442-20261209/recorder-01/owner-exit-01.json`
+with SHA-256 `114A3D40882CFF6D9E279006B2B16CD37472F9AF560B8E86FB295559BB3CAC1C`.
+
+No execution blocker arose. The next synthetic check is read-only
+verification of the flat ledger after restart, under its own startup
+scope. Genuine historical qualification for 1 January 2027 remains
+gated by the clarifications to tickets `599364` and `600882`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
