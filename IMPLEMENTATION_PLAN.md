@@ -3462,6 +3462,36 @@ against the retained reservation. Written historical-data permission
 remains the dependency for genuine backtesting and qualification for
 1 January 2027.
 
+#### Third-session INFY fill committed with readback pending — 9 December 2026
+
+The single synthetic fill attempt on `55442` passed the revision 8
+baseline and completed the fill transaction against the retained INFY
+reservation. The PostgreSQL repository commits before returning. The
+recorded `DURABLE_READBACK` checkpoint is reached only after that return
+and the workflow's fill assertions pass. The in-memory rehearsal also
+confirmed revision 9 with new entries disabled, a one-unit fill at `100`
+with a `1` charge, zero reservations and both earlier EOD proofs.
+
+The separate readback failed with `N40_READONLY_STORAGE_REJECTED`.
+Source and compiled bytecode checks identified the cause within 15
+minutes. The fill verifier requested an EOD proof by session day, but its
+read-only adapter queried both proofs by account and required a single
+row. A fresh durable check of the fill, open unit and reconciliation
+remains pending. Use the earlier verified date-filtered proof query if
+a separate read-only check is authorized.
+
+The only cycle recorded one startup, one workflow and one clean shutdown.
+Protected `5432` identities and 142 prior receipt hashes matched, along
+with 214 predecessor artifacts and 240 artifacts from the fill seal.
+No retries, Kite calls, ticket polls or live trades occurred. The local
+verification receipt records the incomplete result at
+`target/paper-durable-infy-third-session-fill-55442-20261209/approved-run-verification.json`
+with SHA-256 `2b67c34e918802653f90d9af536a82759b65b95e270fe843bc22200c038fcb91`.
+
+This verifier defect leaves synthetic fill durability unconfirmed.
+Written historical-data permission remains the dependency for genuine
+backtesting and qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
