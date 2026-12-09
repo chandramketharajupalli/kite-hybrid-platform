@@ -3784,6 +3784,36 @@ The synthetic pre-exit check is complete. The reducing-only exit remains
 pending separate authorization. Genuine qualification for 1 January 2027
 remains gated by written historical-data permission.
 
+#### Third-session INFY exit rebound and verified offline (9 December 2026)
+
+Rebound the tested reducing-only exit packet to the current signed
+PowerShell installation. The executable SHA-256 matches the original
+pin. The new 256-artifact seal also binds all nine artifacts from the
+verified pre-exit readback. All 42 durable readback fields matched the
+dated fill baseline, including one open INFY unit at risk revision 9.
+The original and corrected exit packets remain intact.
+
+The rebuilt in-memory rehearsal matched all 49 prior result fields.
+It modeled one reducing-only INFY fill and reconciled a flat ledger
+with six fills, zero reservations, risk revision 10 and two preserved
+EOD proofs. The actual recorder guard accepted six fills and rejected
+five invalid count cases and eight lifecycle violations. Its offline
+receipt is `target/paper-durable-infy-third-session-exit-r2-bind-55442-20261209/recorder-offline-test-result.json`
+with SHA-256 `396A3510C54771A44827C86457F6CD63CFA52B0C8E4CE87062E11C0A60F7A0A1`.
+
+The seal-only and stopped-cluster preflight passed with zero startup
+attempts, password reads, JDBC connections and broker requests. The
+55442 control-file hash still matches the verified pre-exit shutdown.
+The 5432 service and listener identities matched. All three exit packets
+have empty runtime receipt directories. There were no database writes,
+Kite calls, ticket polls or live trades.
+
+The verified seal is `FCE7AEA44607868F74325CEEFB50862190A1CCF7DFAA5D8F0DC0E299AC93A500` in
+`target/paper-durable-infy-third-session-exit-r2-bind-55442-20261209/`. Offline rebind and verification took under 15 minutes.
+A durable exit remains pending separate startup and write authorization.
+The Zerodha clarifications on tickets `599364` and `600882` still gate
+genuine historical qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
