@@ -3547,6 +3547,28 @@ The offline checks encountered no unresolved technical blocker.
 Written historical-data permission remains the dependency for genuine
 backtesting and qualification for 1 January 2027.
 
+#### Third-session INFY exit launch reported with no recorder receipt — 9 December 2026
+
+The owner reported launching the sealed reducing-only exit once. The
+packet had no pre-admission, workflow or exit receipt, and Windows
+metadata showed no active recorder or runner for that packet. Host
+metadata showed the disposable `55442` cluster cleanly stopped with no
+listener or postmaster PID file. This establishes current stopped
+state. The reported execution and its shutdown remain unverified.
+
+The protected `5432` service and listeners matched. All 160 prior receipt
+hashes, 242 predecessor artifacts and 243 exit seal artifacts matched.
+The last verified durable result still shows one open INFY unit in
+the dated fill readback. The synthetic exit rehearsal remains verified
+offline. Durable reducing-only fill, flatness and reconciliation remain
+pending.
+
+The launch metadata check took under 15 minutes. The next dependency is
+a fixed marker or error from the original console. No new start, SQL
+connection, retry, Kite call, ticket poll or live trade was made during
+verification. Written historical-data permission still governs genuine
+qualification for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
