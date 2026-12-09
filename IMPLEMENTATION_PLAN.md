@@ -3682,6 +3682,28 @@ startup, retry, Kite call, ticket poll or live trade. Historical-data
 permission remains the dependency for genuine qualification for
 1 January 2027.
 
+#### Offline PowerShell handoff pending (9 December 2026)
+
+Prepared a password-free probe using the same signed PowerShell executable as
+the sealed 55442 packets. Static parsing and the command allowlist passed.
+The one-shot command was given to the owner. The fresh evidence directory at
+`target/infy-pre-exit-powershell-handoff-20261209/` had no
+`handoff-receipt.json` after the receipt wait. The probe launch and
+handoff remain unverified.
+
+Read-only Windows metadata confirmed 55442 remained stopped with its control
+file unchanged. The 5432 PostgreSQL process, service and listeners matched the
+baseline. All 160 prior receipt hashes, 242 prior fill-readback artifact hashes
+and 238 pre-exit packet artifact hashes matched. Both sealed exit packets
+remained unused. No database connection, startup, exit, retry, Kite call,
+ticket poll or live trading was performed.
+
+Under 15 minutes were spent on this check, including the receipt wait. The
+next action is to verify the receipt from the one issued offline command.
+The pre-exit restart remains unverified. The last verified fixture ledger
+shows one open INFY unit. Historical-data permission remains the external
+dependency for genuine qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
