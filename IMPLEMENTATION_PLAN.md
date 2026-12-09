@@ -3886,6 +3886,43 @@ third-session close on the flat ledger within its own authorized write
 scope. The Zerodha clarifications on tickets `599364` and `600882`
 still gate genuine qualification for 1 January 2027.
 
+#### Third-session synthetic INFY EOD close verified on 55442 (9 December 2026)
+
+The sealed workflow reused the existing paper-session close and the
+verified flat ledger at risk revision 10. The in-memory rehearsal
+produced the third proof with zero new fills. The recorder accepted
+six fills and three proofs, and rejected 19 altered completion results
+before database startup.
+
+One owner launch applied the synthetic close for 1 December 2026 at
+10:00:00 UTC. A fresh read-only JDBC transaction verified all three
+date-filtered EOD proofs, including the two unchanged prior proofs.
+The new proof matches reconciliation hash
+`e7efee64a9c52c8f78176572d23f1e755c6f1cbe34ebffbe141a72a2d4b48243`.
+All six fills, twelve journal entries and nine signal/risk receipt
+digests were unchanged. The ledger remained flat with zero reservations.
+Risk revision 11 set the halt and disabled entries and reductions.
+
+The owner, cycle and workflow receipts bind one attempt, with one
+startup, one workflow and one clean shutdown in 32.8 seconds. All
+JDBC connections closed. Independent Windows metadata confirmed 55442
+stopped at 23:02:11 IST with no listener or PID file. The 5432 service
+and listeners matched the baseline. All 256 sealed artifacts, nineteen
+writer/readback evidence pins and 160 older receipt hashes matched.
+There were zero retries, Kite calls, ticket polls and live trades.
+
+The seal is `A5F5B3566FF1381E6372744178B8901510FD4F504B62F14CC02AD7B63A83B7D4`.
+The durable workflow receipt is `target/paper-durable-infy-third-session-eod-55442-20261209/run-01/workflow-result.json`
+with SHA-256 `7F08A6BEBD3AD1DF8C852C522B26A4C84EDA99E5A23B7DF42CBFE668E5D8F3DD`.
+The saved owner receipt SHA-256 is
+`F9FD7E04FECEE7FEE586156E6285DCE5686D545A0015FF0ADD7B3D31212760F3`.
+
+Preparation and execution took under 15 minutes with no unresolved
+technical blocker. The next synthetic step is one read-only restart
+to confirm all three proofs and the unchanged journal after shutdown.
+Zerodha's two outstanding clarifications still gate genuine historical
+qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
