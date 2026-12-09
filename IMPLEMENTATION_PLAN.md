@@ -3492,6 +3492,35 @@ This verifier defect leaves synthetic fill durability unconfirmed.
 Written historical-data permission remains the dependency for genuine
 backtesting and qualification for 1 January 2027.
 
+#### Third-session INFY fill verified after date-filtered restart — 9 December 2026
+
+The readback verifier now selects each EOD proof by account and session
+date. An offline test covered both populated dates, the absent third
+session, and rejection of duplicate and wrong-date rows. The sealed
+restart passed preflight and used exactly one masked prompt.
+
+One read-only JDBC transaction verified the committed INFY S03 fill of
+one unit at `100` with a `1` charge, one open INFY unit, zero reservations,
+five total fills and ten journal entries. Risk revision 9 retained disabled
+entries and enabled reductions. Both earlier EOD proofs matched their
+dated journal prefixes. The current ledger, including the open unit,
+reconciled at
+`b9c662a1934d8ef24b6bd36b7fd9c652730681c6fd9aede99496f309d7c090fd`.
+All three signal and five risk receipt identities and digests validated.
+
+The 27.5-second cycle completed one startup and one clean shutdown.
+Protected `5432` identities, 151 prior receipt hashes, 240 predecessor
+artifacts and 242 restart artifacts matched. No fill was replayed and there
+were zero SQL writes, retries, Kite calls, ticket polls or live trades.
+The local verification receipt is
+`target/paper-durable-infy-third-session-fill-readback-55442-20261209/approved-run-verification.json`
+with SHA-256 `5ae0c27bc856048f21730a509b76b3feb7b86b01e58af34fbc043cdd79ad7f58`.
+
+The date-filtered verifier resolved the prior readback blocker. The next
+synthetic step is a reducing-only exit of the held unit. Written
+historical-data permission remains the dependency for genuine backtesting
+and qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
