@@ -3658,11 +3658,19 @@ remained unused, and all 243 original and 247 corrected exit artifacts
 matched. The last verified ledger shows one open INFY unit. The exit
 remains on hold.
 
-The metadata check took under 15 minutes. The remaining evidence is a
-fixed marker or error from the original PowerShell window. No database
-was started or contacted during verification, and no retry, Kite call,
-ticket poll or live trade occurred. Historical-data permission remains
-the dependency for genuine qualification for 1 January 2027.
+The original PowerShell console was idle with no fixed result. The
+sealed recorder writes pre-admission before host checks, seal checks or
+starting the read-only runner. The absence of all receipts gives no
+evidence the launch reached pre-admission. The recorder's completion
+checks agree with the read-only runner's requirements. The next safe
+check is an exact, metadata-only history match in the original console
+that emits only match status and duration. The restart remains
+unverified and both exit packets remain unused.
+
+The follow-up took under 15 minutes. It made no database connection,
+startup, retry, Kite call, ticket poll or live trade. Historical-data
+permission remains the dependency for genuine qualification for
+1 January 2027.
 
 ## Session update format
 
