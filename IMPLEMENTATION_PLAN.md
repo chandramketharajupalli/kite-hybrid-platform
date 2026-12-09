@@ -3563,11 +3563,26 @@ the dated fill readback. The synthetic exit rehearsal remains verified
 offline. Durable reducing-only fill, flatness and reconciliation remain
 pending.
 
-The launch metadata check took under 15 minutes. The next dependency is
-a fixed marker or error from the original console. No new start, SQL
-connection, retry, Kite call, ticket poll or live trade was made during
-verification. Written historical-data permission still governs genuine
-qualification for the 1 January 2027 target.
+The owner saw an idle PowerShell prompt without a fixed marker. The
+cluster's latest checkpoint occurred at 07:52:15 IST, during the previous
+verified fill readback and before the exit packet was sealed. The exit
+recorder writes pre-admission before its host and seal checks and before
+launching the runner. Empty receipt directories and the checkpoint
+provide no evidence that the reported invocation reached pre-admission.
+The next diagnostic is one metadata-only history check in the original
+console that reports whether the exact command was submitted and its
+PowerShell status, without printing command text.
+
+Static review also found a separate completion-check defect. The sealed
+recorder expects four durable fills, while the exit runner verifies six.
+That mismatch is downstream of pre-admission. Preserve the original
+seal as evidence. Any future authorized exit requires a corrected seal
+and an offline check of the recorder's child-cycle success path.
+
+The follow-up took under 15 minutes. It opened no database connection
+and made no startup, retry, Kite call, ticket poll or live trade.
+Written historical-data permission still governs genuine qualification
+for the 1 January 2027 target.
 
 ## Session update format
 
