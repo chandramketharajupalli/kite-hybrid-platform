@@ -3997,6 +3997,37 @@ three proofs and six unchanged fills after a fresh restart awaits
 separate startup authorization. The Zerodha clarifications still gate
 genuine qualification for 1 January 2027.
 
+#### Third-session EOD R2 timed out before startup (9 December 2026)
+
+The R2 seal and stopped-cluster gates passed. The one local invocation
+wrote pre-admission and owner exit receipts. The child reached the
+masked password prompt and returned `LOCAL_PASSWORD_TIMEOUT`.
+The recorder returned exit code 2 after 99.5 seconds.
+There were zero database startups, workflow invocations or shutdown
+attempts. No JDBC connections were attempted. Neither a
+password-ready nor a postmaster receipt was present.
+
+The owner receipt SHA-256 is `545D3506C6535478B8287E392799058B66168E747B3B6B0874EBD0173C4BA2E0`.
+It binds the child cycle `6D0B7A8DAC2238604F023A8912AE9C45E9B02F70472C2BD72D0CE41C88172E65`.
+The workflow receipt SHA-256 is `DD6CB3E3A4A8E4E4EA26019F2F724FE0B4EBA8541466B1C61531FD947E1D431E`.
+The receipts remain in `target/paper-durable-infy-third-session-eod-readback-r2-55442-20261209/`, under seal
+`F94C3DD8FA9C173DB7B9742D6267AFB5F41C86E4D957E3A07B5AFE823AEDBF9E`.
+
+The corrected comparison remains verified offline. This attempt produced
+no fresh ledger result. The last completed EOD workflow still verifies
+all three proofs, six unchanged fills, twelve journal entries, and a
+flat ledger at revision 11. Independent metadata confirmed that 55442
+remained stopped with the prior control-file hash unchanged, and that
+5432 and its listeners matched. All 256 R2 artifacts, the failed R1
+seal and its nine evidence pins, and prior writer/readback evidence
+matched. All 160 historical receipt hashes matched.
+
+The failed attempt and confirmation took under 15 minutes. There were
+zero SQL writes, retries, Kite calls, ticket polls or live trades.
+The R2 seal is spent. Any further restart requires separate authorization
+and an attended masked prompt. Genuine qualification for 1 January 2027
+remains gated by the two Zerodha clarifications.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
