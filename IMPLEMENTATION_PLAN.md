@@ -3740,6 +3740,14 @@ position check whose durable receipt can be verified before any exit.
 Historical-data permission remains the external dependency for genuine
 qualification for 1 January 2027.
 
+A later paste of the offline probe command returned
+`CommandNotFoundException` before launching the script. The pinned
+`v26-1207-868-0` executable path is absent after the runtime update. The
+offline probe remains unverified and the obsolete command is retired.
+The rebound read-only check below already completed with a verified receipt.
+A read-only file and hash check confirmed the retired path and the retained
+owner receipt in under 15 minutes.
+
 #### Pre-exit read-only position check verified (9 December 2026)
 
 The installed signed PowerShell executable moved to a new runtime path.
