@@ -3923,6 +3923,33 @@ to confirm all three proofs and the unchanged journal after shutdown.
 Zerodha's two outstanding clarifications still gate genuine historical
 qualification for 1 January 2027.
 
+#### Third-session EOD read-only restart prepared (9 December 2026)
+
+The 254-artifact seal binds the completed EOD writer and reuses its
+date-filtered proof verifier. The Java build, seal checks and read-only
+startup preflight passed with zero password reads, JDBC connections or
+SQL writes. The offline runner accepted the 41-field durable baseline,
+matched 19 predecessor evidence pins and rejected 19 altered receipts.
+
+The single owner-console command was issued for seal `13BE9C78E811D6C78F2E8CBE0C8BBB3268CD717C0080BB7BB90183B604F5E2DB`
+in `target/paper-durable-infy-third-session-eod-readback-55442-20261209/`. No launch or result receipt was present at the end
+of the receipt wait. The restart and post-restart verification remain
+pending. The last verified EOD run still establishes three proofs, six
+unchanged fills, twelve journal entries, zero open units and zero
+reservations at risk revision 11.
+
+Read-only Windows metadata confirmed 55442 remained stopped with its
+post-EOD control-file hash unchanged, and the 5432 service and listeners
+matched the baseline. All 254 current seal artifacts and ten EOD writer
+pins matched. The earlier writer/readback evidence and 160 historical
+receipt hashes were preserved. There were no database startups, SQL
+writes, retries, Kite calls, ticket polls or live trades during this check.
+
+Preparation and the receipt wait took under 15 minutes. The next step is
+the one issued owner-console invocation and verification of its receipts.
+Genuine qualification for 1 January 2027 remains gated by the Zerodha
+clarifications on tickets `599364` and `600882`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
