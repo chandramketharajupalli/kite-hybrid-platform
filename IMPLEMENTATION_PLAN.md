@@ -3923,32 +3923,47 @@ to confirm all three proofs and the unchanged journal after shutdown.
 Zerodha's two outstanding clarifications still gate genuine historical
 qualification for 1 January 2027.
 
-#### Third-session EOD read-only restart prepared (9 December 2026)
+#### Third-session EOD read-only restart failed verification (9 December 2026)
 
-The 254-artifact seal binds the completed EOD writer and reuses its
-date-filtered proof verifier. The Java build, seal checks and read-only
-startup preflight passed with zero password reads, JDBC connections or
-SQL writes. The offline runner accepted the 41-field durable baseline,
-matched 19 predecessor evidence pins and rejected 19 altered receipts.
+The 254-artifact verifier reused the completed EOD writer's date-filtered
+readback. Java, the seal and stopped-cluster preflight passed without a
+database connection. The offline runner accepted the 41-field durable
+baseline and rejected 19 altered receipts. The offline checks omitted
+the Java map comparison after a JSON round trip.
 
-The single owner-console command was issued for seal `13BE9C78E811D6C78F2E8CBE0C8BBB3268CD717C0080BB7BB90183B604F5E2DB`
-in `target/paper-durable-infy-third-session-eod-readback-55442-20261209/`. No launch or result receipt was present at the end
-of the receipt wait. The restart and post-restart verification remain
-pending. The last verified EOD run still establishes three proofs, six
-unchanged fills, twelve journal entries, zero open units and zero
-reservations at risk revision 11.
+The owner launched the sealed verifier once. The owner console reported
+exit code 2, and its receipt hash matched the saved owner receipt
+`90DEE2B89A156F5E6C7E682F80FD7A1203DD005E7988DD218D439D5C14CA308E`.
+The receipt binds the child cycle
+`1959DE9A933AB3FE9ABB40C8B38C34731AD4965F231985B888C4E5C93A1A933E` and the workflow result
+`A4C9E483672F13E6C59DCF8328377E5CC660FD78AE8573851F43065880ECAC75` in
+`target/paper-durable-infy-third-session-eod-readback-55442-20261209/`. The seal remained
+`13BE9C78E811D6C78F2E8CBE0C8BBB3268CD717C0080BB7BB90183B604F5E2DB`.
 
-Read-only Windows metadata confirmed 55442 remained stopped with its
-post-EOD control-file hash unchanged, and the 5432 service and listeners
-matched the baseline. All 254 current seal artifacts and ten EOD writer
-pins matched. The earlier writer/readback evidence and 160 historical
-receipt hashes were preserved. There were no database startups, SQL
-writes, retries, Kite calls, ticket polls or live trades during this check.
+The worker authenticated, verified a fresh disposable postmaster and
+opened one read-only JDBC transaction. It reached `READBACK` and
+returned `INFY_THIRD_SESSION_EOD_DURABLE_MISMATCH`. The dated-proof,
+flat-ledger and risk-history checks precede this failure point. The
+verifier's raw Java map equality rejected six equal integral values
+because the live map used `Long` and the saved JSON replay used
+`Integer`. It returned an empty durable result before completing
+receipt-digest checks. Full post-restart verification remains incomplete.
+The last completed EOD write still establishes three dated proofs, six
+unchanged fills, twelve journal entries and a flat ledger at revision 11.
 
-Preparation and the receipt wait took under 15 minutes. The next step is
-the one issued owner-console invocation and verification of its receipts.
-Genuine qualification for 1 January 2027 remains gated by the Zerodha
-clarifications on tickets `599364` and `600882`.
+The cycle recorded one startup, one workflow and one clean shutdown.
+The single JDBC connection closed. Independent Windows metadata confirmed
+55442 stopped at 23:15:27 IST with no listener or postmaster PID file.
+5432 remained preserved. All 254 restart and 256 EOD writer seal
+artifacts, ten EOD writer pins, nineteen preceding run pins and 160
+historical receipt hashes matched. There were zero SQL writes, retries,
+Kite calls, ticket polls or live trades.
+
+Root-cause analysis took under 15 minutes. The next offline correction
+is to compare the same integral values across the JSON round trip and
+test that changed values still fail. Preserve this failed seal and hold
+any further database startup for separate authorization. The Zerodha
+clarifications still gate genuine qualification for 1 January 2027.
 
 ## Session update format
 
