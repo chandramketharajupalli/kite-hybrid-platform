@@ -3965,6 +3965,38 @@ test that changed values still fail. Preserve this failed seal and hold
 any further database startup for separate authorization. The Zerodha
 clarifications still gate genuine qualification for 1 January 2027.
 
+#### Third-session EOD readback comparison fixed offline (9 December 2026)
+
+The corrected helper compares both replay maps through JSON serialization
+and parsing. This normalizes the Java wrappers for integral values while
+requiring exact field and value equality. The regression used the sealed
+36-field EOD replay and reproduced the original raw-map failure on the
+six fields that differed only in numeric wrapper. It verified the
+compiled helper in the new packet accepted three equivalent cases and
+rejected 103 changes, including every changed value, missing fields,
+an extra field, and fractional, string or boolean type substitutions.
+
+The 256-artifact read-only seal is
+`F94C3DD8FA9C173DB7B9742D6267AFB5F41C86E4D957E3A07B5AFE823AEDBF9E` in
+`target/paper-durable-infy-third-session-eod-readback-r2-55442-20261209/`. The seal binds the
+tested helper and `offline-comparison-result.json`, whose SHA-256 is
+`B66CD0D73175AB584FF2790775354DE864C8551CA95C0FC06824EE0A63D97AF8`. The Java build, seal-only check
+and read-only startup preflight passed with zero password reads, JDBC
+connections and SQL writes.
+
+The corrected packet's runtime receipt directories are empty. Windows
+metadata confirmed 55442 stayed stopped with the failed restart's
+control-file hash unchanged. The 5432 service and listeners matched.
+All 254 artifacts and nine evidence pins from the failed packet, 256
+EOD writer artifacts, ten writer evidence pins, nineteen earlier run
+pins and 160 historical receipt hashes matched. No database was started,
+and no retry, Kite call, ticket poll or live trade occurred.
+
+The numeric comparison blocker is resolved offline. Verification of the
+three proofs and six unchanged fills after a fresh restart awaits
+separate startup authorization. The Zerodha clarifications still gate
+genuine qualification for 1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
