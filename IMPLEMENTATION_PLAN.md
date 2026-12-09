@@ -3435,6 +3435,33 @@ No runtime blocker arose. The next synthetic check is retaining revision
 permission remains the dependency for genuine backtesting and qualification
 for 1 January 2027.
 
+#### Third-session INFY recovery and reservation verified after restart — 9 December 2026
+
+One read-only restart of disposable PostgreSQL `55442` completed in 55.3
+seconds using one masked prompt. One JDBC transaction verified a fresh
+postmaster and read-only settings at the server and transaction levels.
+
+Readback matched all 38 durable fields from the approved recovery.
+Risk and paper admission remained at revision 8. The same INFY S03 buy
+retained its `101.50` reservation. Four fills, nine journal entries, both
+earlier EOD proofs and zero open units were confirmed. All three signal
+and five risk receipts passed identity and digest validation. Replaying
+the ledger with the reservation matched reconciliation at
+`3349547820ebd022f9724a31ac925339a2646c4534a5b111ff431e4f0df5d9f7`.
+
+Clean shutdown was verified by postmaster exit and the absence of the
+`55442` listener and PID file. The protected `5432` service and listeners,
+133 prior receipt hashes, 193 predecessor artifacts and 214 restart
+artifacts matched. There were zero SQL writes, retries, Kite calls, ticket
+polls or live trades. The local verification receipt is
+`target/paper-durable-infy-third-session-recovery-readback-55442-20261209/approved-run-verification.json`
+with SHA-256 `c3238923afbf1b375756bbfc9206bb24cdd2241b2475912ad3446369b2065610`.
+
+No runtime blocker arose. The next synthetic step is to verify a paper fill
+against the retained reservation. Written historical-data permission
+remains the dependency for genuine backtesting and qualification for
+1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
