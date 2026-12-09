@@ -3709,6 +3709,42 @@ position check whose durable receipt can be verified before any exit.
 Historical-data permission remains the external dependency for genuine
 qualification for 1 January 2027.
 
+#### Pre-exit read-only position check verified (9 December 2026)
+
+The installed signed PowerShell executable moved to a new runtime path.
+Its SHA-256 matched the executable pinned by the original verifier. A
+fresh seal bound the same verifier to the installed path and kept the
+original packet and both exit packets intact. The path blocker and
+offline preflight took under 15 minutes. The new 238-artifact seal is
+`B87E9D777F70EFCD1ECD3CC65E547D15297D97F601E76AE2BF0E08819E545650` in
+`target/paper-durable-infy-third-session-pre-exit-bind-55442-20261209/`.
+
+One startup, read-only JDBC transaction and clean shutdown completed on
+55442 with zero retries. The readback confirmed **one open INFY unit
+at risk revision 9**, zero reservations, five fills, ten journal entries
+and both date-filtered EOD proofs. The journal and reconciliation hashes
+matched the previous verified fill readback. One JDBC connection opened
+and closed. The read-back transaction rolled back with zero SQL writes.
+
+The durable `target/paper-durable-infy-third-session-pre-exit-bind-55442-20261209/run-01/workflow-result.json`
+has SHA-256 `2977742B6FB874DDCACF7CD4D074530DBD34755703E2615E1A01C2C47B91932F`.
+The recorder pre-admission, workflow and cycle receipts were verified
+against the manifest, recorder identity and one child launch. The owner's
+reported SHA-256 matched `target/paper-durable-infy-third-session-pre-exit-bind-55442-20261209/recorder-01/owner-exit-01.json`
+at `A52415138B2D9E680AE13B5033607D7217BA20D80D90851188B53313EB03E1F6`.
+
+The cluster control file reported a clean shutdown at 22:12:07 IST.
+There was no 55442 listener or PID file. The 5432 process, service and
+listener identities matched the baseline. All 160 prior receipt hashes and
+all reachable sealed artifacts matched. Four historical manifest entries
+point to the retired PowerShell path and their pins match the installed
+binary. Both exit packets remained unused. There were no Kite calls,
+ticket polls or live trades.
+
+The synthetic pre-exit check is complete. The reducing-only exit remains
+pending separate authorization. Genuine qualification for 1 January 2027
+remains gated by written historical-data permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
