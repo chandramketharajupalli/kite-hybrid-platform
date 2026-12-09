@@ -3617,6 +3617,31 @@ startup. A separately authorized read-only position check is the next
 database action before any exit write. Historical-data permission
 remains the dependency for genuine qualification for 1 January 2027.
 
+#### Pre-exit INFY position check sealed and awaiting local launch — 9 December 2026
+
+The read-only position verifier compiled and passed seal and stopped
+cluster preflight. It binds the latest dated fill readback and its
+postmaster identity, then requires a newer postmaster and exact parity
+with all 42 durable fields. The prior verified baseline is one open
+INFY unit, zero reservations, five fills, ten journal entries and risk
+revision 9. Offline receipt tests accepted that baseline and rejected
+16 altered results.
+
+No launch receipt was recorded while waiting for the local masked
+administrator prompt. The protected `5432` identities matched and the
+original and corrected exit packets remained unused with all sealed
+artifacts intact. Preflight made no database start, JDBC connection,
+SQL write, retry, Kite call, ticket poll or live trade.
+
+The single read-only restart remains pending the local launch. Its
+238-artifact seal is
+`8cef5c7108759a1d4886b4dfd61a880655e85dd8ffbf47998a45f75266dfb563`
+in `target/paper-durable-infy-third-session-pre-exit-readback-55442-20261209`.
+No unresolved technical blocker arose in preflight. The exit is held
+while fresh position and shutdown verification remain pending. Written
+historical-data permission still governs genuine qualification for
+1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
