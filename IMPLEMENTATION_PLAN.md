@@ -4028,6 +4028,42 @@ The R2 seal is spent. Any further restart requires separate authorization
 and an attended masked prompt. Genuine qualification for 1 January 2027
 remains gated by the two Zerodha clarifications.
 
+#### Third-session EOD R3 readiness sealed offline (9 December 2026)
+
+The R2 owner-console digest matched its sealed timeout receipt. The
+fresh R3 runner requests a non-secret Enter key in the local console
+before launching the masked password worker. Escape cancels, and the
+separate five-minute readiness window can expire before the password
+timer begins. The readiness check leaves the existing masked password
+timer and read-only startup safeguards in place.
+
+The offline test exercised the actual launcher callbacks with inert
+stand-ins. Enter allowed exactly one mock owner-worker launch after
+readiness and before the password timer. Six negative cases started
+neither the worker nor the password timer. The recorder guard also
+rejected six altered readiness or timer fields. The sealed comparator
+regression passed again with three equal cases and 103 rejections.
+The verifier retains checks for all three dated EOD proofs, six
+unchanged fills, twelve journal entries and a flat ledger at revision 11.
+
+The 256-artifact R3 seal is `65C86F494273A49A59C05E94503AAB6E2A63FDE3256BD046E62AC480D697D2CA` in
+`target/paper-durable-infy-third-session-eod-readback-r3-55442-20261209/`. Its `offline-verification.json` has SHA-256
+`EA5665FA847F66CAF4551DD2857A9E57DD49D407DB707E65F3860497E6520876`.
+The seal-only and read-only preflight passed with zero readiness
+attempts, password timers, password reads, JDBC connections or SQL
+writes. The R3 runtime receipt directories are empty.
+
+Windows metadata confirmed 55442 remained stopped with its control-file
+hash unchanged and 5432 preserved. All seven R2 timeout evidence pins,
+both prior readback seals, nine R1 evidence pins and 160 historical
+receipt hashes matched. No database startup, retry, Kite call, ticket
+poll or live trade occurred.
+
+Preparation and offline verification took under 15 minutes. One R3
+runtime readback remains pending separate startup authorization.
+The Zerodha clarifications still gate genuine qualification for
+1 January 2027.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
