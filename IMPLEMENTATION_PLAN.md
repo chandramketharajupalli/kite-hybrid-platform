@@ -4390,9 +4390,24 @@ passed preflight. The protected 5432 service and listeners, stopped
 55442 control metadata and 556 prior evidence files matched. Preflight
 read zero passwords and opened zero JDBC connections.
 
-Durable rollover and recovery-gate readback are pending the single
-owner-console launch. Genuine historical qualification still requires
-the applicable written data-use permission.
+The owner reported one R2 launch. Local checks found no pre-admission,
+readiness, workflow, cycle or exit receipt and no matching recorder
+or worker. The recorder writes pre-admission before starting its
+runner. The launch is unverified, so durable rollover, the new-session
+recovery gate, the three durable EOD proofs and the run's shutdown
+remain pending. The original console receipt or fixed error is the
+next diagnostic evidence.
+
+Passive checks confirmed that 55442 was cleanly stopped and its
+control-file hash matched preflight. Protected 5432 identities, all
+226 R2 seal artifacts and 556 earlier evidence hashes matched. This
+verification performed no database startup, retries, Kite calls,
+ticket polling or live trading. The metadata receipt is
+`target/infy-four-session-r2-launch-verification-20261210/launch-verification.json`
+with SHA-256 `4FB3E91DC1325E39F6A0150959BB613AB4630C380C6AE4AD62C50184835161E6`.
+
+Genuine historical qualification still requires the applicable
+written data-use permission.
 
 ## Session update format
 
