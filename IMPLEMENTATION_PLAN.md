@@ -4575,15 +4575,21 @@ gate passed for manifest SHA-256
 `48FE3F58AAFF4477E2E984668A9C52E9B1ACD4AC51FF022E0CD2318A43E5F45A`.
 The packet is
 `target/paper-durable-infy-four-session-rollover-55442-20261210-r5`.
-The owner-console command was issued for one launch. The console reply
-contained the command text. Pre-admission, workflow and exit receipts
-are pending. The launch remains unverified. A passive check found
-55442 stopped with its original control-file hash, the protected 5432
-process and listeners matched, and all 693 prior evidence hashes
-matched. The result does not establish an R5 runtime cycle.
-The next step is to obtain the original console's fixed result and
-verify the saved receipts for this invocation. Genuine historical
-qualification still requires applicable written data-use permission.
+The owner-console command was issued for one launch. The owner reported
+`PS_PROMPT` and `INFY_FOUR_SESSION_R5_HISTORY` with `Found=false`,
+`Status=NO_MATCH` and `SealMatch=null`. The current console history
+contains no matching entry. The recorder and runner directories remain
+empty. R5 remains unverified, with durable rollover, recovery-gate,
+EOD-proof and shutdown verification pending.
+
+The R5 manifest and pinned PowerShell executable hashes matched.
+A passive check found 55442 stopped with its original control-file
+hash. The protected 5432 process and listeners and all 693 prior
+evidence hashes matched. The next diagnostic is a one-time check of
+the existing PSReadLine saved history that reports only a fixed
+marker. A match would corroborate command capture. Recorder admission
+still requires its saved receipt. Genuine historical qualification
+still requires applicable written data-use permission.
 
 ## Session update format
 
