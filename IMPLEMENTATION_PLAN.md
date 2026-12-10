@@ -5034,6 +5034,35 @@ readback control-file hash. The last verified durable state is
 revision 11 with the unfilled reservation. The fill packet awaits
 approval for one synthetic write cycle.
 
+##### Approved fourth-session INFY paper fill (10 December 2026)
+
+One owner run filled the retained INFY buy reservation on disposable
+55442. Fresh read-only JDBC verification matched the sealed
+rehearsal. The fill `fc45d0d1-1932-3872-a9de-db799a75d596` recorded one unit
+at 100 with a charge of 1 at `2026-12-02T03:50:02Z`.
+Risk advanced from revision 11 to 12. The position held one INFY
+unit and the reservation was consumed. The ledger had seven
+fills, 14 journal entries and three unchanged dated EOD proofs.
+Cash was 99,893 and all three JDBC connections closed.
+
+The launcher and recorder both exited 0. The saved launcher
+start and exit SHA-256 values are
+`879B3D6C49DFD5D2DB26A41EC8F0EE3B654C2546CC6DD87958DC6B5CF1CDC170` and
+`DCD47ED1B2AA056D53C835751EF0984BF809E53235908BF4D457EE41657D4A94`.
+The exit receipt linked both recorder receipts, and the recorder
+exit linked the confirmed cycle and workflow. Their SHA-256 values
+are `2AE5C1C3BE4977FC086DF931E9EB072A8EA6C75C7A545960912680BF0C4F3DF4` and
+`4BF4D578859302009D6751EA3916C722311180B0EE1AA875B5102B1173B61590`.
+
+One startup, workflow and shutdown were recorded with
+`VERIFIED_CLEAN`. Passive checks confirmed stopped 55442,
+the same protected 5432 process and listeners, all 240 artifact
+hashes, and all 1,050 prior evidence hashes. The retained 55442
+control-file SHA-256 after shutdown is
+`A7F9A9913C3C7CD47501A521D707D5907E4163352DE7E2CA8C021C1A7CAB1028`.
+There were zero retries, Kite calls, broker requests or ticket
+polls, and live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
