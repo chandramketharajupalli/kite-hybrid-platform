@@ -5354,6 +5354,34 @@ JDBC connections, retries, Kite calls, polling or live trading.
 The last durable state is still revision 13 with three proofs. The
 fourth close is pending one approved synthetic 55442 cycle.
 
+#### Fourth-session INFY EOD stopped at the local password gate (10 December 2026)
+
+The owner launcher and recorder completed one attempt. Readiness was
+confirmed and the single masked prompt returned `PASSWORD_FORMAT`.
+The Java worker exited 2 before PostgreSQL startup or authentication.
+The password format validator matches the one used by the successful
+fourth-session exit. The receipt reports the stage and a generic format code.
+
+The saved launcher start and exit SHA-256 values matched the console
+digests `6FB1467A1D54A7A54F2B67181EAAFE1DDA86D38EECB982B1CA05F4DF015DD54F`
+and `60D89304F0F3DA361A3417A54CD26DE4026634EB1A23945061D7E0729690B64D`.
+The launcher bound both recorder receipts, and the owner-exit receipt
+bound cycle SHA-256 `091D4924DC1077E3E44FB7718532F50AC7DE803155A85796C95B1ED97D0A10EE`.
+The saved workflow SHA-256 is
+`97937BD4DB0531FA085D5EA1CC874FB94EC7DE5D458466E42DDFA4DC87D7CA49`.
+
+The cycle recorded zero startup attempts, workflow attempts, shutdown
+attempts and JDBC connections, with shutdown status `NO_START`.
+Passive checks confirmed 55442 was stopped with the preflight control
+hash, the protected 5432 process and listeners matched, and all 255
+sealed artifacts and 1,297 prior evidence files matched their hashes.
+There were zero retries, Kite calls or ticket polls, and live trading
+stayed disabled.
+
+The fourth close is still pending. The last verified durable state is
+revision 13 with three EOD proofs, eight fills, 16 journal entries and a
+flat INFY ledger. The attempted packet and its receipts are retained.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
