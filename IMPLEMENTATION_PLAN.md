@@ -4905,6 +4905,42 @@ sealed artifacts and 958 prior evidence hashes matched their
 baselines. The last verified durable state remains revision 10.
 R3 stopped before startup and awaits separate approval for execution.
 
+##### Approved R3 recovery execution and receipt verification (10 December 2026)
+
+The owner launched R3 once. Its workflow and clean-shutdown cycle
+reported `PASS`. Fresh read-only JDBC verification found durable
+recovery from risk revision 10 to 11 and one synthetic INFY buy
+reservation admitted at revision 11 with 101.5 reserved cash.
+Order `68125539-4128-37d5-9fb3-c7e7b9a06c04` was present.
+The ledger had zero open units, six fills, 13 journal entries and
+the same three dated EOD proofs. All three JDBC connections closed.
+
+The saved launcher start and exit receipts matched the owner console
+hashes `D763A71D707B2BCE9E49CE1281B7A6FDCEE458679229A5E1AC0D90C217E98FD7` and
+`DFA71FD985555976D4B248D7DB7B477A3976C24F6166BB421564BB1709560361`.
+The exit receipt linked the recorder pre-admission and exit receipts.
+The recorder exit linked the saved cycle, which matched the persisted
+workflow result. The cycle and workflow SHA-256 values are
+`C82B4E3669040ED5FEFE1793DD0CE600E3C4B7160D5BB0E06292D70E1CFD606A` and
+`C90A1EA8546A0EED1E16C85EFD03D91D5EA8717A9CE2FBCA41BF2393952030EF`.
+
+The launcher returned exit code 2 with
+`R3_LAUNCHER_RECORDER_UNVERIFIED`. The saved recorder failure
+`RECORDER_CHILD_NOT_VERIFIED` pointed to line 236. Its default
+JSON parser converted `RecoveryAtUtc` to `DateTime` before a string
+comparison. Offline verification reproduced the rejection from the
+unchanged saved cycle. The same recorder checks accepted the cycle
+and readiness receipt when the cycle was parsed with `-DateKind String`.
+The original launcher and recorder failure statuses remain part of
+the evidence.
+
+The cycle recorded one startup, workflow and shutdown with
+`VERIFIED_CLEAN`. Passive checks confirmed stopped 55442, the same
+protected 5432 process and listeners, all 232 sealed artifact hashes,
+and all 958 prior evidence hashes. There were zero retries, broker
+requests, Kite calls or ticket polls, and live trading stayed disabled.
+Revision 11 is the last independently verified durable state.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
