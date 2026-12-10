@@ -5180,6 +5180,20 @@ database starts, password reads, JDBC connections and SQL writes.
 including all 36 R2 files. R3 runtime receipt directories stayed
 empty. A single read-only restart awaits separate approval.
 
+##### R3 owner command and receipt watch (10 December 2026)
+
+The one-time owner command was issued after the fresh seal and
+stopped-cluster checks passed. The bounded receipt watch found
+neither launcher receipt and no recorder, workflow or cycle
+receipt. R3 execution and durable readback remain unverified.
+Passive checks confirmed stopped 55442 with the prior fill
+control-file hash, unchanged protected 5432 process and listeners,
+and all 234 sealed artifacts and 1,163 prior evidence hashes.
+
+The preceding fill remains the latest durable evidence for
+revision 12 and one open INFY unit. Verify the original R3
+result against the saved receipt chain if it becomes available.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
