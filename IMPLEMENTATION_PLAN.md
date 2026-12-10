@@ -4941,6 +4941,41 @@ and all 958 prior evidence hashes. There were zero retries, broker
 requests, Kite calls or ticket polls, and live trading stayed disabled.
 Revision 11 is the last independently verified durable state.
 
+##### R3 offline recorder correction and sealed readback (10 December 2026)
+
+The offline recorder copy uses `ConvertFrom-Json -DateKind String`
+for the cycle receipt. It retains the original recorder's path
+guard. Tests verified the saved R3 receipt chain against its exact
+hashes and reproduced the original rejection. The corrected parser
+accepted the original cycle and readiness receipt and rejected six
+timestamp mutations, including a change to both replay and durable
+timestamps. The sealed R3 packet and original exit code 2 evidence
+were preserved. The correction report in `recorder-fix` has
+SHA-256 `E296E3A5B10A2FFBF86DE17F9CEC687B92F9C244892659E586065AB2559F79E7`.
+
+The new readback packet is
+`target/paper-durable-infy-fourth-session-recovery-r3-readback-55442-20261210`
+with seal SHA-256
+`363F6AAA99A15B16E452F185A90A3DFBBF58E47320BA3050EF81009B8BA74360`.
+It binds the original R3 workflow and postmaster and requires a
+fresh 55442 postmaster, server and transaction read-only settings,
+and a single read-only JDBC transaction. Its durable checks require
+revision 11, the INFY buy reservation with 101.5 reserved cash,
+zero open units, six fills, 13 journal entries and three dated
+EOD proofs.
+
+Both PowerShell guards accepted the offline readback fixture and
+each rejected nine mutations. The seal-only launcher wrote both
+offline receipts with matching console digests. Its verification
+SHA-256 is `99AF8560DF12B6AF697EA8F1BC3F887AC0AF59E34A10D9ADC2911D6EA5A10F7C`.
+Java and stopped-cluster preflight passed with zero starts,
+password reads, JDBC connections or SQL writes.
+
+The protected 5432 process and listeners matched. 55442 stayed
+stopped with the same control-file hash. All 226 artifact hashes and
+1,007 prior evidence hashes matched. Readback execution remains
+pending approval.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
