@@ -4416,6 +4416,28 @@ with SHA-256 `4FB3E91DC1325E39F6A0150959BB613AB4630C380C6AE4AD62C50184835161E6`.
 Genuine historical qualification still requires the applicable
 written data-use permission.
 
+#### Offline four-session INFY console handoff verified (10 December 2026)
+
+The owner console delivered one accepted probe to the pinned
+PowerShell executable. The dedicated probe verified the executable
+path and hash, console identity and execution policy. It wrote a new
+receipt and verified it from disk before reporting success. The
+owner's console SHA-256 matched the saved receipt SHA-256
+`59C85E757743C114941F34EF58D92E3C2A82C1213A8B3FC11931853509FB259C`.
+
+Passive checks matched the protected 5432 identities, the stopped
+55442 control-file hash, all 226 R2 artifacts and 556 prior evidence
+files. The probe read no passwords, started no database, and made
+no JDBC or Kite calls. There were no retries, ticket polls or live
+trades. The verification is
+`target/infy-four-session-r2-console-handoff-20261210/owner-verification.json`
+with SHA-256 `58C284159A4465BFF78FAC65517BB7B84ACCC7A4F0DCF6DE3B8D915C2040B992`.
+
+The R2 fixture launch remains
+unverified and durable rollover still needs a separately authorized
+one-attempt run. Genuine historical qualification still requires the
+applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
