@@ -4517,6 +4517,34 @@ with SHA-256 `F38D20C98E987A513D13C9E21B301F84A6E0FB559CAED4F0B461E36B27CB5031`.
 Genuine historical qualification still requires the applicable
 written data-use permission.
 
+#### Offline R4 recorder-to-runner probe (10 December 2026)
+
+A short local launcher calls the pinned PowerShell executable. The
+probe recorder uses the same process-start mechanism as the fixture
+recorder and dispatches one inert PowerShell child. The child binds
+the recorder PID, start time and session before writing its receipt.
+The recorder checks the child identity and exit, then saves a second
+receipt that binds the child receipt hash.
+
+The bootstrap passed preflight. Offline tests verified the actual
+child arguments, accepted one valid receipt, rejected 14 altered
+receipts and prevented overwriting a saved receipt. The test evidence is
+`target/infy-four-session-r4-recorder-handoff-20261210/offline-verification.json`
+with SHA-256 `30C65367AB06AFF983FE555348A11F03C8B73AAAF0755553E6846BD71111DA57`.
+
+The original PowerShell console rejected the direct script invocation
+with `PSSecurityException` and `UnauthorizedAccess` before the probe
+started. The pinned PowerShell executable passed `-File` preflight
+under its existing execution policy. Both owner-console receipts are
+pending that one offline invocation.
+
+Passive checks matched the protected 5432 process and listener
+metadata, confirmed the 55442 cluster was stopped with the same
+control-file hash, and verified 239 R4 artifacts and 645 prior
+evidence files. The R4 launch remains unverified. The preparation
+used no database startup, database connections, passwords, Kite
+calls, ticket polling or live trading.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
