@@ -5191,8 +5191,18 @@ control-file hash, unchanged protected 5432 process and listeners,
 and all 234 sealed artifacts and 1,163 prior evidence hashes.
 
 The preceding fill remains the latest durable evidence for
-revision 12 and one open INFY unit. Verify the original R3
-result against the saved receipt chain if it becomes available.
+revision 12 and one open INFY unit. After the owner returned to the
+PowerShell prompt, a single passive check found no runtime receipt
+or matching active R3 process. 55442 was stopped with the same
+control-file hash. The protected 5432 process and listeners and
+all 1,163 prior evidence hashes matched the baseline.
+
+The owner reported both
+`INFY_FOURTH_SESSION_FILL_READBACK_R3_HISTORY: NO_MATCH` and
+`INFY_FOURTH_SESSION_FILL_READBACK_R3_SAVED_HISTORY: NO_MATCH`.
+Close the launch investigation with R3 readback unverified and
+retain the sealed packet and its evidence. Reopen if a fixed result
+from the original console or a durable R3 runtime receipt surfaces.
 
 ## Session update format
 
