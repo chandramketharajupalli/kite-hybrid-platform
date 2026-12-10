@@ -4156,7 +4156,7 @@ runtime readback remains pending separate startup authorization.
 The Zerodha clarifications still gate genuine qualification for
 1 January 2027.
 
-#### Third-session EOD R3 rebound after Windows reboot (10 December 2026)
+#### Third-session EOD R3 rebound verified (10 December 2026)
 
 The original R3 preflight stopped before admission at
 `PROTECTED_5432_IDENTITY`. Windows booted at 09:08 IST and the
@@ -4177,22 +4177,31 @@ The rebound seal has 256 artifacts and SHA-256
 Seal-only and read-only preflight passed with no readiness attempts,
 password timers, password reads, JDBC connections or SQL writes.
 
-The one owner-console command was issued for the rebound seal. No
-pre-admission or result receipt appeared during the wait. The runtime
-readback and shutdown verification remain pending. The last completed
-EOD run still establishes three dated proofs, six unchanged fills,
-twelve journal entries and a flat ledger at revision 11.
+The rebound seal completed one owner launch. The pre-admission and
+owner-exit receipts verified the recorder and runner identities and
+bound the cycle to the workflow. Readiness was confirmed before the
+single masked password prompt. A fresh read-only JDBC transaction
+matched all 41 durable fields against the pinned EOD writer baseline.
+It verified three EOD proofs by session date, six unchanged fills with
+zero new fills, and twelve journal entries. The reconciled ledger had
+zero open units and reservations at risk revision 11. The third proof
+matched reconciliation hash
+`e7efee64a9c52c8f78176572d23f1e755c6f1cbe34ebffbe141a72a2d4b48243`.
 
-Independent metadata confirmed the post-reboot 5432 identities were
-preserved and 55442 stayed stopped. The original and rebound R3 seals,
-the R1 and R2 evidence, the EOD writer seal and 160 historical receipt
-hashes matched. There were no database starts, retries, Kite calls,
-ticket polls or live trades.
+The cycle recorded one startup, one workflow and one clean shutdown.
+Local PostgreSQL and Windows metadata confirmed that 55442 shut down
+cleanly at 09:35:55 IST and that 5432 kept its post-reboot service and
+listener identities. The original R3 remained unused. The rebound and
+prior seals, 16 failed-attempt evidence hashes and 160 historical
+receipt hashes matched. The JDBC connection closed with zero SQL
+writes. The run recorded zero retries, Kite calls, ticket polls or live
+trades.
 
-The host identity blocker was resolved offline within 15 minutes.
-The next step is verification of the one issued owner-console launch.
-Genuine qualification for 1 January 2027 still depends on the Zerodha
-clarifications.
+The saved owner-exit receipt is
+`target/paper-durable-infy-third-session-eod-readback-r3-bind-55442-20261210/recorder-01/owner-exit-01.json`
+with SHA-256 `E662398E34DCFBAE08309BA55BDE41DB9CA44E1652CD34F67D216C7BE5BC5245`.
+The synthetic three-session EOD close and restart verification are
+complete.
 
 ## Session update format
 
