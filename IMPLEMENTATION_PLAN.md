@@ -5260,6 +5260,38 @@ hashes and 1,194 prior evidence hashes matched. The retained
 There were zero retries, Kite calls or ticket polls, and live
 trading stayed disabled.
 
+#### Fourth-session reducing-only INFY exit offline (10 December 2026)
+
+The fresh packet binds the verified R4 readback at revision 12
+with one open INFY unit. The synthetic rehearsal admitted one
+reducing SELL and applied one fill at 100 with a charge of 1 at
+`2026-12-02T09:40:01Z`. It advanced risk to revision 13 and
+left a flat ledger with zero reservations, eight fills, and
+16 journal entries. Cash was 99,992 and realized net P&L
+was minus 8. All three dated EOD proofs matched the baseline.
+The fourth-session EOD close remains a separate step.
+
+The packet is `target/paper-durable-infy-fourth-session-exit-55442-20261210`.
+Its seal SHA-256 is
+`A025BC7CA4C6FB32E65C959675E11D47F8756E67B0E019E05B0F5028298855E4`.
+The offline result SHA-256 is
+`BE447FA01C09320CE0ABBA6205D5A66F749C26DD0521A6A21D3BADAFE242CFC8`
+and the synthetic exit fill ID is `328b2824-148e-30e6-b45b-964792587d09`.
+The rehearsal rejected a duplicate exit. Both receipt guards
+accepted the expected fixture and each rejected 11 alterations.
+Launcher routing tests confirmed the optional owner handoff mode
+dispatches the recorder in seal-only mode.
+
+Java and stopped-cluster preflight passed with zero starts,
+password reads or JDBC connections. The seal-only launcher wrote
+both receipts with matching console hashes. Its verification
+SHA-256 is `22C7CAE3E14D4967C54FC5A2CC2DCBB6C6B39E434DCA851A462A23F096E543B4`.
+The protected 5432 process and listeners, all 249 sealed artifacts
+and 1,241 prior evidence hashes matched. 55442 stayed stopped with
+the R4 control-file hash. The durable ledger remains at revision 12
+with one open INFY unit. A single synthetic exit write cycle
+awaits approval.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
