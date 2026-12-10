@@ -4592,6 +4592,44 @@ only if a fixed console result or durable receipt surfaces. A new
 runtime attempt requires separate authorization. Genuine historical
 qualification still requires applicable written data-use permission.
 
+#### Four-session INFY R6 offline packet (10 December 2026)
+
+Prepared a fresh R6 packet under
+`target/paper-durable-infy-four-session-rollover-55442-20261210-r6` with fixture database and role names specific to R6.
+The R6 packet seal is
+`3A9F48AE603497379699B3342C40A17415CC1B88E6A826257231924E17B6D2D3` across 240 artifacts.
+The prior evidence manifest includes the unverified R5 packet.
+
+The pinned launcher writes a new pre-dispatch receipt before its
+single recorder launch. Its exit receipt binds the start digest,
+recorder process ID, start time, session and exit code. In runtime
+mode it also binds the recorder's pre-admission and exit receipts.
+The existing recorder, readiness, password and startup gates remain
+in effect.
+
+The actual launcher-to-recorder test used seal-only mode. The
+recorder exited 0, both saved receipt hashes matched the console
+markers, and a duplicate launch claim was rejected before dispatch
+with both receipts preserved. The offline verification is
+`target/paper-durable-infy-four-session-rollover-55442-20261210-r6/launcher-offline-verification.json`
+with SHA-256 `71713089E03007A2724701E2A3C98BE2BE299379DA8D34A74548ACCE712C395F`.
+
+The in-memory replay preserved the three dated EOD proofs, six fills
+and 12 journal entries. The fourth-session rollover moved risk
+revision 9 to 10, and the `RECOVERY_REQUIRED` entry denial rolled
+back. The runner and recorder validators rejected 37 and 47 altered
+receipt cases respectively. The Java readiness checks rejected 17
+cases before a password read.
+
+Stopped-cluster preflight passed. The protected 5432 process and
+listeners matched, 55442 remained stopped with the same control-file
+hash, and 734 prior evidence files matched. R5 was retained and its
+launch remains unverified. The R6 runtime receipt directories are
+empty. Preparation stopped before startup with zero database
+connections, Kite calls, ticket polls or live trading. R6 runtime
+verification is pending separate owner authorization. Genuine
+historical qualification still requires written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
