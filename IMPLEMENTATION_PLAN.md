@@ -4875,6 +4875,36 @@ its evidence. Reopen the investigation if a fixed result from the
 original console or a durable R2 runtime receipt surfaces. Durable
 revision 11 and INFY paper admission remain pending.
 
+#### Fourth-session INFY recovery R3 offline packet (10 December 2026)
+
+R3 binds the verified R6 readiness readback at revision 10. The
+new launcher emits R3-specific start and exit markers, and its
+runtime receipt directories are empty. The evidence index retains
+all 37 files from the unverified R2 packet, including its seal
+and offline receipts.
+
+The in-memory rehearsal advanced risk from revision 10 to 11 and
+admitted one synthetic INFY buy reservation at revision 11 with
+a cash bound of 101.5. The ledger stayed flat with six fills and
+three dated EOD proofs matching the baseline. One new journal entry
+brought the total to 13. The recorder accepted two cycle fixtures
+and one readiness fixture. It rejected 27 altered cycle receipts
+and ten altered readiness receipts.
+
+The packet is `target/paper-durable-infy-fourth-session-recovery-55442-20261210-r3`.
+Its seal SHA-256 is `87A2FE1B4CD0A3170E501FDF8B846CE6D998AB24CD625450256DA9E1F623C9F3`.
+The seal-only launcher produced durable start and exit receipts
+with matching console digests and one confirmed recorder exit.
+Its `launcher-offline-verification.json` has SHA-256
+`65A1C611ED8C637E8F51CCB0AD63B897C3871C63F0A79E097858B12E078B981F`.
+
+Java and stopped-cluster preflight passed with zero starts, password
+reads or JDBC connections. 55442 remained stopped with the same
+control-file hash. The protected 5432 process and listeners, 232
+sealed artifacts and 958 prior evidence hashes matched their
+baselines. The last verified durable state remains revision 10.
+R3 stopped before startup and awaits separate approval for execution.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
