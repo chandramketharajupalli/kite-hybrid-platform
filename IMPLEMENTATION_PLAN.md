@@ -5063,6 +5063,30 @@ control-file SHA-256 after shutdown is
 There were zero retries, Kite calls, broker requests or ticket
 polls, and live trading stayed disabled.
 
+##### Fourth-session INFY fill readback (10 December 2026)
+
+The sealed readback packet is `target/paper-durable-infy-fourth-session-fill-readback-55442-20261210`.
+Its manifest SHA-256 is
+`CBEC85B480E51004C15CD67F6E1BB77C4C7CC2E32182DEEA6E4F1941FEF64985`.
+The packet binds the prior fill and postmaster receipts and checks
+a fresh postmaster and one read-only transaction on 55442. Both
+PowerShell guards accepted the offline fixture and each rejected
+nine altered receipts. Preflight used zero database starts and JDBC
+connections. The seal-only launcher verified both offline receipts.
+Its verification SHA-256 is
+`0971925EA0D526A7F91884FF526353CCF599E42EC5A6FCD43023FB2F8B62B715`.
+
+The one-time owner command was issued. The bounded receipt watch
+ended with neither launcher receipt and no recorder, workflow or
+cycle receipt. 55442 was stopped with the prior fill control-file
+hash, the protected 5432 process and listeners matched, and all 231
+artifact hashes and 1,099 prior evidence hashes matched.
+
+The read-only restart remains unverified. The preceding fill cycle
+is the latest durable evidence for revision 12 and one open INFY
+unit. Verify the saved readback receipt chain if the original result
+becomes available.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
