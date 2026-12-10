@@ -4780,6 +4780,34 @@ The verified receipt chain and proof hashes are recorded in
 `target/paper-durable-infy-four-session-r6-ready-readback-55442-20261210/owner-verification.json`
 with SHA-256 `F2D6DEAA00AF9496FD698826BA1C1FF08A0AF226D342C012F5713BE992428D33`.
 
+#### Fourth-session INFY explicit recovery (10 December 2026)
+
+The recovery packet binds the verified R6 read-only receipt chain,
+revision 10, and the three dated proofs of the retained disposable
+55442 fixture. In the in-memory rehearsal, explicit recovery and
+admission committed within one account transaction. Risk advanced to
+revision 11 and the retained INFY signal reserved one unit at a
+cash bound of 101.5. The six earlier fills and three EOD proofs
+remained unchanged, and the journal advanced from 12 entries to 13.
+A second recovery attempt was rejected in the in-memory test.
+
+The packet is `target/paper-durable-infy-fourth-session-recovery-55442-20261210`.
+Its seal SHA-256 is `3E8D0CD98220E25EEA7FDB5073594E45A3E7289385A1549F2A0AC957E239BAEC`.
+The seal-only launcher and stopped-cluster preflight passed with zero
+database starts, password reads or connections. The seal-only
+launcher verification has SHA-256 `503549B92FA0948E89B1B119D8425D9A264EF8863632FCFB0D45E561D3640952`.
+The runtime packet uses the verified Yes receipt before the masked
+password timer and checks the persisted reservation and prior
+receipt digests through a separate read-only transaction.
+
+The owner command was issued for one launch. The bounded receipt
+watch ended before any launcher start or exit receipt appeared.
+Passive metadata confirmed stopped 55442 with the same control-file
+hash, unchanged protected 5432 process and listeners, 232 verified
+sealed artifacts and 884 matching prior evidence hashes. The last
+verified durable state is revision 10. Recovery, paper admission
+and shutdown for this packet await the saved owner result.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
