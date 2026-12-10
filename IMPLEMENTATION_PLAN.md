@@ -4689,7 +4689,31 @@ The protected 5432 process and listeners matched, and 55442 remained
 stopped with the same control-file hash. R6 and its receipts were
 preserved. Preparation ended with empty runtime receipt directories
 and zero database starts, connections, writes, Kite calls or ticket
-polls. The durable readback remains pending approval of this seal.
+polls. The packet was ready for a separately approved owner restart.
+
+#### R6 read-only readback owner attempt (10 December 2026)
+
+The owner launched the approved readback packet once. Both launcher
+receipts matched the console digests and bound the recorder and runner
+receipts. The single masked input failed local format validation with
+`PASSWORD_FORMAT`. The cycle returned `PASSWORD_GATE_CHILD_EXIT`
+with startup, workflow, shutdown and JDBC connection attempts all
+zero. This records a local input rejection before PostgreSQL
+authentication.
+
+The three dated EOD proofs and recovery gate remain unverified by
+durable readback. The offline date-filter tests still pass. Port
+55442 stayed stopped with the same control-file hash, so a shutdown
+was unnecessary. The protected 5432 process and listeners matched.
+All 227 sealed artifacts and 792 prior evidence hashes matched.
+The attempt recorded zero SQL writes, retries, Kite calls and ticket
+polls. Live trading remained disabled.
+
+The verified receipt chain is recorded in
+`target/paper-durable-infy-four-session-r6-readback-55442-20261210/owner-verification.json`
+with SHA-256 `7DB9413A663DF60F5B3FA9C8238D5C73C98809783094E279535B303798A55B9F`.
+The sealed attempt and its evidence are retained. Durable verification
+requires a separately approved read-only attempt.
 
 ## Session update format
 
