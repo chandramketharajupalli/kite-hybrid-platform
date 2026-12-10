@@ -4845,6 +4845,21 @@ The protected 5432 process and listeners matched the baseline.
 The last verified durable state is revision 10. Durable recovery
 and paper admission await a separately approved owner launch.
 
+##### R2 approval and first receipt check (10 December 2026)
+
+R2 was approved for one owner launch. The manifest, 232 sealed
+artifacts and 921 prior evidence hashes matched before the command
+was issued. The single receipt check found neither launcher receipt
+and no recorder, workflow or cycle receipt. At that check, 55442
+reported shut down with its baseline control-file hash, the
+protected 5432 process and listeners matched, and all artifact and
+evidence hashes still matched.
+
+R2 execution, durable revision 11, INFY paper admission and the
+shutdown of an R2 cycle remain unverified. Revision 10 is the last
+verified durable state. Verify the original R2 result and its saved
+receipt chain when they are available.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
