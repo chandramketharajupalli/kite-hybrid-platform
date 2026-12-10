@@ -5320,6 +5320,40 @@ control-file SHA-256 after shutdown is
 There were zero retries, Kite calls, broker requests or ticket polls,
 and live trading stayed disabled.
 
+#### Fourth-session synthetic INFY EOD close sealed offline (10 December 2026)
+
+The offline rehearsal rebuilt the verified fourth-session exit baseline
+with risk revision 13, eight fills, 16 journal entries, three dated EOD
+proofs and a flat INFY ledger. It closed the synthetic 2 December session
+at `2026-12-02T10:00:00Z` and advanced risk to revision 14 with the emergency
+stop and risk halt active. The fourth proof matched reconciliation
+`7aa0c3ee2ccd65de2972021a1564e8bd3232bcc0a98d5be93949517ec9a8331c`.
+The three earlier proofs, eight fills, 16 journal entries and eight risk
+receipts were preserved. The ledger had zero open units and reservations,
+cash of 99,992 and realized net P&L of minus 8.
+
+The offline rehearsal rejected a premature close and a close with an open
+position. A repeated close returned the same proof and left the ledger and
+risk revision unchanged. The offline rehearsal receipt SHA-256 is
+`D4D361DC94805A2DA0ACFE1682BA14755F4DEC80117A5A9D3F37636E23402180`.
+The runner and recorder both accepted the valid
+receipt and rejected 16 altered receipts each, including changes to the
+close timestamp, fill count, ledger state and proof hashes.
+
+The new packet at
+`target/paper-durable-infy-fourth-session-eod-55442-20261210/`
+is sealed with manifest SHA-256 `D93CEBB49EA0B305E43BD07E9B30665A05694A075D94EA22E822C7A689D48667`. Java and PowerShell preflight
+passed. The offline launcher start and exit receipts matched the saved
+digests `0DBA7E191BEEF448A1BDADC720742A2E87C27B454EFF971A280FBFBCA8F1BCD5`
+and `9F34D39C7FE56288979E49BBECC7A7E1062054D5E388464460AC2E016512B4E1`, and the recorder verified the seal.
+
+Passive checks matched the protected 5432 processes and listeners and
+all 255 sealed artifact hashes and 1,297 prior evidence hashes. Disposable 55442 remained stopped with
+an unchanged control file. Preparation recorded no database startup,
+JDBC connections, retries, Kite calls, polling or live trading.
+The last durable state is still revision 13 with three proofs. The
+fourth close is pending one approved synthetic 55442 cycle.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
