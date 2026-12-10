@@ -4818,6 +4818,33 @@ launch investigation and retain the sealed packet and its evidence.
 Reopen only if an original console result or durable runtime receipt
 for this launch surfaces.
 
+#### Fourth-session INFY recovery R2 offline packet (10 December 2026)
+
+R2 uses a fresh launcher, a distinct console marker, and empty
+runtime receipt directories. It binds the verified R6 readback at
+risk revision 10 and preserves the preceding unverified packet and
+its evidence.
+
+The in-memory rehearsal advanced risk to revision 11 and admitted
+one synthetic INFY buy reservation with a cash bound of 101.5.
+Six fills and three dated EOD proofs matched the baseline. The
+ledger remained flat and gained one journal entry for a total of 13.
+The recorder accepted two cycle fixtures and one readiness fixture.
+It rejected 27 altered cycle receipts and ten altered readiness receipts.
+
+The packet is `target/paper-durable-infy-fourth-session-recovery-55442-20261210-r2`.
+Its seal SHA-256 is `CE3B03371DCDF158171F8A19F5CA9FD7E4477DE9699EFEF143DB40118276E6E8`.
+The seal-only launcher verified both receipts for one recorder exit.
+The packet's `launcher-offline-verification.json` has SHA-256
+`9BD6743B8866BEADBD8D33F074911685070264795E7671E333E78BA7675BF045`.
+Preflight passed with zero password reads, database starts, or JDBC connections.
+
+The protected 5432 process and listeners matched the baseline.
+55442 remained stopped with the same control-file hash, and all
+232 sealed artifact hashes and 921 prior evidence hashes matched.
+The last verified durable state is revision 10. Durable recovery
+and paper admission await a separately approved owner launch.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
