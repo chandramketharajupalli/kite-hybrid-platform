@@ -5292,6 +5292,34 @@ the R4 control-file hash. The durable ledger remains at revision 12
 with one open INFY unit. A single synthetic exit write cycle
 awaits approval.
 
+##### Approved fourth-session reducing-only INFY exit (10 December 2026)
+
+One owner run applied a reducing SELL on disposable 55442.
+The durable read proved fill `328b2824-148e-30e6-b45b-964792587d09`
+closed the last INFY unit at 100 with a charge of 1. Risk advanced
+to revision 13. Reconciliation matched the offline rehearsal with
+zero open units and reservations, eight fills, 16 journal entries
+and the same three dated EOD proofs. Cash was 99,992 and realized
+net P&L was minus 8. The fourth-session close proof is still pending.
+All three JDBC connections closed.
+
+Both launcher and recorder exited 0. The saved launcher receipt
+SHA-256 values are `B81B309B12AF38AC1013FDB00C707AA335A4C0BCA19E1368365DD0CCE8E282C5` and
+`4A2BA4819BCB8D3AA6FB11B77115997BDF0665240C36CEC5D0F1CD8427F2CF90`.
+The exit receipt linked the recorder receipts and the verified
+cycle. The cycle and workflow SHA-256 values are
+`774B27D67C94B91514851C8CA7F1DD9284179D61B03F9B3A5942EF9EBE08B8C0` and
+`594ED10A536AFD0C3E35E53519F9A27B34C6225D58580A9BF2101143FB975036`.
+
+The cycle recorded one startup, workflow and shutdown with
+`VERIFIED_CLEAN`. Passive checks confirmed stopped 55442,
+the same protected 5432 process and listeners, all 249 artifact
+hashes and 1,241 prior evidence hashes. The retained 55442
+control-file SHA-256 after shutdown is
+`27DD99EAD22E2B76896538291716A92EA62BECCD7CAD70B06C19D9F2D32C741C`.
+There were zero retries, Kite calls, broker requests or ticket polls,
+and live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
