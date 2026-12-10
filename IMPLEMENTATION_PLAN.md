@@ -5005,6 +5005,35 @@ SHA-256 after shutdown is
 There were zero retries, Kite calls or ticket polls, and live
 trading stayed disabled.
 
+#### Fourth-session INFY paper fill offline packet (10 December 2026)
+
+The next synthetic fixture step fills the retained revision 11
+INFY buy reservation on disposable 55442. It binds the verified
+read-only restart and order `68125539-4128-37d5-9fb3-c7e7b9a06c04`.
+The in-memory rehearsal consumed the reservation with one unit
+at 100 and a charge of 1, advanced risk to revision 12, and left one
+INFY unit open. Cash was 99,893. The ledger had seven fills, 14
+journal entries and the same three dated EOD proofs. A duplicate
+fill was rejected.
+
+The packet is `target/paper-durable-infy-fourth-session-fill-55442-20261210`.
+Its manifest SHA-256 is
+`27FF0C11FAFF1FD591878CCC3502A5342BA663DBD1186EE5B11D7B3F640669A0`, and its offline
+result SHA-256 is `34D4019AE1B4C6341E8C476B518A81C3A64E9313E93124F3B0EF8BBEAD61400D`.
+Both PowerShell guards accepted the rehearsal fixture and each
+rejected eight altered receipts, including a changed fill
+timestamp in both replay and durable results. The seal-only
+launcher wrote two matching receipts. Its verification SHA-256
+is `6AD2975D0B4ED08D7EBE5C001F1BEBE4790605827DCEABE489C032AD244AAC9E`.
+
+Java and stopped-cluster preflight passed with zero starts,
+password reads or JDBC connections. The protected 5432 process
+and listeners matched. All 240 sealed artifact hashes and 1,050
+prior evidence hashes matched. 55442 stayed stopped with the
+readback control-file hash. The last verified durable state is
+revision 11 with the unfilled reservation. The fill packet awaits
+approval for one synthetic write cycle.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
