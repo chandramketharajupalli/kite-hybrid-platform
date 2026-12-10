@@ -5092,8 +5092,15 @@ from the original PowerShell session. The preceding passive snapshot
 found no runtime receipts or matching active process. It confirmed
 stopped 55442 with the prior fill control-file hash, the same protected
 5432 process and listeners, and all 1,099 prior evidence hashes.
-The next diagnostic is an exact-command check of that console's
-PSReadLine saved history that emits only a fixed status.
+The owner then reported
+`INFY_FOURTH_SESSION_FILL_READBACK_SAVED_HISTORY: NO_MATCH`.
+Neither PowerShell history source contained a matching launch.
+The readback remains unverified.
+
+Close the investigation and retain the sealed packet and its evidence.
+Reopen it if a fixed result from the original console or a durable
+readback receipt surfaces. The preceding fill remains the latest
+durable evidence for revision 12 and one open INFY unit.
 
 ## Session update format
 
