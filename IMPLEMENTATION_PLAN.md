@@ -4751,7 +4751,34 @@ The protected 5432 process and listeners matched, and 55442 remained
 stopped with the same control-file hash. The fresh runtime receipt
 directories are empty. Preparation ended before startup with zero
 database connections, SQL writes, real password reads, Kite calls or
-ticket polls. Durable readback awaits approval of the new seal.
+ticket polls. The packet was ready for an approved owner restart.
+
+#### R6 readiness-gated durable readback passed (10 December 2026)
+
+The owner launched the approved read-only packet once. Both launcher
+receipt hashes matched the console and bound the recorder and runner
+receipts. The saved Yes receipt was verified before one password
+timer and one masked read. A fresh postmaster started on disposable
+55442 with default transactions read-only. The verifier opened and
+closed one read-only JDBC connection.
+
+The committed EOD proof hashes for 27 November, 30 November and
+1 December 2026 matched the sealed reference. The 2 December
+rollover remained at risk revision 10 from revision 9, with the
+`RECOVERY_REQUIRED` denial and its rollback verified. Entries and
+reductions remained disabled. The flat ledger retained six fills,
+12 journal entries and three proofs. The readback added zero fills,
+journal entries or proofs.
+
+55442 shut down cleanly once and passive metadata confirmed it was
+stopped. The protected 5432 process and listeners matched, and all
+234 sealed artifacts and 832 prior evidence files matched their
+hashes. The cycle recorded zero SQL writes, retries, Kite calls or
+ticket polls. Live trading remained disabled.
+
+The verified receipt chain and proof hashes are recorded in
+`target/paper-durable-infy-four-session-r6-ready-readback-55442-20261210/owner-verification.json`
+with SHA-256 `F2D6DEAA00AF9496FD698826BA1C1FF08A0AF226D342C012F5713BE992428D33`.
 
 ## Session update format
 
