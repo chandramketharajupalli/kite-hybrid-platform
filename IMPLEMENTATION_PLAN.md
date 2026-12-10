@@ -4064,6 +4064,44 @@ runtime readback remains pending separate startup authorization.
 The Zerodha clarifications still gate genuine qualification for
 1 January 2027.
 
+#### Third-session EOD R3 rebound after Windows reboot (10 December 2026)
+
+The original R3 preflight stopped before admission at
+`PROTECTED_5432_IDENTITY`. Windows booted at 09:08 IST and the
+protected PostgreSQL service and listener had new process identities.
+Read-only metadata verified the running PostgreSQL 18 service, its
+configured data directory and both loopback 5432 listeners. The
+disposable 55442 cluster remained stopped with its control-file hash
+unchanged.
+
+A fresh copy of the R3 verifier binds the post-reboot 5432 service and
+listener identities. The original R3 seal remains intact and unused.
+The rebuilt numeric comparison test accepted three equal cases and
+rejected 103 altered cases. The readiness handoff again allowed one
+inert worker launch and rejected six cases before the password timer.
+The rebound seal has 256 artifacts and SHA-256
+`F5680BCFD255D6F503231F5E23F07AAEA71D5075A875A3F8C40F106848B1DF4C` in
+`target/paper-durable-infy-third-session-eod-readback-r3-bind-55442-20261210/`.
+Seal-only and read-only preflight passed with no readiness attempts,
+password timers, password reads, JDBC connections or SQL writes.
+
+The one owner-console command was issued for the rebound seal. No
+pre-admission or result receipt appeared during the wait. The runtime
+readback and shutdown verification remain pending. The last completed
+EOD run still establishes three dated proofs, six unchanged fills,
+twelve journal entries and a flat ledger at revision 11.
+
+Independent metadata confirmed the post-reboot 5432 identities were
+preserved and 55442 stayed stopped. The original and rebound R3 seals,
+the R1 and R2 evidence, the EOD writer seal and 160 historical receipt
+hashes matched. There were no database starts, retries, Kite calls,
+ticket polls or live trades.
+
+The host identity blocker was resolved offline within 15 minutes.
+The next step is verification of the one issued owner-console launch.
+Genuine qualification for 1 January 2027 still depends on the Zerodha
+clarifications.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
