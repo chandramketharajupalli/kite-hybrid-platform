@@ -14,6 +14,86 @@ milestone; involve the owner for private password entry, broker login or a
 genuinely missing decision. Timebox a concrete blocker to two hours, then report
 the cause and simplest same-machine alternative without repeatedly retrying.
 
+## Launch-critical status, 10 December 2026
+
+**Genuine historical qualification is blocked on written data-use permission.**
+One consolidated reply covering tickets `599364` and `600882` was sent in
+the existing `600882` thread after checking both threads and Sent for a prior
+follow-up. Gmail recorded message `1a25e1a9134a7d19` on thread `1a24e89eafee9e1d`.
+It asks whether the existing evaluator's hypothetical entries, exits and
+costs count as prohibited simulated trading, what transient transport or
+indicator buffers are allowed, and whether non-reconstructable summary rows
+may be retained for both scopes, including after expiry. It also asks for date
+boundary semantics and an approved source if Kite cannot support the method.
+Wait for a reply notification and reuse this thread.
+
+The current Java transport materializes responses and the Python evaluator
+works on candle series. Streaming JSON alone still uses raw transport/parser
+buffers and does not make the current evaluator's rolling input compliant.
+If Zerodha allows the required bounded buffers, adapt only the ingestion and
+verify exact strategy parity before the genuine INFY smoke test. If it permits
+less, the shortest engineering fallback is a licensed five-minute archive or
+custom backfill that can feed the existing evaluator. TrueData and Global
+Datafeeds advertise six and 4.5 months of intraday history respectively for the
+relevant products, short of the frozen twelve months. NSE Data & Analytics
+offers historical cash-market trade data under a subscriber agreement. That
+option would also need trade-to-candle conversion. No alternative licence or
+complete dated venue coverage has been verified. Require written coverage of
+the exact evaluation, local processing and private aggregate retention before
+acquisition. Verify symbol and venue mappings for both windows, including the
+previously unresolved `NSDL BSE` label, and preserve the frozen denominator.
+[TrueData history](https://feedback.truedata.in/knowledge-base/article/historical-data-availability-through-rest-api)
+· [Global Datafeeds history](https://globaldatafeeds.in/global-datafeeds-apis/global-datafeeds-apis/introduction/type-of-data-available/)
+· [NSE historical products](https://betanseapi.nseindia.com/static/market-data/eod-historical-data-subscription)
+· [NSE data policy](https://betanseapi.nseindia.com/static/market-data/nse-data-policy)
+
+The offline request plan covers the shared twelve-month span in four disjoint
+IST ranges of 100, 100, 100 and 65 calendar dates. At most 4,460 initial
+historical requests are needed if all 1,115 labels map, before failures or a
+provider-required change to the plan. Even spacing of 333,333,334 ns respects
+three starts per rolling second and puts the first-to-last request starts
+24 minutes 46.33 seconds apart under ideal conditions. This estimate excludes
+mapping, transfer, evaluation and any rate-limit delay. The plan performs no
+dispatch. S01–S06, both frozen windows, all 13,380 evaluations and the 70%
+stock-wise threshold with the existing sample, profitability, out-of-sample
+and risk criteria remain in force. The genuine runner stays closed. On
+written clearance, verify the permitted acquisition path with one INFY request
+first, then run the full universe only within its own documented permission.
+
+**Third-session synthetic EOD readback is complete.** After the owner authorized
+one restart and attended the masked prompt, the 10 December rebound seal ran
+once on isolated `55442`. One fresh read-only JDBC transaction verified all
+three dated EOD proofs, six unchanged fills, twelve journal entries and a
+reconciled flat ledger with zero reservations at risk revision 11. The cycle
+verified one startup, one workflow, one clean shutdown and preservation of
+protected `5432` and its listeners. Independent Windows metadata confirmed
+`55442` was shut down at 09:35:55 IST with no listener, and the `5432` service
+and listener PIDs matched the seal. The connection closed. There were zero
+SQL writes, retries, Kite requests or live trades. The owner-exit receipt
+`E662398E34DCFBAE08309BA55BDE41DB9CA44E1652CD34F67D216C7BE5BC5245`
+binds cycle `251C6CB413C60F45C3D5C86705B14FFA23F116CDC25C1DCF50CDD6CE6EDF823D`
+and workflow `9052E3A7DCE0E9248548EEFDA383F135968274AB7DDC597042B9A1BF823364C3`
+under the rebound seal below. This completes the pending synthetic restart
+check.
+
+**Live acceptance:** verify the account's retail-algo classification and broker
+undertaking, the Windows egress IP against the app allowlist, order tagging and
+rate policy, and allowed segment, product and order types with Zerodha. The
+Kite adapter currently emits `MARKET` and `SL-M` without `market_protection`.
+Do not select those types for acceptance on that evidence. Confirm the allowed
+bounded order type before changing the adapter or choosing a candidate. The
+controlled one-order path also needs a legitimate risk-approved candidate
+created through the application (the documented creation invocation is
+fixture-only), fresh same-JVM session and market data, operational schema and
+recovery/reconciliation evidence, reviewed limits and a separately authorized
+one-use arm. Application JDBC readiness and isolated account authentication
+are already verified. Production automated execution and live acceptance are
+unverified. Keep PAPER, live disabled and the emergency stop set.
+[NSE retail algo circular](https://nsearchives.nseindia.com/content/circulars/INSP77559.pdf)
+· [Zerodha Kite Connect FAQ](https://support.zerodha.com/category/trading-and-markets/general-kite/kite-api/articles/kite-connect-api-faqs)
+· [Kite order parameters](https://kite.trade/docs/connect/v3/orders/#regular-order-parameters)
+· [Controlled one-order procedure](docs/runbooks/controlled-one-order-live-test.md)
+
 ## Verified on Windows, 5 December 2026
 
 | Area | Working result | Next action |
