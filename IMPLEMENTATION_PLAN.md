@@ -4624,11 +4624,38 @@ cases before a password read.
 Stopped-cluster preflight passed. The protected 5432 process and
 listeners matched, 55442 remained stopped with the same control-file
 hash, and 734 prior evidence files matched. R5 was retained and its
-launch remains unverified. The R6 runtime receipt directories are
-empty. Preparation stopped before startup with zero database
-connections, Kite calls, ticket polls or live trading. R6 runtime
-verification is pending separate owner authorization. Genuine
+launch remains unverified. The R6 runtime receipt directories were
+empty when preparation stopped before startup. Offline checks made
+zero database connections, Kite calls or ticket polls. Genuine
 historical qualification still requires written data-use permission.
+
+#### Four-session INFY R6 runtime result (10 December 2026)
+
+One owner launch used the approved R6 seal. Both launcher receipts
+matched the console hashes and bound the recorder pre-admission and
+exit receipts to the runner cycle. The runner started 55442 once,
+created the R6 fixture database, applied 13 migrations and reached
+durable readback after the replay matched the sealed rehearsal.
+
+The durable readback failed with `N40_READONLY_STORAGE_REJECTED` and
+the launcher exited 2. The recovery gate and all three dated EOD
+proofs remain unverified by durable readback. The sealed read-only
+adapter's `sessionClose(day)` query filters by account alone. Its
+single-row check rejects a result with multiple session proofs.
+The compiled class contains the same account-only query. Correct
+and test the account-and-date query offline in a fresh copy before
+seeking authorization for a read-only check of the retained fixture.
+
+The cycle verified clean shutdown on its first attempt. An independent
+metadata check confirmed 55442 stopped with the same cluster identity,
+the protected 5432 process and listeners matched, and all 734 prior
+evidence hashes matched. All 49 JDBC connections closed. The run
+recorded zero retries, broker requests, Kite calls or ticket polls.
+Live trading remained disabled. R5 remains unverified.
+
+The inspected receipt chain and outcome are saved in
+`target/paper-durable-infy-four-session-rollover-55442-20261210-r6/owner-verification.json`
+with SHA-256 `47588AFAE4EAE269BFF9E8B0FCFC5A9F0A0C7E8BF57BAD68315A629A5034D17E`.
 
 ## Session update format
 
