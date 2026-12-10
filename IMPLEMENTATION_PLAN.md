@@ -5128,6 +5128,28 @@ all 28 files in the unverified predecessor packet. Both packets'
 runtime receipt directories remained empty. R2 stopped before
 startup and awaits separate approval for a read-only restart.
 
+##### Approved R2 fill readback timed out before startup (10 December 2026)
+
+The approved owner launch reached the masked password prompt
+after readiness was confirmed. The password timer expired
+with `LOCAL_PASSWORD_TIMEOUT`. The launcher exited 2 and the
+cycle recorded `NO_START`, with zero startup, workflow,
+shutdown or JDBC attempts and zero SQL writes.
+
+Both saved launcher receipts matched the owner console SHA-256
+values `C0BEAA01FC5D2DF29066C79EA740944467AA01DB5A24390F3E005FD55A03B876` and
+`DD8BA1EB26B3FB5583C43977B8D96E71B3B0B368BF56D21AA59D844F85669E62`.
+The exit linked the recorder receipts, and the recorder exit
+linked the saved cycle. The cycle matched the timeout workflow.
+
+Passive checks confirmed 55442 was still stopped with the prior
+fill control-file hash. The protected 5432 process and listeners,
+231 sealed artifacts and 1,127 prior evidence hashes matched.
+The R2 attempt is closed with durable readback unverified. Revision 12
+and one open INFY unit remain verified by the preceding fill cycle.
+There were zero retries, Kite calls or ticket polls, and live
+trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
