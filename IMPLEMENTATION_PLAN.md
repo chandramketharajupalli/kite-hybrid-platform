@@ -4262,6 +4262,44 @@ The third-session synthetic replay is complete on PostgreSQL. Genuine
 historical qualification for 1 January 2027 still requires the
 applicable written data-use permission.
 
+#### Third-session post-replay read-only restart verified (10 December 2026)
+
+The fresh readback binds the completed 55442 replay, the original EOD
+writer and the latest approved verification. The comparator accepted
+three equivalent numeric cases and rejected 103 altered results.
+The launch checks accepted two valid runner and recorder cases each
+and rejected 28 runner changes, 30 recorder changes and five invalid
+startup options.
+
+The 143-artifact seal is
+`8626FA21E1113763477F36FB13F8A4024DC2FBF834DE4F5EAA8DE13C13B0EA83`
+in `target/paper-durable-infy-third-session-exit-eod-replay-readback-55442-20261210/`.
+Seal and stopped-cluster preflight passed with zero password reads,
+database connections and SQL writes. The prior replay receipts, its
+133 artifacts, the 323 earlier evidence hashes and protected 5432
+identities matched.
+
+The owner completed one read-only restart with a single masked prompt.
+One fresh read-only JDBC transaction matched all 41 durable fields and
+validated the nine current signal and risk receipt digests. The three
+dated EOD proofs, six fills and twelve journal entries matched the
+post-replay baseline. The ledger remained flat with zero reservations
+at risk revision 11. The transaction rolled back and closed with
+zero SQL writes.
+
+The recorder verified one startup, one workflow and one clean
+shutdown. Local metadata confirmed 55442 stopped with no listener or
+PID file. The 5432 service and listener identities, 143 readback
+artifacts, 133 replay artifacts and 323 earlier evidence hashes
+matched. The run recorded zero retries, Kite calls, ticket polls or
+live trades.
+
+The saved verification is
+`target/paper-durable-infy-third-session-exit-eod-replay-readback-55442-20261210/approved-run-verification.json`
+with SHA-256 `B66C1C1D596C2561DAE8F63F8B171E8511749CB9F0466882BF12120258B4353A`.
+Post-replay persistence is verified. The genuine historical run still
+requires the applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
