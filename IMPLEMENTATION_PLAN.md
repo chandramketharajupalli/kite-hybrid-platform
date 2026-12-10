@@ -5382,6 +5382,40 @@ The fourth close is still pending. The last verified durable state is
 revision 13 with three EOD proofs, eight fills, 16 journal entries and a
 flat INFY ledger. The attempted packet and its receipts are retained.
 
+#### Fourth-session INFY EOD R2 sealed offline (10 December 2026)
+
+A fresh R2 packet binds the previous `PASSWORD_FORMAT` failure receipts and
+the verified revision 13 exit baseline. The password validation rules are
+the same as the successful exit. The readiness and masked-password
+instructions now distinguish the two prompts and specify entering the
+retained administrator password once within 150 seconds.
+
+The exact compiled Java gate passed synthetic tests. Two invalid readiness
+receipts were denied before the timer, three valid inputs received exactly
+one masked read each, and seven malformed inputs were rejected and their
+buffers cleared. The gate also distinguished EOF. The test receipt SHA-256
+is `C855C832D3B44BC8BADFABF4D067D770C1FBD54C175904B56237FB84A21F8D2C`.
+
+The in-memory close reproduced the sealed projection for the 2 December
+10:00 UTC close. It advanced the simulated risk revision to 14 with four
+dated proofs, eight unchanged fills, 16 unchanged journal entries, and a
+flat INFY ledger. Both PowerShell receipt guards again rejected all 16
+mutations. Java and PowerShell preflight passed.
+
+The packet at
+`target/paper-durable-infy-fourth-session-eod-55442-20261210-r2/`
+has manifest SHA-256 `2597D0C5AF2EAD195B33C1846C1B16982F91FC54B1A93F35CC360B4ED170EA21`.
+Offline launcher start and exit digests were
+`79EC8198A8916301F18C5700E3947355FA9866D96EB60BF94B5718E20CB328C8` and
+`3FC31B59D877F188633B7E3DCB1CF09608BFD0272D96F527A8F12B057A653AD9`.
+
+Passive checks verified all 255 sealed artifacts, 1,347 prior evidence files,
+and the protected 5432 service and listeners. Disposable 55442 remained
+stopped with its prior control hash. The sealed preparation recorded zero
+database startups, JDBC connections, retries, Kite calls, or ticket polls.
+Live trading stayed disabled. The durable fourth close awaits an approved
+R2 cycle.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
