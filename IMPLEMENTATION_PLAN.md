@@ -54,7 +54,13 @@ provider-required change to the plan. Even spacing of 333,333,334 ns respects
 three starts per rolling second and puts the first-to-last request starts
 24 minutes 46.33 seconds apart under ideal conditions. This estimate excludes
 mapping, transfer, evaluation and any rate-limit delay. The plan performs no
-dispatch. S01–S06, both frozen windows, all 13,380 evaluations and the 70%
+dispatch. With the installed project Python on Windows, the
+`strategy_engine.phase1460b.historical_runner --mode plan` module check passed
+for 365 distinct dates and all frozen counts. `--mode genuine` returned exit 2
+and `GENUINE_RESEARCH_NOT_AUTHORIZED`. The focused pytest collection was blocked
+when Windows Application Control denied loading Python's `_overlapped`
+extension. The direct CLI check used the existing permitted interpreter.
+S01–S06, both frozen windows, all 13,380 evaluations and the 70%
 stock-wise threshold with the existing sample, profitability, out-of-sample
 and risk criteria remain in force. The genuine runner stays closed. On
 written clearance, verify the permitted acquisition path with one INFY request

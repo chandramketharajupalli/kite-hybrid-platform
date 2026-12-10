@@ -1,4 +1,4 @@
-"""Rehearse the requested NSE historical study with fabricated candles only."""
+"""Plan the NSE historical study and rehearse it with fabricated candles only."""
 
 import argparse
 import csv
@@ -15,19 +15,31 @@ from typing import Any
 from strategy_engine.backtest.costs import IntradayCostSchedule
 from strategy_engine.backtest.dataset import NSE, digest
 from strategy_engine.phase14.engine import FIVE, Candle, Series, Session, Settings
+from strategy_engine.phase14.universe import normalize, records
 from strategy_engine.phase1415.hardening import (
+    SYMBOL_COUNT,
+    UNIVERSE,
     FamilyBinding,
     bind_result,
     family_binding,
+    family_size,
     frozen_policy,
 )
-from strategy_engine.phase1415.research import Dataset, ResearchWindow, Result, evaluate
+from strategy_engine.phase1415.research import (
+    Dataset,
+    ResearchWindow,
+    Result,
+    evaluate,
+    standard_window,
+)
 from strategy_engine.phase1415.strategies import registry
 from strategy_engine.phase1416.imports import canonical, external, publish, read_json, sha
 from strategy_engine.phase1417.paper import Risk
 from strategy_engine.phase1417.qualification import row, software_hash
 
 WINDOW_END = datetime(2026, 12, 1, tzinfo=NSE).astimezone(UTC)
+MAXIMUM_DAYS_PER_REQUEST = 100
+MAXIMUM_REQUESTS_PER_SECOND = 3
 FIXTURE_DAYS = (date(2026, 3, 16), date(2026, 11, 16))
 FIXTURE_PRICES = (100, 100, 100, 104, 104, 104)
 FIELDS = (
@@ -47,6 +59,57 @@ FIELDS = (
     "profit_factor",
     "drawdown",
 )
+
+
+def plan_requests() -> dict[str, object]:
+    """Count candidate historical requests without using a broker or instrument tokens."""
+    members, duplicates = normalize(records(UNIVERSE))
+    symbols = len(members)
+    if duplicates or symbols != SYMBOL_COUNT:
+        raise ValueError("CANONICAL_UNIVERSE_REQUIRED")
+    windows = (standard_window(WINDOW_END, 6), standard_window(WINDOW_END, 12))
+    first = min(window.start for window in windows).astimezone(NSE).date()
+    end = WINDOW_END.astimezone(NSE).date()
+    chunks = []
+    chunk_size = timedelta(days=MAXIMUM_DAYS_PER_REQUEST)
+    for offset in range(0, (end - first).days, MAXIMUM_DAYS_PER_REQUEST):
+        start = first + timedelta(days=offset)
+        chunks.append(
+            {
+                "from_date_inclusive_ist": start.isoformat(),
+                "to_date_exclusive_ist": min(start + chunk_size, end).isoformat(),
+            }
+        )
+
+    request_count = symbols * len(chunks)
+    # Round up so four evenly spaced starts cannot fit in any one-second window.
+    spacing_ns = (1_000_000_000 + MAXIMUM_REQUESTS_PER_SECOND - 1) // MAXIMUM_REQUESTS_PER_SECOND
+    return {
+        "schema_version": "HistoricalRequestPlan.v1",
+        "mode": "OFFLINE_PLAN",
+        "genuine_acquisition": "BLOCKED",
+        "permitted_historical_requests": 0,
+        "instrument_mapping": "DAILY_VERIFICATION_REQUIRED",
+        "interval": "5minute",
+        "symbols": symbols,
+        "universe_hash": sha(UNIVERSE.read_bytes()),
+        "strategies": [definition.identifier for definition in registry()],
+        "windows": [
+            {
+                "months": window.months,
+                "from_date_inclusive_ist": window.start.astimezone(NSE).date().isoformat(),
+                "to_date_exclusive_ist": window.end.astimezone(NSE).date().isoformat(),
+            }
+            for window in windows
+        ],
+        "evaluations": family_size(),
+        "ranges_per_mapped_symbol": chunks,
+        "historical_requests_if_all_symbols_map": request_count,
+        "maximum_days_per_request": MAXIMUM_DAYS_PER_REQUEST,
+        "maximum_requests_per_second": MAXIMUM_REQUESTS_PER_SECOND,
+        "evenly_paced_start_spacing_ns": spacing_ns,
+        "first_to_last_start_ns_at_even_spacing": (request_count - 1) * spacing_ns,
+    }
 
 
 def fixture_datasets(
@@ -250,13 +313,23 @@ def run_offline(output: Path, costs: IntradayCostSchedule) -> dict[str, Any]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("offline", "genuine"), default="offline")
+    parser.add_argument("--mode", choices=("offline", "plan", "genuine"), default="offline")
     parser.add_argument("--costs", type=Path, help="Local JSON cost schedule for the rehearsal")
     parser.add_argument("--output", type=Path, help="Fresh report directory outside the checkout")
     args = parser.parse_args(argv)
     if args.mode == "genuine":
         print("GENUINE_RESEARCH_NOT_AUTHORIZED", file=sys.stderr)
         return 2
+    if args.mode == "plan":
+        if args.costs is not None or args.output is not None:
+            parser.error("plan mode does not accept --costs or --output")
+        try:
+            plan = plan_requests()
+        except (OSError, ValueError):
+            print("HISTORICAL_REQUEST_PLAN_REJECTED", file=sys.stderr)
+            return 2
+        print(json.dumps(plan, sort_keys=True))
+        return 0
     if args.costs is None or args.output is None:
         parser.error("offline mode requires --costs and --output")
     try:
