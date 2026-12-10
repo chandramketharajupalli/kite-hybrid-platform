@@ -4492,8 +4492,19 @@ readiness, workflow, cycle or exit receipt, and no matching recorder,
 dialog or worker process was active. The recorder writes pre-admission
 before dispatching the runner. Durable rollover, the recovery gate,
 the three EOD proofs and shutdown for the reported run remain
-unverified. The original console receipt or fixed error is needed
-to identify where the launch stopped.
+unverified.
+
+The original console showed no fixed result and its filtered
+`INFY_FOUR_SESSION_R4_HISTORY` check returned `NO_MATCH`. The owner
+reported that `INFY_FOUR_SESSION_R4_CONSOLE_PATHS` returned true for
+`PinnedHostVisible`, `LauncherVisible` and `SealMatches`. These
+checks establish file visibility and seal identity in that console.
+
+The next safe diagnostic is a separate offline recorder-to-runner
+handoff probe. Use a short local launcher with the same pinned
+PowerShell executable, dispatch an inert child, and verify the
+parent and child receipts from a new directory. That tests the
+launch boundary while keeping R4 and both databases untouched.
 
 Passive checks confirmed that 55442 was cleanly stopped and its
 control-file hash matched preflight. Protected 5432 identities, all
