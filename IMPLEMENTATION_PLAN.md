@@ -5204,6 +5204,32 @@ Close the launch investigation with R3 readback unverified and
 retain the sealed packet and its evidence. Reopen if a fixed result
 from the original console or a durable R3 runtime receipt surfaces.
 
+##### Fourth-session INFY fill readback R4 offline handoff (10 December 2026)
+
+R4 keeps the revision 12, one-open-unit readback and the
+150-second masked password window. The new `VerifyOwnerHandoff`
+mode checks the original interactive console and dispatches
+the recorder in `VerifySealOnly` mode. It writes a separate
+receipt pair and leaves the runtime receipt directories empty.
+Offline routing, password, and receipt guard tests passed.
+
+The fresh packet is `target/paper-durable-infy-fourth-session-fill-readback-55442-20261210-r4`.
+Its manifest SHA-256 is
+`9C15BBE68A24761670F0EA1B9A203ED85D19B5AD5BA27EBFE760B18869DEED68`.
+Java and stopped-cluster preflight passed. The local seal-only
+test wrote both offline launcher receipts with verification
+SHA-256 `2D2C133FF6482EAA7934BF296848DF7634EA4AE447C4C793078BBE5C37D6B32A`.
+
+The owner-console handoff exited 0 with one identity-verified
+recorder child in the same session. The saved start and exit
+receipts matched the console SHA-256 values `ED88379E6F160907F06129AF44A3CC1DFEFB9843559E79AD1AC2CB6D3876CA13` and
+`5E88CE586EFA77146B0C83BF7BCD817B3F34EC6CADC68AA7208814110E426ACB`.
+The recorder ran in seal-only mode. 55442 stayed stopped, the
+protected 5432 process and listeners matched, and all 236
+sealed artifacts and 1,194 prior evidence hashes matched.
+R3 remains unverified. R4 readback execution awaits a separate
+approval for one read-only restart.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
