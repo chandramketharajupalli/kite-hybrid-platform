@@ -4865,8 +4865,15 @@ from the original PowerShell session. The preceding metadata check
 found no runtime receipts or active R2 process. It confirmed stopped
 55442 with the baseline control-file hash, the same protected 5432
 process and listeners, and all 921 prior evidence hashes intact.
-The next diagnostic is an exact-command check of that console's
-PSReadLine saved history that returns only a fixed status.
+The owner then reported
+`INFY_FOUR_SESSION_RECOVERY_R2_SAVED_HISTORY: NO_MATCH`
+from the PSReadLine saved-history check. Neither history source
+contained a matching command. The launch remains unverified.
+
+Close the R2 launch investigation and retain the sealed packet and
+its evidence. Reopen the investigation if a fixed result from the
+original console or a durable R2 runtime receipt surfaces. Durable
+revision 11 and INFY paper admission remain pending.
 
 ## Session update format
 
