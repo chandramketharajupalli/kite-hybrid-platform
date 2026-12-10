@@ -4395,8 +4395,15 @@ readiness, workflow, cycle or exit receipt and no matching recorder
 or worker. The recorder writes pre-admission before starting its
 runner. The launch is unverified, so durable rollover, the new-session
 recovery gate, the three durable EOD proofs and the run's shutdown
-remain pending. The original console receipt or fixed error is the
-next diagnostic evidence.
+remain pending.
+
+The owner reported that the original console showed no fixed result.
+Its filtered history check returned
+`{"Marker":"INFY_FOUR_SESSION_R2_HISTORY","Found":false,"Status":"NO_MATCH"}`.
+This records the absence of a matching command in that session's
+history. The next safe step is a separate inert PowerShell handoff
+probe through the pinned executable, with a new one-use receipt
+verified from disk before any further fixture execution.
 
 Passive checks confirmed that 55442 was cleanly stopped and its
 control-file hash matched preflight. Protected 5432 identities, all
