@@ -4535,14 +4535,21 @@ with SHA-256 `30C65367AB06AFF983FE555348A11F03C8B73AAAF0755553E6846BD71111DA57`.
 The original PowerShell console rejected the direct script invocation
 with `PSSecurityException` and `UnauthorizedAccess` before the probe
 started. The pinned PowerShell executable passed `-File` preflight
-under its existing execution policy. Both owner-console receipts are
-pending that one offline invocation.
+under its existing execution policy. The corrected command launched
+one inert child, which exited successfully. Both saved receipts
+matched the owner-console SHA-256 values and agreed on the recorder
+and runner process IDs, start times and Windows session. The recorder
+receipt also matched the saved runner receipt's SHA-256.
+
+The receipt verification is
+`target/infy-four-session-r4-recorder-handoff-20261210/owner-verification.json`
+with SHA-256 `71A48D3090F78AC62EA7DCA0434FB6F4521D5791743EB7972173E9187D530CDA`.
 
 Passive checks matched the protected 5432 process and listener
 metadata, confirmed the 55442 cluster was stopped with the same
 control-file hash, and verified 239 R4 artifacts and 645 prior
-evidence files. The R4 launch remains unverified. The preparation
-used no database startup, database connections, passwords, Kite
+evidence files. The R4 launch remains unverified. The offline probe
+used no database startup, database connections, passwords, retries, Kite
 calls, ticket polling or live trading.
 
 ## Session update format
