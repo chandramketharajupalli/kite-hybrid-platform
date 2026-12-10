@@ -4300,6 +4300,39 @@ with SHA-256 `B66C1C1D596C2561DAE8F63F8B171E8511749CB9F0466882BF12120258B4353A`.
 Post-replay persistence is verified. The genuine historical run still
 requires the applicable written data-use permission.
 
+#### Fourth-session INFY rollover blocked by the pinned calendar (10 December 2026)
+
+The retained 1 December EOD proof and risk revision 11 bind calendar
+fingerprint
+`0c97eb7f240ae1942191f20358609f5327d01eb28dec525d38965e254f87343b`.
+That calendar has no 2 December session. Appending the proposed
+synthetic session changes the fingerprint. The schedule builder
+rejected both the unknown date and use of the old fingerprint with the
+extended calendar.
+
+An offline reconstruction matched all 41 durable fields from the
+sealed EOD, replay and restart evidence. One lifecycle invocation
+with the extended calendar returned `Paper rollover provenance mismatch`
+before any mutation. The ledger retained six fills, twelve journal
+entries and three dated proofs, with zero open units or reservations.
+Both stops remained set at risk revision 11. Entry and reduction
+authority stayed disabled and the coordinator remained unrecovered.
+
+Passive checks confirmed that 55442 stayed cleanly shut down and its
+control-file hash matched the prior restart. The 5432 service and
+listeners and 395 prior evidence hashes matched. There were zero
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+ticket polls or live trades. The local verification is
+`target/infy-third-proof-rollover-calendar-offline-20261210/verification.json`
+with SHA-256 `B98704BAF58650CBE8D06F68C8A7EF851D102EECB7DBE82E33BD13B159A6D806`.
+
+A fresh synthetic fixture with all four sessions pinned before its
+first proof is the next runnable rollover check under the existing
+policy. That fixture would produce its own proofs. Continuing the
+exact retained proof requires a reviewed calendar succession rule.
+Genuine historical qualification for 1 January 2027 still requires the
+applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
