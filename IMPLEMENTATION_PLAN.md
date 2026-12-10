@@ -4368,6 +4368,32 @@ readback remain pending a fresh one-attempt packet with owner
 readiness before the password timer. Genuine historical qualification
 still requires the applicable written data-use permission.
 
+#### Four-session INFY R2 readiness packet (10 December 2026)
+
+The fresh packet reuses the four-session synthetic fixture and preserves
+the R1 timeout and receipts. The operator confirms readiness by
+pressing Enter at the first masked prompt. The Java worker writes a
+readiness receipt bound to its process and launch before starting the
+90-second password timer. The runner verifies that readiness and
+password receipts match the same worker before allowing startup.
+
+The Java test accepted one readiness sequence and rejected six
+variants. Five rejections occurred before the password timer. The
+PowerShell checks rejected malformed or out-of-order markers and
+altered runner and recorder receipts. The offline rollover matched all
+54 fields of the R1 rehearsal and returned `RECOVERY_REQUIRED`.
+
+The 226-artifact seal
+`3338848163BE16C372AE198E6DA57FA9F75D8AFCB548D5F204B0139D25B0E82A`
+in `target/paper-durable-infy-four-session-rollover-55442-20261210-r2/`
+passed preflight. The protected 5432 service and listeners, stopped
+55442 control metadata and 556 prior evidence files matched. Preflight
+read zero passwords and opened zero JDBC connections.
+
+Durable rollover and recovery-gate readback are pending the single
+owner-console launch. Genuine historical qualification still requires
+the applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
