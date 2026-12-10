@@ -88,11 +88,17 @@ rate policy, and allowed segment, product and order types with Zerodha. The
 Kite adapter currently emits `MARKET` and `SL-M` without `market_protection`.
 Do not select those types for acceptance on that evidence. Confirm the allowed
 bounded order type before changing the adapter or choosing a candidate. The
-controlled one-order path also needs a legitimate risk-approved candidate
-created through the application (the documented creation invocation is
-fixture-only), fresh same-JVM session and market data, operational schema and
-recovery/reconciliation evidence, reviewed limits and a separately authorized
-one-use arm. Application JDBC readiness and isolated account authentication
+controlled one-order path also needs a legitimate risk-approved candidate.
+The only main-source caller of `OrderApplicationService.place` is
+[`StrategyOrderCoordinator`](apps/trading-core/src/main/java/com/kitehybrid/platform/strategy/application/StrategyOrderCoordinator.java).
+It has no production invocation and builds `MARKET`/`DELIVERY`/`DAY` orders
+for the reference strategy path. The controlled console starts from an
+existing candidate and its documented creation invocation is fixture-only.
+Review the candidate source and its order parameters after genuine
+qualification and account clearance. The path also needs fresh same-JVM
+session and market data, operational schema and recovery/reconciliation
+evidence, reviewed limits and a separately authorized one-use arm.
+Application JDBC readiness and isolated account authentication
 are already verified. Production automated execution and live acceptance are
 unverified. Keep PAPER, live disabled and the emergency stop set.
 [NSE retail algo circular](https://nsearchives.nseindia.com/content/circulars/INSP77559.pdf)
