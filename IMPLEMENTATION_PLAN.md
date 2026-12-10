@@ -4657,6 +4657,40 @@ The inspected receipt chain and outcome are saved in
 `target/paper-durable-infy-four-session-rollover-55442-20261210-r6/owner-verification.json`
 with SHA-256 `47588AFAE4EAE269BFF9E8B0FCFC5A9F0A0C7E8BF57BAD68315A629A5034D17E`.
 
+#### R6 date-filter correction and read-only readback packet (10 December 2026)
+
+The fresh readback adapter binds the account ID and requested session
+date in its close-proof query. The JDBC fixture returned the exact
+sealed proof hashes for 27 November, 30 November and 1 December 2026,
+found no proof for 2 December, and rejected wrong-day and duplicate
+rows. The original R6 adapter failed the same date-filter test.
+The synthetic reference also verified the `RECOVERY_REQUIRED` denial
+and rollback.
+
+The read-only verifier binds the retained R6 database and prior
+receipts, checks the restarted cluster identity, then uses one
+repeatable-read JDBC transaction with rollback. It checks all three
+dated proofs, the revision 9-to-10 recovery gate, six fills and 12
+journal entries. The sealed startup options set the server's default
+transaction mode to read-only. The recorder rejected 18 altered
+verification receipts. Both the launcher seal-only handoff and
+stopped-cluster preflight passed.
+
+The packet is `target/paper-durable-infy-four-session-r6-readback-55442-20261210`.
+Its seal SHA-256 is `DCEC59AD4CEDE662ADA7715490CE5203B07BBB34570C23B07FA940F0A6FABEDE`.
+The offline date proof is
+`date-filter-offline-verification.json` in that packet, with SHA-256
+`BC3456DD576091A1E7F6AF5A50359A861B3130A6546199DCB87FED3826B112CF`.
+The seal-only launcher proof is `launcher-offline-verification.json`
+with SHA-256 `FF29A92D13302348E1131F4C219381231FFE429795E363F59AAA94E32DEDC571`.
+
+All 227 sealed artifacts and 792 prior evidence hashes matched.
+The protected 5432 process and listeners matched, and 55442 remained
+stopped with the same control-file hash. R6 and its receipts were
+preserved. Preparation ended with empty runtime receipt directories
+and zero database starts, connections, writes, Kite calls or ticket
+polls. The durable readback remains pending approval of this seal.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
