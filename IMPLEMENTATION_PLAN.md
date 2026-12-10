@@ -4333,6 +4333,41 @@ exact retained proof requires a reviewed calendar succession rule.
 Genuine historical qualification for 1 January 2027 still requires the
 applicable written data-use permission.
 
+#### Fresh four-session INFY fixture passed offline and timed out before startup (10 December 2026)
+
+The fresh synthetic calendar pins trading sessions on 27 and 30
+November and 1 and 2 December, plus the 28–29 November non-trading days,
+before the fixture generates any proof. The in-memory rehearsal
+completed three S03 round trips and six fills. It rolled into
+2 December at 03:50 UTC and advanced risk revision 9 to 10. The
+fourth-session entry probe returned `RECOVERY_REQUIRED` and rolled
+back. All three new dated proofs, six fills and twelve journal entries
+matched before and after rollover. The ledger stayed flat and both
+stops remained set with entry and reduction authority disabled.
+
+The Java build and offline rehearsal passed. Runner and recorder
+tests each accepted two valid receipts and rejected 32 and 39
+altered receipts respectively. The 212-artifact seal
+`D09FADA1E980790C154C195BD34764148A1657DEE58E8FA0DA16CAD44F129CEF`
+passed preflight. The packet targets a fresh database and restricted
+role on disposable 55442.
+
+The single owner launch produced pre-admission and exit receipts.
+Its masked password prompt timed out at `LOCAL_PASSWORD_TIMEOUT`
+before any PostgreSQL startup or JDBC connection. The cycle recorded
+`NO_START`. Passive checks confirmed 55442 stayed cleanly shut down
+with its control-file hash unchanged. Port 5432, 212 sealed artifacts
+and 395 prior evidence files matched. The attempt recorded zero
+database creations, retries, Kite calls, ticket polls or live trades.
+
+The local verification is
+`target/paper-durable-infy-four-session-rollover-55442-20261210/no-start-verification.json`
+with SHA-256 `3FD1F9DFAC915D33B2C87F7A424C9DDE898397F0641B752D8B43518B2E34A9EE`.
+The offline rollover passed. Durable rollover and recovery-gate
+readback remain pending a fresh one-attempt packet with owner
+readiness before the password timer. Genuine historical qualification
+still requires the applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
