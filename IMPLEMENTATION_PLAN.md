@@ -5150,6 +5150,36 @@ and one open INFY unit remain verified by the preceding fill cycle.
 There were zero retries, Kite calls or ticket polls, and live
 trading stayed disabled.
 
+##### Fourth-session INFY fill readback R3 offline (10 December 2026)
+
+R2 reached its masked password prompt after readiness and expired
+before startup. R3 keeps one masked password read after the 60-second
+readiness gate. It allows 150 seconds for password entry, up from 90,
+and 165 seconds for the parent wait, up from 105. Offline tests with
+synthetic input verified the timing, one successful prompt, rejection
+before prompting on invalid readiness, timeout rejection and wiping
+late input.
+
+The fresh packet is `target/paper-durable-infy-fourth-session-fill-readback-55442-20261210-r3`.
+Its manifest SHA-256 is
+`998ABFB4AE27A1982E0A71129404DEA10F672926A4D677A230EAAAEC98DE7C11`.
+The password test report SHA-256 is
+`54B38B032F1AD9F4B1B8C646ED60877809178795E7395DDCE89482BF937B40CB`.
+The R3 seal-only launcher produced both matching receipts. Its
+verification SHA-256 is
+`1CB2D7707D724E1517B3DF271197833F6EF60E5C93C4CF50D171003D8CC5F8CA`.
+
+The readback keeps exact checks for revision 12, one open INFY
+unit, seven fills, 14 journal entries, and all three dated EOD
+proofs. Both offline receipt guards accepted the fixture and each
+rejected 11 mutations. Java and runner preflight recorded zero
+database starts, password reads, JDBC connections and SQL writes.
+
+55442 stayed stopped. The protected 5432 process and listeners,
+234 sealed artifacts and 1,163 prior evidence hashes matched,
+including all 36 R2 files. R3 runtime receipt directories stayed
+empty. A single read-only restart awaits separate approval.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
