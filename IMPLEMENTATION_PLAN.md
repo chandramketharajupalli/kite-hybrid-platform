@@ -4976,6 +4976,35 @@ stopped with the same control-file hash. All 226 artifact hashes and
 1,007 prior evidence hashes matched. Readback execution remains
 pending approval.
 
+##### Approved R3 read-only recovery readback (10 December 2026)
+
+The owner ran one read-only restart on 55442. A fresh postmaster
+and one read-only JDBC transaction verified durable revision 11
+and the INFY buy reservation admitted at revision 11. Order
+`68125539-4128-37d5-9fb3-c7e7b9a06c04` remained reserved with
+101.5 cash. The ledger had zero open units, six fills, 13 journal
+entries and the same three dated EOD proofs. The journal and
+reconciliation hashes matched the original R3 recovery. The JDBC
+connection closed and the workflow recorded zero SQL writes.
+
+The launcher and recorder both exited 0. The saved launcher
+start and exit hashes matched the owner console SHA-256 values
+`821313C409CD4084BF8B6D74DE4B5E87ACEAFBB633DC72750A6F9C5493A321CA` and
+`D169D2016C076994BA6BD3B195F5A00DF757A433B9DE215DA71185731154D529`.
+The exit receipt linked the recorder receipts, and the recorder
+exit linked the confirmed cycle. Cycle and workflow SHA-256 values
+are `C11EC300C7FCDA2D737C917543479E6959AA4515B543DF2411A6E007F60087EC` and
+`B26C1ED8DA448ED2201C695B5CA6C2E8650BEBDB2095CD9057B3002FB2415F8D`.
+
+The cycle recorded one startup, workflow and shutdown with
+`VERIFIED_CLEAN`. Passive checks confirmed stopped 55442, the same
+protected 5432 process and listeners, all 226 sealed artifacts and
+all 1,007 prior evidence hashes. The retained 55442 control-file
+SHA-256 after shutdown is
+`902B83096381DE242B4200BF868000BF7F7EB1F54BD61706DA0F271BF7D2D05B`.
+There were zero retries, Kite calls or ticket polls, and live
+trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
