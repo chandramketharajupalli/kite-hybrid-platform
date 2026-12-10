@@ -4552,6 +4552,39 @@ evidence files. The R4 launch remains unverified. The offline probe
 used no database startup, database connections, passwords, retries, Kite
 calls, ticket polling or live trading.
 
+#### Four-session INFY R5 rollover (10 December 2026)
+
+R5 uses its own fixture database `paper_infy_four_session_20261210_r5`
+and fixture role on disposable 55442. Its pinned PowerShell launcher,
+recorder dispatch and runner parent binding follow the verified
+owner-console handoff. The earlier R4 packet and receipts were retained.
+The R5 seal pins 239 artifacts and the prior evidence manifest pins 693
+files, including the offline handoff receipts.
+
+The in-memory replay matched the earlier four-session rehearsal. It
+preserved the dated EOD proofs for 27 November, 30 November and
+1 December 2026, six fills and 12 journal entries. The synthetic
+2 December rollover advanced risk revision 9 to 10 and rejected the
+entry as `RECOVERY_REQUIRED`. The denial probe rolled back.
+Offline receipt checks rejected 37 altered runner cases and 47
+altered recorder cases. The Java readiness tests rejected 17 cases
+before password entry.
+
+Recorder seal verification, Java preflight and the stopped-cluster
+gate passed for manifest SHA-256
+`48FE3F58AAFF4477E2E984668A9C52E9B1ACD4AC51FF022E0CD2318A43E5F45A`.
+The packet is
+`target/paper-durable-infy-four-session-rollover-55442-20261210-r5`.
+The owner-console command was issued for one launch. The console reply
+contained the command text. Pre-admission, workflow and exit receipts
+are pending. The launch remains unverified. A passive check found
+55442 stopped with its original control-file hash, the protected 5432
+process and listeners matched, and all 693 prior evidence hashes
+matched. The result does not establish an R5 runtime cycle.
+The next step is to obtain the original console's fixed result and
+verify the saved receipts for this invocation. Genuine historical
+qualification still requires applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
