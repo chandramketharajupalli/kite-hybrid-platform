@@ -4464,6 +4464,33 @@ pending. Test a readiness confirmation separate from the password
 console before a fresh authorized launch. Genuine historical
 qualification still requires the applicable written data-use permission.
 
+#### Four-session INFY R4 readiness dialog packet (10 December 2026)
+
+R4 uses a Windows Yes/No/Cancel dialog for readiness before opening one
+masked console prompt. The runner saves the affirmative decision, and
+Java verifies its digest, launch nonce, runner PID, seal and freshness
+before starting the password timer. The previous R3 no-start receipts
+and the verified console handoff are preserved.
+
+The offline launcher-to-helper test exercised the actual argument
+binding with seven inert cases. Yes passed. No, Cancel, timeout and
+three mismatched bindings were rejected. The Java receipt test passed
+one valid receipt and rejected 17 invalid receipts before the
+password timer. No dialog was opened by these tests. All 54 fields
+in the synthetic rollover rehearsal matched R3, including the
+`RECOVERY_REQUIRED` rollback.
+
+The 239-artifact seal
+`5A996AB6FC10AE03090AFA82C012187B50CDBE6C918DD6CD74954A75866E44B6`
+in `target/paper-durable-infy-four-session-rollover-55442-20261210-r4/`
+passed preflight. The 5432 identities, stopped 55442 control metadata
+and 645 prior evidence files matched. Preflight read zero passwords
+and opened zero JDBC connections.
+
+Durable rollover and recovery-gate readback remain pending one owner
+launch. Genuine historical qualification still requires the
+applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
