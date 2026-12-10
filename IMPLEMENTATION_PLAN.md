@@ -4860,6 +4860,14 @@ shutdown of an R2 cycle remain unverified. Revision 10 is the last
 verified durable state. Verify the original R2 result and its saved
 receipt chain when they are available.
 
+The owner reported `INFY_FOUR_SESSION_RECOVERY_R2_HISTORY: NO_MATCH`
+from the original PowerShell session. The preceding metadata check
+found no runtime receipts or active R2 process. It confirmed stopped
+55442 with the baseline control-file hash, the same protected 5432
+process and listeners, and all 921 prior evidence hashes intact.
+The next diagnostic is an exact-command check of that console's
+PSReadLine saved history that returns only a fixed status.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
