@@ -4715,6 +4715,44 @@ with SHA-256 `7DB9413A663DF60F5B3FA9C8238D5C73C98809783094E279535B303798A55B9F`.
 The sealed attempt and its evidence are retained. Durable verification
 requires a separately approved read-only attempt.
 
+#### R6 readiness-gated read-only packet (10 December 2026)
+
+The previous readback failed at local `PASSWORD_FORMAT` validation
+after one masked read. It had zero database starts and connection
+attempts. The successful R6 writer and the readback both required
+20–128 printable ASCII characters without whitespace. The writer
+also rejected the dollar-sign/open-brace sequence. The prior receipt
+records the failed gate with no input details, so it cannot identify
+the rejected length or character.
+
+The fresh readback uses the R6 writer's verified readiness dialog.
+The runner saves and binds a fresh Yes receipt to its process, nonce
+and seal before starting Java. Java verifies the receipt before
+starting the 90-second timer and one masked read. PostgreSQL startup
+requires the accepted password marker and retains the read-only
+startup options. The verifier still checks the three dated EOD
+proofs and the revision 9-to-10 `RECOVERY_REQUIRED` gate.
+
+Offline tests accepted two valid boundary inputs, blocked 19
+readiness failures before any password timer or read, rejected six
+malformed inputs after valid readiness, and rejected a second read.
+The corrected date filter again matched all three sealed proof hashes
+and verified the synthetic recovery-gate denial and rollback.
+The seal-only launcher handoff and stopped-cluster preflight passed.
+
+The packet is `target/paper-durable-infy-four-session-r6-ready-readback-55442-20261210`.
+Its seal SHA-256 is `64EB7908DE5C31FB68E9F11E05DFF2EE89D17BD7F154720A4D0A5EA19CC77766`.
+The readiness test receipt `readiness-offline-verification.json` has
+SHA-256 `3EE3BB9C872FBC33DFD4AE16578BCE2B9F9C6883AFD18FD9A206939513E1BD80`. The seal-only launcher receipt
+verification has SHA-256 `7091FF035FF7974B229DE9F5470EBCB843A29209F8ABE432257624750EB27B77`.
+
+All 234 sealed artifacts and 832 prior evidence hashes matched.
+The protected 5432 process and listeners matched, and 55442 remained
+stopped with the same control-file hash. The fresh runtime receipt
+directories are empty. Preparation ended before startup with zero
+database connections, SQL writes, real password reads, Kite calls or
+ticket polls. Durable readback awaits approval of the new seal.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
