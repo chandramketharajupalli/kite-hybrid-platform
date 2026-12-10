@@ -4438,6 +4438,32 @@ unverified and durable rollover still needs a separately authorized
 one-attempt run. Genuine historical qualification still requires the
 applicable written data-use permission.
 
+#### Four-session INFY R3 launch verified with no database startup (10 December 2026)
+
+R3 reused the four pinned sessions and the proved console command
+handoff. All 54 offline rollover fields matched R2, including the
+rolled-back `RECOVERY_REQUIRED` probe. Java and PowerShell readiness
+tests and the 231-artifact seal passed preflight.
+
+The single-line owner command produced durable pre-admission and exit
+receipts. The console-reported exit hash matched the saved file. The
+empty-line readiness gate received a non-empty response and closed
+with `LOCAL_READINESS_NONEMPTY`. The password timer and password reads
+both stayed at zero. The cycle recorded `NO_START`, zero JDBC
+connections and zero database creations.
+
+Passive checks confirmed 55442 remained cleanly shut down with its
+control-file hash unchanged. Protected 5432 identities, all 231 R3
+artifacts and 600 prior evidence files matched. There were zero
+retries, Kite calls, ticket polls or live trades. The local verification is
+`target/paper-durable-infy-four-session-rollover-55442-20261210-r3/no-start-verification.json`
+with SHA-256 `FB202574065005CA322A84D152258483DE6A8D031C38B1DEB2311D42EC496DA0`.
+
+Durable fourth-session rollover and recovery-gate readback remain
+pending. Test a readiness confirmation separate from the password
+console before a fresh authorized launch. Genuine historical
+qualification still requires the applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
