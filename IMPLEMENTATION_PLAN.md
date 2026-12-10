@@ -4802,6 +4802,9 @@ receipt digests through a separate read-only transaction.
 
 The owner command was issued for one launch. The bounded receipt
 watch ended before any launcher start or exit receipt appeared.
+The console output supplied afterward matched both launcher hashes
+of the preceding R6 readiness readback. The fourth-session recovery
+launcher files were still absent when those hashes were compared.
 Passive metadata confirmed stopped 55442 with the same control-file
 hash, unchanged protected 5432 process and listeners, 232 verified
 sealed artifacts and 884 matching prior evidence hashes. The last
