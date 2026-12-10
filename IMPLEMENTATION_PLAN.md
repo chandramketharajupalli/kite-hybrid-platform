@@ -4229,6 +4229,39 @@ The synthetic replay is complete. Genuine historical qualification
 for the 1 January 2027 target still requires the applicable written
 data-use permission.
 
+#### Third-session INFY exit and EOD close replayed on 55442 (10 December 2026)
+
+The owner ran one sealed replay on the retained synthetic fixture.
+Under the PostgreSQL account row lock, the normal services returned the
+original reducing admission, exit fill outcome and 1 December close
+proof. The replay rejected a changed charge under the existing fill
+key and committed no ledger mutation.
+
+Fresh read-only transactions before and after the replay matched all
+41 durable fields and all nine signal and risk receipt digests. The
+ledger remained flat with six fills, twelve journal entries and three
+dated EOD proofs. There were zero new fills, entries in the journal,
+or proofs. Open units and reservations stayed at zero, risk revision
+stayed at 11, and the third proof still matched reconciliation.
+
+The launch and exit receipts bound one startup, one workflow and one
+clean shutdown. The owner-reported exit digest matched the saved
+receipt. Local PostgreSQL and Windows metadata confirmed that 55442
+was stopped with no listener or PID file. Protected 5432 identities,
+133 sealed artifacts and 323 prior evidence hashes matched. All three
+JDBC connections closed. The run recorded zero retries, Kite calls,
+ticket polls or live trades.
+
+The saved verification is
+`target/paper-durable-infy-third-session-exit-eod-replay-55442-20261210/approved-run-verification.json`
+with SHA-256 `1B696A3A0A67BC75C44ACC2C226C922659164B53E6593D0F127DE466874A8002`.
+The saved owner-exit receipt SHA-256 is
+`FE332D2EE358EBB20E80FDF077BC575054BBA249B2D9D3170DB7E1A395966AAA`.
+
+The third-session synthetic replay is complete on PostgreSQL. Genuine
+historical qualification for 1 January 2027 still requires the
+applicable written data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
