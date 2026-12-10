@@ -5230,6 +5230,36 @@ sealed artifacts and 1,194 prior evidence hashes matched.
 R3 remains unverified. R4 readback execution awaits a separate
 approval for one read-only restart.
 
+##### Approved R4 fill readback (10 December 2026)
+
+One read-only restart of disposable 55442 verified the same
+fourth-session INFY fill `fc45d0d1-1932-3872-a9de-db799a75d596`
+on a fresh postmaster. The durable state matched the fill at
+risk revision 12 with one INFY unit open, zero reservations,
+seven fills, 14 journal entries and three dated EOD proofs.
+The journal and reconciliation hashes matched the fill.
+One JDBC connection opened and closed, and the workflow recorded
+zero SQL writes.
+
+The saved launcher start and exit receipts matched the console hashes
+`D160B89D9911D1537C07A138873938F75C575B3B7B432BF4633CE2236ECC4033` and
+`531E838B26D5A7D56C12FCD076EF9D40F0BDF78FE305F8527777C480CB651DAA`.
+The exit linked the original recorder receipts and the recorder
+exit linked the verified cycle. The cycle and workflow SHA-256
+values are `F5944A8E43CE62420B2053F0FB19A44BEA1008163DB5732D4F2C165D5D2022BE`
+and `2C82937E90A213BF55C8792B68D0449174228C50726F3B345F0B9DFAF823E546`.
+The launcher and recorder both exited 0. The offline owner handoff
+receipt hashes still matched.
+
+The cycle recorded one startup, workflow and shutdown with
+`VERIFIED_CLEAN`. Passive checks confirmed stopped 55442 and
+the same protected 5432 process and listeners. All 236 artifact
+hashes and 1,194 prior evidence hashes matched. The retained
+55442 control-file SHA-256 after this restart is
+`E984E6A68301D87C1036C078562423A9452A76485A49D514A6F16F08A8C0DDA6`.
+There were zero retries, Kite calls or ticket polls, and live
+trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
