@@ -5102,6 +5102,32 @@ Reopen it if a fixed result from the original console or a durable
 readback receipt surfaces. The preceding fill remains the latest
 durable evidence for revision 12 and one open INFY unit.
 
+##### Fourth-session INFY fill readback R2 offline (10 December 2026)
+
+R2 binds the verified synthetic fill and checks revision 12, one
+open INFY unit, zero reservations, seven fills, 14 journal entries
+and three unchanged dated EOD proofs through a fresh read-only
+transaction. Both PowerShell guards accepted the expected fixture
+and each rejected 11 receipt alterations, including a changed
+recovered revision and a changed open-unit count.
+
+The fresh packet is `target/paper-durable-infy-fourth-session-fill-readback-55442-20261210-r2`.
+Its seal SHA-256 is
+`0C342B3D54820C594F9D9395D966B42D4A3CF9A70EC10E29F25F60A7897EAACC`.
+The R2 seal-only launcher wrote two receipts whose hashes matched
+the console markers and linked one successful recorder exit. Its
+verification SHA-256 is
+`D0F6C7064332A6F1979E003637472CDEBE14BC7D18D063CF4943929C13590F1C`.
+Java and runner preflight passed with zero database starts,
+password reads, JDBC connections or SQL writes.
+
+55442 remained stopped with the prior fill's control-file hash.
+The protected 5432 process and listeners, 231 artifact hashes,
+and 1,127 prior evidence hashes matched. The evidence includes
+all 28 files in the unverified predecessor packet. Both packets'
+runtime receipt directories remained empty. R2 stopped before
+startup and awaits separate approval for a read-only restart.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
