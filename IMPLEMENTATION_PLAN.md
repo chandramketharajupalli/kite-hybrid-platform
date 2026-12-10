@@ -4203,6 +4203,32 @@ with SHA-256 `E662398E34DCFBAE08309BA55BDE41DB9CA44E1652CD34F67D216C7BE5BC5245`.
 The synthetic three-session EOD close and restart verification are
 complete.
 
+#### Third-session INFY exit and EOD close replayed offline (10 December 2026)
+
+An in-memory reconstruction matched the sealed third-session exit and
+EOD writer results. The rebound R3 readback matched the EOD writer's
+durable result. A fresh coordinator replayed the same reducing
+admission, fill and 1 December close through the existing services.
+Each returned the original result without a new commit. The original
+fill key with a changed charge was rejected as an idempotency conflict.
+
+The replay added zero fills, journal entries or EOD proofs. The ledger
+remained flat with six fills, twelve journal entries, three dated proofs
+and zero reservations at risk revision 11. The journal, reconciliation,
+signal and risk receipts, proof hashes and halted risk control matched
+the reconstructed baseline.
+
+Before and after checks matched the protected 5432 service and listener
+identities, the stopped 55442 control-file hash and 323 pinned prior
+evidence files. There were zero database starts, JDBC attempts, SQL
+writes, Kite calls, ticket polls or live trades. The local receipt is
+`target/paper-durable-infy-third-session-exit-eod-idempotency-offline-20261210/offline-verification.json`
+with SHA-256 `F076B4E3010072C1E4A5DFCBCA52F0C716017DC94DE01A476CF76C14D43A218F`.
+
+The synthetic replay is complete. Genuine historical qualification
+for the 1 January 2027 target still requires the applicable written
+data-use permission.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
