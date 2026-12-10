@@ -4804,19 +4804,19 @@ The owner command was issued for one launch. The bounded receipt
 watch ended before any launcher start or exit receipt appeared.
 The console output supplied afterward matched both launcher hashes
 of the preceding R6 readiness readback. The fourth-session recovery
-launcher files were still absent after the owner reported
-`INFY_FOUR_SESSION_RECOVERY_HISTORY: NO_MATCH` in the original
-PowerShell console. The launch remains unverified. Passive metadata
+launcher files remained absent after the owner reported
+`INFY_FOUR_SESSION_RECOVERY_HISTORY: NO_MATCH` and
+`INFY_FOUR_SESSION_RECOVERY_SAVED_HISTORY: NO_MATCH` from the
+original PowerShell console. The launch remains unverified. Passive metadata
 confirmed stopped 55442 with the same control-file hash, unchanged
 protected 5432 process and listeners, 232 verified sealed artifacts
 and 884 matching prior evidence hashes.
 
 The last verified durable state is revision 10. Recovery, paper
-admission and shutdown for this packet remain pending. The next
-diagnostic is a one-time check of the existing PSReadLine saved
-history for the exact recovery launcher in Execute mode. Report
-only the fixed status marker. A matching history entry corroborates
-command capture. Runtime verification still requires a saved receipt.
+admission and shutdown for this packet remain pending. Close the
+launch investigation and retain the sealed packet and its evidence.
+Reopen only if an original console result or durable runtime receipt
+for this launch surfaces.
 
 ## Session update format
 
