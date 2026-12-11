@@ -5947,6 +5947,35 @@ Both packets' runtime receipt directories stayed empty. The tests used
 zero database starts, password reads, JDBC connections, retries, Kite
 calls, or polling. Live trading stayed disabled.
 
+#### Rebound fifth-session INFY recovery verified on 55442 (11 December 2026)
+
+The single approved rebound cycle recovered `paper_infy_five_session_20261211`
+from risk revision 13 to 14 at `2026-12-03T03:50:01Z`.
+Fresh readback verified admission at revision 14, one `RESERVED` S03 INFY
+buy for one unit, and reserved cash of 101.5. The order ID is
+`fa28cb05-7a12-369a-ad68-886cbd6b4faa`.
+
+All four dated EOD proofs and eight fills were preserved. The fifth
+session has no close proof. The prior journal and receipts matched, and
+the recovery admission added one journal entry to reach 17. Open
+units stayed at zero.
+
+The saved launcher start receipt SHA-256 is
+`83080C6A43D3A7B16C7440B2B64BC357F7206A16774C7B29A1F097F9996FE10A`. The exit receipt SHA-256 is
+`901A7E1A69E147817792D02BFAA5EB1A5D3128F22E1D8B552AAC3F1E31146754` with exit code 0.
+The launcher bound both recorder receipts. The cycle receipt SHA-256 is
+`ABBDA93E65D6A00244035B6267BCE947B958BA82A998571E42948B7CFB24F40C` and the saved workflow SHA-256 is
+`1A4532B7094060F63366C5E484E68CF6C54676F05B7168C8D525E270F2145F56`.
+The passive verification report SHA-256 is `AE5CDA4FE5F83943B76B6E7F44CB6499FA8B9EA45F88C1EEF1B0EBD03BAA7EC9`.
+
+The cycle recorded one startup, one recovery workflow, and one verified
+clean shutdown. All three JDBC connections closed. Passive checks
+matched protected 5432, 256 rebound artifacts, all 49 original
+packet files, and 1,806 indexed evidence files. The stopped cluster
+reported control SHA-256 `BADEE0357F93EA51F2FBF8B1DD2BDE71BD50632D4D0239EDA19432A1FD684BB4`.
+The run recorded zero protected cluster writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
