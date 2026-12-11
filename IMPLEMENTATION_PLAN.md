@@ -5462,6 +5462,43 @@ artifacts and 1,389 prior evidence files matched their content hashes.
 The cycle recorded zero retries, Kite calls, broker requests and
 ticket polls, and live trading stayed disabled.
 
+#### Fourth-session INFY EOD read-only restart on 55442 (11 December 2026)
+
+The sealed packet at
+`target/paper-durable-infy-fourth-session-eod-readback-55442-20261211/`
+binds the verified R2 close receipts and stopped-cluster control metadata.
+Its manifest SHA-256 is `89849583A8FA0FA3228929D951DFA4CF73A48F819305C708E0288D0A92650965`.
+The offline runner and recorder accepted the saved closure projection
+and rejected all 16 altered fixtures. Preflight verified the read-only
+startup options and the launcher seal receipts without a database startup.
+The offline launcher digests were
+`5B6CC487A98C7300ED7A4F6E6A638F9891BAFDFEC60FC0DDDF7E65A3CA9281FC` and
+`8B640C1149B6E8BC0F2A8224CDD7C222077348CAEBF792F8202229D2DDB5CFE9`.
+
+The owner ran one restart. The server default and the sole JDBC
+transaction were read-only. The connection closed and the verifier
+recorded zero SQL writes. Fresh readback matched risk revision 14, the
+proofs dated 27 November, 30 November, 1 December and 2 December,
+eight unchanged fills, and 16 unchanged journal entries. The INFY
+ledger was flat with zero open units and reservations. The fourth
+proof and reconciliation hash both matched
+`7aa0c3ee2ccd65de2972021a1564e8bd3232bcc0a98d5be93949517ec9a8331c`.
+
+The saved launcher start and exit digests matched the owner console
+`ED2BDFC5EB07EE224BFFF80757C09A2B8500BEA549CAE0FD8620258A51F66AFF` and
+`3BF85CCC27DE1DDDAA6628EBDB1198C4A3847575A35C9E0FE1373CA05A428FA8`.
+The recorder chain bound cycle digest
+`981B5D84C0B2EBCEAF96B52B99CEC84E7F707D333CEFB09CA82034797FBBF076`
+and the workflow SHA-256 is
+`7DC19DD0A2BEDE2488605A33146C955DD27C45F1BEFD7BADC86C9DF9B1C1204B`.
+
+The cycle recorded one startup, workflow and shutdown with
+`VERIFIED_CLEAN`. The passive check confirmed stopped 55442 with
+control SHA-256 `47F9506724766865519EC3464567F278794F9C98F7C25702B7086EC8BA3A2E45`.
+Protected 5432, its listeners, all 244 sealed artifacts, and 1,443
+prior evidence files verified. The cycle recorded zero retries, Kite
+calls or ticket polls, and live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
