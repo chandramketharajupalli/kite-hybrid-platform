@@ -5524,6 +5524,25 @@ prior evidence files and 244 prior sealed artifacts verified.
 The offline replay recorded zero database startups, JDBC connections,
 Kite calls, broker requests or ticket polls, and live trading stayed disabled.
 
+#### Fourth-session INFY exit and EOD replay sealed for 55442 (11 December 2026)
+
+The packet at `target/paper-durable-infy-fourth-session-exit-eod-replay-55442-20261211/`
+binds the exact prior readback and published in-memory replay. Its
+manifest SHA-256 is `AA4EB8B71F465949D949F83587E204B90E4094161DB6B316E7C0EADA99750EB3`.
+Preflight verified the read-only startup options and stopped cluster
+with zero database startups. The runner and recorder accepted the
+exact fixture and rejected all 17 altered receipts.
+The offline launcher SHA-256 values were
+`F9C5EFF0CAD850C8380C124C3F3BA4EE80874CCE905640286974E82B3C4C1B00` and
+`EBB78A483EADF128419A077935A45DECF518596E60566E54CA2202A39F477DB7`.
+
+The packet is ready for the authorized single owner run. The offline
+checks verified 255 sealed artifacts and 1,495
+prior evidence hashes. The stopped 55442 control file and protected 5432
+matched the saved readback baseline. At the execution receipt check,
+the launcher, recorder, and workflow receipts were absent. The 55442
+replay and its shutdown are pending verification.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
