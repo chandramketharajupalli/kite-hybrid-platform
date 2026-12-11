@@ -5591,6 +5591,36 @@ matched the prior baseline. All 255 sealed artifacts and
 Preparation stopped before database startup. The offline replay recorded
 zero Kite calls and ticket polls, and live trading stayed disabled.
 
+#### Fourth-session INFY exit and EOD replay R2 verified on 55442 (11 December 2026)
+
+The owner ran the sealed R2 cycle once. The exit admission, fill, and
+2 December close replay returned their original results, with zero new
+fills, journal entries, or proofs. The ledger stayed flat at risk
+revision 14 with eight fills, 16 journal entries, four dated EOD proofs,
+and zero reservations. The verification matched the saved readback and
+the offline replay, including all four proof hashes, the journal hash,
+and the reconciliation hash. A changed charge under the same fill key
+was rejected.
+
+The saved launcher start digest matched the console
+`5A4094D0EA312B7F71AB86FE8A0994B6CC0F1B616FE367604BE63C7CF2F20142`.
+The console transcript cut off the final launcher line. The saved launcher
+exit receipt linked the start and recorder records, with SHA-256
+`B4EFF92DC59A5A9F66E9D995B5F675C3350DF4D17C58C5A0081A992F9814C241`.
+The recorder bound cycle SHA-256
+`096EA9AAC916569E9EEE4E32D7A2FB1D8FCBD065A5AE92D455608E856A18DF2A`
+and the saved workflow SHA-256 is
+`02009BE49A5E9BC9730A1EA1CE741C9843994ACAC35CAD416838FF7277406A46`.
+
+The cycle recorded one startup, replay, and shutdown with
+`VERIFIED_CLEAN`. The sole JDBC transaction was read-only, the client
+closed, and the verifier recorded zero SQL writes. Passive metadata
+confirmed stopped 55442 with control SHA-256
+`748A138E28D4BAB7854555556D72F15B4149B179F8FFA162C95793440670B03C`.
+The protected 5432 service and listeners, all 255 sealed artifacts, and
+1,530 prior evidence files verified. There were zero retries, Kite calls,
+or ticket polls, and live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
