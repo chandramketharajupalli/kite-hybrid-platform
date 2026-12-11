@@ -5686,6 +5686,34 @@ Continuing the exact fourth proof requires a reviewed calendar
 succession rule. A fresh synthetic fixture can pin all five sessions
 before generating its own proofs.
 
+#### Fresh five-session INFY fixture verified offline (11 December 2026)
+
+The fresh synthetic S03 fixture pinned trading sessions on 27 and
+30 November and 1, 2, and 3 December, with 28–29 November explicitly
+closed. It pinned the calendar before account initialization with
+fingerprint
+`7f7dc0d3a7e53224cf58976e999c82c4cf000b879aba70f93e1b415b7b6cde87`.
+The separate fixture account generated its own four dated EOD proofs
+at ledger revisions 4, 8, 12, and 16.
+
+The fifth rollover at `2026-12-03T03:50:00Z` advanced fresh risk
+revision 12 to 13. The fifth-session entry probe returned
+`RECOVERY_REQUIRED` and rolled back. Both stops stayed active, entry
+and reduction authority stayed disabled, and the recovery epoch stayed
+empty. The rollover and probe preserved the flat ledger with eight
+fills, 16 journal entries, and four EOD proofs. The fourth proof and
+reconciliation hash were
+`182e63de9ed619edde3f89c5718b34dbf20ed7b6febc0c43071ca3c147e68e09`.
+
+The offline receipt at `target/infy-five-session-fixture-offline-20261211/offline-result.json`
+has SHA-256 `453AE0AFBA056C5220AD3816EA97C3193B912E7B29E3C19EB2E4CAA4F9808F7D`.
+Passive checks matched protected 5432, stopped 55442 and its unchanged
+control file, 249 prior sealed artifacts, and 1,628 prior evidence
+hashes. The retained 55442 fixture remains at its verified revision 14.
+The rehearsal recorded zero database starts, JDBC connections, SQL
+writes, Kite calls, broker requests, or ticket polls. Live trading
+stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
