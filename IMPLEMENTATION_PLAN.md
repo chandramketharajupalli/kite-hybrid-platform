@@ -5854,6 +5854,36 @@ Passive checks matched protected 5432, 237 current sealed artifacts, and
 The run recorded zero SQL writes, retries, Kite calls, or ticket polls.
 Live trading stayed disabled.
 
+#### Fifth-session INFY recovery and paper admission rehearsed offline (11 December 2026)
+
+The in-memory rehearsal rebuilt the five-session INFY fixture and matched
+the baseline from the saved 55442 readback. It used the verified calendar
+and the exact S03 candidate previously held at `RECOVERY_REQUIRED`.
+At `2026-12-03T03:50:01Z` explicit recovery advanced risk revision 13
+to 14 and admitted the one-unit synthetic INFY buy at revision 14.
+
+All four dated EOD proofs and eight fills were preserved. The rehearsal
+added one order, one journal entry, one signal receipt and one risk receipt.
+The resulting ledger had nine orders, 17 journal entries, and zero open
+units. Order `fa28cb05-7a12-369a-ad68-886cbd6b4faa` reserved 101.5.
+The fifth session had no close proof.
+
+Changing a dated proof blocked recovery before mutation. A second application
+was rejected with the recovered snapshot intact. In a separate synthetic
+test, a forced pre-commit failure rolled back both the recovery and the
+reservation and preserved the exact revision-13 snapshot.
+
+The offline receipt at `target/infy-fifth-session-recovery-offline-20261211/offline-result.json`
+has SHA-256 `728DE7D7E6206298E9C39BE3A952DBDDC2AEF5E4D98D9BBF0629C25F0F8AAD4D`. It binds readback workflow
+SHA-256 `E0FF24A89F75E7B7C4C88312A32961130DAC5E642087CA6398E66B80C2302E8E`.
+The passive verification SHA-256 is
+`044F2209861C9A18A23B80E465F5A016D803D904CA771C0735F5ED49C43FE5B5`.
+Passive checks confirmed 5432, stopped 55442 and its unchanged control
+file, 237 prior sealed artifacts, and 1,747 prior evidence files.
+The rehearsal used zero database starts, JDBC connections, SQL writes,
+Kite calls, broker requests or ticket polls. Live trading stayed disabled.
+The next step is an offline seal for a separately approved 55442 recovery.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
