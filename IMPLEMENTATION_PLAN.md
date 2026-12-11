@@ -5416,6 +5416,52 @@ database startups, JDBC connections, retries, Kite calls, or ticket polls.
 Live trading stayed disabled. The durable fourth close awaits an approved
 R2 cycle.
 
+#### Fourth-session INFY EOD R2 rebound to the installed runtime (11 December 2026)
+
+The PowerShell package update removed the original R2 launcher path before
+an owner run. The installed PowerShell executable and three dialog
+dependencies matched all four sealed SHA-256 hashes. A fresh R2 packet at
+`target/paper-durable-infy-fourth-session-eod-55442-20261211-r2-rebound/` binds those same binaries at their current paths. The Java
+workflow and password validation rules were preserved.
+
+The new manifest SHA-256 is `B8E0DA0B460756C42C2BAB8763E0969CEE9DF5CC2CCAF821DFC6330C87E1F37A`. Java preflight, PowerShell
+preflight, all 16 receipt guard mutations, and the synthetic password gate
+passed. The offline launcher start and exit hashes were
+`9E7A73A8AD453F0BFAA9BCFD41B6CE955B7308FFE00167FFF75307711C086BFE` and
+`E56C43D4972482F95D47EBAFB66823228F2C0F42F41BA4FF9502CC9840E99040`. The rebind verified all 255
+sealed files and 1,389 prior evidence files,
+including the 42 files in the original R2 packet. The protected 5432
+service and the stopped 55442 cluster matched their preflight baselines.
+
+#### Fourth-session INFY EOD R2 close verified on 55442 (11 December 2026)
+
+The owner executed one synthetic close. A fresh JDBC readback verified
+the four dated EOD proofs for 27 November, 30 November, 1 December and
+2 December. The close at `2026-12-02T10:00:00Z` added one proof at
+ledger revision 16 and advanced risk revision 13 to 14 with the halt
+and emergency stop set. The new proof matched reconciliation
+`7aa0c3ee2ccd65de2972021a1564e8bd3232bcc0a98d5be93949517ec9a8331c`.
+The prior three proofs, eight fills, 16 journal entries and existing
+risk and signal receipts matched the verified exit baseline. INFY had
+zero open units and zero reservations.
+
+Both launcher receipts matched the console SHA-256 digests
+`8277A8BFCA1E884F9BEDAEF75043B34BF60CB67B10DA2DE8BB588DE04C50E0D5` and
+`8332BE74E4162FDF375DD90AC9841635D3EACD27ACBEA4B755A8961569672AEE`.
+The owner-exit receipt bound the saved cycle digest
+`4B3889F376E6DA71964E56BCDA1E9A37130B61AC3333B71F1E07760B0ECBB59D`.
+The durable workflow SHA-256 is
+`3CD11F3CC20D65C35A4DF5F8AE830F4AD65205F8B0B4F5A9D06B3E501B023B1F`.
+
+There was one startup, one workflow and one shutdown with
+`VERIFIED_CLEAN`. All three JDBC connections closed. The passive
+post-run check confirmed 55442 was stopped and retained control
+SHA-256 `03889856A0090B67ED666E4EF21B68FFA9B75FE6ABB10568D1ACCD6982A8FA65`.
+Protected 5432 and its listeners were preserved. All 255 sealed
+artifacts and 1,389 prior evidence files matched their content hashes.
+The cycle recorded zero retries, Kite calls, broker requests and
+ticket polls, and live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
