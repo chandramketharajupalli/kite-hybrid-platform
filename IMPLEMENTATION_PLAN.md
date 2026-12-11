@@ -5788,6 +5788,39 @@ The run used zero retries, Kite calls, broker requests, or ticket polls.
 Live trading stayed disabled. A corrected read-only verifier can check
 the database already created by this cycle.
 
+#### Corrected five-session INFY verifier sealed for read-only 55442 readback (11 December 2026)
+
+The new verifier uses the reader's strict value comparison at the final
+receipt boundary. Equal integral Java `Long` and `Integer` values now match
+for `NewJournalEntries`, `OpenUnits`, and dated ledger revisions. The actual
+compiled comparator accepted 10 valid cases and rejected 40 changes to
+values, types, hashes, dates or receipt keys. The comparison report
+SHA-256 is `5EFE0AF34FF106C20C3835A82B3E1EBD3E21B64575385801A615D993615EAC01`.
+The runner and recorder each independently rejected 22 altered receipts.
+
+The packet targets the existing `paper_infy_five_session_20261211`
+database. It requires server and transaction read-only settings, a
+repeatable-read JDBC transaction, and rollback. The expected state is risk
+revision 13, the `RECOVERY_REQUIRED` gate, four dated EOD proofs, eight
+fills, 16 journal entries, and zero open units and reservations. These
+expected values were tested offline. The stored state still needs the
+separately authorized readback.
+
+The packet at `target/paper-durable-infy-five-session-rollover-readback-55442-20261211`
+has manifest SHA-256 `C70193E9D8473E6759FF1D1F3314966692929400D203BB529D11384AEFCCCF4E` across 237 artifacts.
+Java preflight verified the saved provisioning evidence and numeric
+comparison evidence. The sealed Windows preflight confirmed the read-only
+startup options. The offline launcher start receipt SHA-256 is
+`A4A793E9698DB40D3554A4DDA9A0E9DE1F33DD6C7A69C396CC6E490D0AE4CB03`. The launcher exit receipt SHA-256 is
+`5E73D84AC22D480B2EDF5B9571DE8E180065D4D023513E2F1191B63F96B7CBEE` with exit code 0.
+
+Passive checks matched protected 5432, 244 provisioning artifacts,
+249 prior fourth-session readback artifacts, and 1,704 evidence files.
+55442 stayed stopped with control SHA-256
+`6981AC15C33AA64B707D5EEF4CBED9E778075C7E252D94C6DF2F73AE9A0804E8`.
+The work stopped before startup with zero database starts, password reads,
+JDBC connections, SQL writes, Kite calls or polling.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
