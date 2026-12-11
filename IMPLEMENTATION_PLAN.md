@@ -6035,6 +6035,40 @@ The packet stopped before startup with empty runtime receipt directories.
 The offline tests used zero database starts, JDBC connections, retries,
 Kite calls, or ticket polls. Live trading stayed disabled.
 
+#### Fifth-session INFY fill committed before readback label mismatch (11 December 2026)
+
+The approved synthetic fill ran once on disposable 55442. The fill
+transaction returned after commit, and the workflow then failed at
+`DURABLE_READBACK` with `INFY_FIFTH_SESSION_FILL_RECOVERY_TRANSITION`.
+The result receipt contains an empty durable projection. A separate
+read-only check is pending for revision 15, one open unit, the consumed
+reservation, and the four retained EOD proofs.
+
+The sealed writer used recovery reference
+`SYNTHETIC-INFY-FOURTH-SESSION-FILL-RECOVERY`.
+The readback required `SYNTHETIC-INFY-FIFTH-SESSION-FILL-RECOVERY`.
+The compiled offline reproduction confirmed the exact reference
+mismatch while matching the sealed fill projection and ledger hashes.
+The reproduction report SHA-256 is `8228986CFFC5241381DCC5607E337EEEB060AFFA88E758ADBB0DBD7EEBCDB9A0`.
+A corrected read-only verifier can bind the actual stored reference
+without changing the control record.
+
+The saved launcher start receipt SHA-256 is
+`FA145C8803C54205478268D9FBEE0B744BD378F77FE632E9377D7F6461F9C2EC`. The exit receipt SHA-256 is
+`B1157321E7A590606BEDD90F36C75C795386276D9A1AF70FAFFF56366239E08E` with exit code 2.
+The launcher bound both recorder receipts. The cycle SHA-256 is
+`989E9ED22D59741F080D2FA246D36246066B6400520B52136D1189E5A069178D` and the workflow SHA-256 is
+`BB2893B3AB1394D4BEE4D5B7F30C5693823CA4C16DDEDF2C499E666768B77809`.
+The passive verification SHA-256 is `D5C206238C787EC322104A1DEDDFF2ED6CEF4D371D21F4AD2A0105F6CECEA267`.
+
+The cycle recorded one startup, one workflow, and one clean shutdown.
+All three JDBC connections closed. The passive check matched protected
+5432, 249 sealed fill artifacts, and 1,912 prior evidence files.
+Stopped 55442 reported control SHA-256
+`8B9B96E428CFBE3E5025449A63F0D067313C0BB11D0550477A3BB43EB00A738E`.
+The run recorded zero protected cluster writes, retries, Kite calls, or
+ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
