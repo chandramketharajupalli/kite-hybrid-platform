@@ -5976,6 +5976,32 @@ reported control SHA-256 `BADEE0357F93EA51F2FBF8B1DD2BDE71BD50632D4D0239EDA19432
 The run recorded zero protected cluster writes, retries, Kite calls,
 or ticket polls. Live trading stayed disabled.
 
+#### Fifth-session INFY recovery reservation verified after read-only restart (11 December 2026)
+
+The single read-only restart on 55442 verified that risk remained at
+revision 14. The existing synthetic INFY buy remained reserved for one unit
+and 101.5 at admission revision 14. The order ID is `fa28cb05-7a12-369a-ad68-886cbd6b4faa`.
+The 17-entry journal, eight fills, and four dated EOD proofs matched the
+recovery baseline. Open units remained zero and the fifth session had
+no EOD proof. All 14 signal and risk receipt digests matched.
+
+The readback packet manifest SHA-256 is
+`DE474A7CA728100AEB54EB7D23A36F0CA64B05F5A008386013DD5FE4A9F0DCCD`. The saved launcher start receipt SHA-256 is
+`BE0950CBD378F08EAFBC3B922ADBFEE9B65F7D0282D81400AA751DE491873A8A`. The saved launcher exit SHA-256 is
+`5ABAD8725B3C43EC8A88E89D9ED201FEA573D244582711EF3D4A004881FD12F3` with exit code 0.
+The exit linked both recorder receipts. The cycle SHA-256 is
+`46A39CB8A6BC73AD21718EB5E5ABD6B59CDBBEB09F52003C9DDF7AC2FB6F785C` and the saved workflow SHA-256 is
+`B112756596EE51A7EF4C0F2A96B82016160565CA0EEA9B769CC5949E910B04D5`.
+The passive verification report SHA-256 is `05C2E43B45DE0F522E897C6B34E115EDC6B08F15E1B47232845B9F25B6EEDC91`.
+
+Server and transaction read-only settings verified. The only JDBC
+connection closed and the cycle recorded one startup, one workflow, and
+one clean shutdown. Passive checks matched protected 5432, 246 sealed
+readback artifacts, 256 prior recovery artifacts, and 1,869 evidence files.
+The stopped 55442 control SHA-256 is `972589AE3D860C0AB5EA3978CC130DA02FCE31C017CD68640BDC17E2F116A904`.
+The run recorded zero SQL writes, retries, Kite calls, or ticket polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
