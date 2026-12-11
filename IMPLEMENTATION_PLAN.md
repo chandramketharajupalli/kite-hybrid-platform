@@ -5915,6 +5915,38 @@ starts, password reads, JDBC connections, retries, Kite calls, or polling.
 Live trading stayed disabled. Durable recovery awaits a separately approved
 owner cycle on 55442.
 
+#### Fifth-session INFY recovery packet rebound and resealed offline (11 December 2026)
+
+The approved original launch remained unverified. The original packet had
+no execution receipts and its pinned PowerShell runtime path was retired.
+Passive metadata confirmed that 55442 was stopped and its control file
+matched the verified revision-13 baseline.
+
+The fresh rebound packet uses the installed PowerShell runtime
+`26.1209.1414.0`. SHA-256 matched the original `pwsh.exe`, Windows Forms
+and Drawing assemblies, and PowerShell Utility module manifest. The
+offline guard verified both retired runtime paths against those exact
+four hashes and rejected a changed expected hash.
+
+The rebound Java preflight and compiled rehearsal passed. The rehearsal
+verified risk revision 14 with one synthetic INFY buy reservation and
+preserved the exact revision-13 snapshot when an altered reservation
+was rejected before commit. The runner and recorder each rejected
+25 altered receipts.
+
+The fresh packet at `target/paper-durable-infy-fifth-session-recovery-55442-20261211-rebound`
+has manifest SHA-256 `1581253B653D9818791D9ACE6B6E2A6C1F2393CA197D61E0F17A625A177053EF` across 256 artifacts.
+The seal-only launcher start receipt SHA-256 is
+`B74D379231F4610156892C41899F9202492967B7229CACD76CD95541983E07F8`. The exit receipt SHA-256 is
+`64403CE499A9BC673677714B6899FF5A5E6050738D16B89FEFABE77C989F2B33` and records `SEAL_VERIFIED`, exit code 0.
+
+The final check preserved 5432, all 49 original packet files, and
+1,806 indexed evidence files. 55442 stayed stopped with control SHA-256
+`733906666A63A1581A6210FAFB4B08624D2F165EF356EEF70361553DA0B63CE9`.
+Both packets' runtime receipt directories stayed empty. The tests used
+zero database starts, password reads, JDBC connections, retries, Kite
+calls, or polling. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
