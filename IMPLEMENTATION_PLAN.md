@@ -5543,6 +5543,25 @@ matched the saved readback baseline. At the execution receipt check,
 the launcher, recorder, and workflow receipts were absent. The 55442
 replay and its shutdown are pending verification.
 
+#### Reported fourth-session INFY replay launch remains unverified (11 December 2026)
+
+The owner reported one launch. A single passive check found the sealed
+packet's execution launcher and recorder receipts absent. The admission,
+postmaster, workflow, cycle, and server log files were also absent.
+The owner reported an idle PowerShell prompt with no fixed result.
+The original console session history and the available saved PowerShell
+history both returned NO_MATCH for the replay launch.
+The saved launcher receipts belong to the earlier `VerifySealOnly` run.
+
+The 55442 cluster was stopped with the same control SHA-256
+`47F9506724766865519EC3464567F278794F9C98F7C25702B7086EC8BA3A2E45`.
+The protected 5432 service and listeners, all 255 sealed artifacts,
+and 1,495 prior evidence hashes matched their baselines.
+The in-memory replay remains verified. The 55442 duplicate counts and
+clean shutdown remain unverified.
+The latest verified durable state is revision 14 with eight fills,
+16 journal entries, four EOD proofs, and a flat ledger.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
