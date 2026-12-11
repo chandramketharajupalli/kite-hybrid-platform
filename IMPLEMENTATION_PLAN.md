@@ -6002,6 +6002,39 @@ The stopped 55442 control SHA-256 is `972589AE3D860C0AB5EA3978CC130DA02FCE31C017
 The run recorded zero SQL writes, retries, Kite calls, or ticket polls.
 Live trading stayed disabled.
 
+#### Fifth-session synthetic INFY fill packet sealed offline for 55442 (11 December 2026)
+
+The packet binds the verified revision-14 reservation in
+`paper_infy_five_session_20261211`. The compiled synthetic fill rehearsal
+advanced risk to revision 15, consumed the reservation, and opened one
+INFY unit at 100 with a charge of 1. The fill ID is
+`93aafbb1-32aa-35c5-a656-5c5efe7c5b46`.
+
+The rehearsal preserved the eight existing fills and added one fill and
+one journal entry, reaching 9 fills and 18 journal entries. Reserved cash
+and reservation count both reached zero. All four dated EOD proofs and
+their ledger revisions matched the prior readback. The fifth session
+has no close proof.
+
+The offline fill receipt SHA-256 is `46D1E6783174668BFFB2F5EE74BB6B1F473EEC459951D39CC75D7FDC42A76180`.
+The compiled test rejected an altered result before commit, rejected a
+duplicate fill without mutation, and preserved the revision-14 snapshot
+after an injected commit failure. The runner and recorder each rejected
+33 altered receipts. Offline Java and Windows preflight passed.
+
+The packet at `target/paper-durable-infy-fifth-session-fill-55442-20261211`
+has manifest SHA-256 `CD9317E934D32F0A674D790AB2828A8898098BD5F5AAAC120FB0A5E2ABCBC570` across 249 artifacts.
+The seal-only launcher start receipt SHA-256 is
+`30DFA1F4D6FAF3304DB11A708743D39F61E6F864021D5315C1E411F673FD8554`. The exit receipt SHA-256 is
+`9BA9A5B56DDEEF7134551E52FE565A4240DE03B8AD173BB1023DB321E37000E5` with exit code 0.
+
+Passive checks matched protected 5432, 246 previous readback artifacts, and
+1,912 prior evidence files. 55442 stayed stopped with unchanged control
+SHA-256 `972589AE3D860C0AB5EA3978CC130DA02FCE31C017CD68640BDC17E2F116A904`.
+The packet stopped before startup with empty runtime receipt directories.
+The offline tests used zero database starts, JDBC connections, retries,
+Kite calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
