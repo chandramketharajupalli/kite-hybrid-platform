@@ -6069,6 +6069,37 @@ Stopped 55442 reported control SHA-256
 The run recorded zero protected cluster writes, retries, Kite calls, or
 ticket polls. Live trading stayed disabled.
 
+#### Corrected fifth-session INFY fill verifier sealed offline for 55442 (11 December 2026)
+
+The fresh read-only packet binds the exact
+`SYNTHETIC-INFY-FOURTH-SESSION-FILL-RECOVERY` reference written by the
+committed fill. The corrected verifier accepted that reference in the
+offline storage round trip and rejected the prior `FIFTH` expectation
+and two other variants. The saved fill packet remained unchanged.
+
+Offline checks matched revision 15, one open INFY unit, the consumed
+reservation, nine fills, 18 journal entries, and all four dated EOD
+proofs. All 14 signal and risk receipt digests matched, and negative
+tests rejected altered digests, open-unit counts, and proof dates.
+The corrected reader verification SHA-256 is
+`0DB59ABCD9D88759B5E57312FE77FB3566EA515614A309EACFCC5E5394E0A072`.
+
+Java and Windows preflight passed. The offline runner and recorder
+guards rejected 29 and 30 altered receipts respectively.
+
+The packet at `target/paper-durable-infy-fifth-session-fill-readback-55442-20261211`
+has manifest SHA-256 `DC35E73D25741D3001EACE5B29F5A6E5CE032C65EB6E7F2F7A315B6A27954380` across 248 artifacts.
+The seal-only launcher start receipt SHA-256 is
+`C86EF43156C3AEFCDDD27FBDD02E2AC91080877965D0F84BE2ECF87555C243A8`. The exit receipt SHA-256 is
+`0B266D0811F0D0BAB63AE06FB241046980F712978C24FE50AF7CCC7DE2CBE03D` with exit code 0.
+
+Passive checks matched protected 5432, 249 original fill artifacts, and
+1,967 prior evidence files. 55442 stayed stopped with control SHA-256
+`8B9B96E428CFBE3E5025449A63F0D067313C0BB11D0550477A3BB43EB00A738E`.
+The offline work stopped before startup with empty runtime receipt
+directories and zero database starts, JDBC connections, or SQL writes.
+Durable state confirmation awaits a separate read-only owner cycle.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
