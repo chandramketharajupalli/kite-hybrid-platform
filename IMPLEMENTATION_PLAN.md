@@ -5562,6 +5562,35 @@ clean shutdown remain unverified.
 The latest verified durable state is revision 14 with eight fills,
 16 journal entries, four EOD proofs, and a flat ledger.
 
+#### Fourth-session INFY exit and EOD replay R2 sealed offline (11 December 2026)
+
+The new R2 packet at `target/paper-durable-infy-fourth-session-exit-eod-replay-55442-20261211-r2/`
+binds the verified revision 14 readback and the published offline replay.
+Its manifest SHA-256 is `1DCD983395462B0472FB8CB9EA37586FD6FC75267858964B74651B53EE8DC65B`.
+R2 records the launch start before checking the interactive console.
+A redirected owner-handoff test returned a linked rejection pair and
+started zero recorder processes. The runner and recorder guards accepted
+the exact snapshots and rejected all 17 altered receipts.
+
+The newly compiled in-memory replay matched the published projection.
+The INFY ledger stayed flat at revision 14 with eight fills, 16 journal
+entries, and four dated EOD proofs. The exit admission, fill, and close
+replays added zero fills, journal entries, or proofs.
+
+The actual R2 seal-only launch produced both saved receipts with
+SHA-256 values `410385859D169AE43DD19CE1F8B8284E320CC11101C79E546568B78C4292D34C` and
+`21B49921473B583A1D048E46D324FAB0795E5081C82536C0C2126F8A68016A95`.
+The launcher bound the receipt pair and verified the exit of one
+seal-only recorder. Java and PowerShell preflight passed with zero
+database startups, password reads, JDBC connections or SQL writes.
+The R2 runtime receipt directories are empty.
+
+The stopped 55442 control hash and protected 5432 process and listeners
+matched the prior baseline. All 255 sealed artifacts and
+1,530 prior evidence hashes matched, including the R1 packet.
+Preparation stopped before database startup. The offline replay recorded
+zero Kite calls and ticket polls, and live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
