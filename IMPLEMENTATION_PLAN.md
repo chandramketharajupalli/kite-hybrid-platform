@@ -5884,6 +5884,37 @@ The rehearsal used zero database starts, JDBC connections, SQL writes,
 Kite calls, broker requests or ticket polls. Live trading stayed disabled.
 The next step is an offline seal for a separately approved 55442 recovery.
 
+#### Fifth-session INFY recovery packet sealed offline for 55442 (11 December 2026)
+
+The sealed packet targets the existing `paper_infy_five_session_20261211`
+fixture on disposable 55442. It binds the verified revision-13 readback and
+the offline rehearsal SHA-256
+`728DE7D7E6206298E9C39BE3A952DBDDC2AEF5E4D98D9BBF0629C25F0F8AAD4D`.
+The compiled recovery path accepted revision 14 with one S03 INFY buy reservation
+for 101.5, four preserved EOD proofs, eight unchanged fills, and zero open
+units. A changed reservation failed before commit and preserved the exact
+revision-13 snapshot. Durable readback checks cover the receipt identities,
+the 17-entry journal, and the reservation at revision 14.
+
+Java preflight verified the saved receipts. The durable comparison rejected
+23 altered projections and three invalid JDBC modes. The PowerShell runner
+and recorder each rejected 25 altered receipts. The sealed Windows preflight
+confirmed the recovery startup settings against stopped-cluster metadata.
+
+The packet at `target/paper-durable-infy-fifth-session-recovery-55442-20261211`
+has manifest SHA-256 `81793ABF8ECBAD4545852B31AE7783D5CA0DFC79C14F2559635FD699983BBF5A` across 255 artifacts.
+The offline launcher start receipt SHA-256 is
+`D547C1F21CAEC7DEFBD7609B8C1F3FACB2713DB382F3EA0145EB02522FCB0C92`. The launcher exit receipt SHA-256 is
+`8BE3AD57A913343FAA878B52945ECE0DE1CF0BC9D81B628F212F41221309FAD1` and records `SEAL_VERIFIED`, exit code 0.
+
+Passive checks matched protected 5432, 237 prior readback artifacts,
+and 1,757 prior evidence files. 55442 stayed stopped with control
+SHA-256 `733906666A63A1581A6210FAFB4B08624D2F165EF356EEF70361553DA0B63CE9`.
+The runtime receipt directories stayed empty. The tests used zero database
+starts, password reads, JDBC connections, retries, Kite calls, or polling.
+Live trading stayed disabled. Durable recovery awaits a separately approved
+owner cycle on 55442.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
