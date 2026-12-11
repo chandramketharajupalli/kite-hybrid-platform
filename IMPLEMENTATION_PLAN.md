@@ -5821,6 +5821,39 @@ Passive checks matched protected 5432, 244 provisioning artifacts,
 The work stopped before startup with zero database starts, password reads,
 JDBC connections, SQL writes, Kite calls or polling.
 
+#### Five-session INFY read-only restart verified on 55442 (11 December 2026)
+
+One approved read-only restart verified the existing
+`paper_infy_five_session_20261211` fixture. Both server and transaction
+read-only settings verified, and the only JDBC connection closed. The
+corrected durable receipt comparison passed against the sealed fixture.
+
+Risk stayed at revision 13. The fifth-session `RECOVERY_REQUIRED` gate
+remained in force with both stops active, entry and reduction authority
+disabled, and an empty recovery epoch. The readback verified the persisted
+gate evidence without rerunning admission. It verified all four EOD proofs
+at ledger revisions 4, 8, 12, and 16 for 27 November, 30 November,
+1 December, and 2 December. The fourth proof and reconciliation hash is
+`182e63de9ed619edde3f89c5718b34dbf20ed7b6febc0c43071ca3c147e68e09`.
+The ledger stayed flat with eight fills, 16 journal entries, zero open
+units and zero reservations. The journal hash is
+`dcf7e16771419f69350621a15ce404f0e61cbd5a31e192b3d3e05c4952d74a96`.
+
+The launch start receipt SHA-256 is
+`3789EA3339DFFE36CD9F672798DF685E357029F9A07772EF9BCB5E6F995F6B28`. The launch exit SHA-256 is
+`1663512424CA602EB3F98EF8F2AC9E20F228F802020E7C4ED3A06D36E0C8A516` with exit code 0.
+The launcher bound both recorder receipts. The cycle SHA-256 is
+`C7A5C7EDD19B337BE29FF9BC65B23E2775F6B8B45CAE4349A650582E0CE7FB60` and the saved workflow SHA-256 is
+`E0FF24A89F75E7B7C4C88312A32961130DAC5E642087CA6398E66B80C2302E8E`.
+The passive verification report SHA-256 is `4AA3D3FFE7D6FEECFD8E1DC53BCD1003400F2CD95D75E9EF9093662840D19BE9`.
+
+The cycle verified one startup, one workflow, and one clean shutdown.
+Passive checks matched protected 5432, 237 current sealed artifacts, and
+1,704 prior evidence files. Stopped 55442 reported control SHA-256
+`733906666A63A1581A6210FAFB4B08624D2F165EF356EEF70361553DA0B63CE9` after the restart.
+The run recorded zero SQL writes, retries, Kite calls, or ticket polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
