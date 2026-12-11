@@ -5655,6 +5655,37 @@ Protected 5432, its listeners, all 249 sealed artifacts, and 1,577
 prior evidence files verified. There were zero retries, Kite calls and
 ticket polls, and live trading stayed disabled.
 
+#### Fifth-session INFY rollover blocked by the retained calendar (11 December 2026)
+
+The retained fourth EOD proof and risk revision 14 bind the synthetic
+calendar fingerprint
+`c785dfc0f8a242a5fb83bd9469909d49518c0b61b4339b7914387b880313666f`.
+The calendar ends on 2 December and returns `UNKNOWN_SESSION` for
+3 December. Adding that date changes the fingerprint to
+`7f7dc0d3a7e53224cf58976e999c82c4cf000b879aba70f93e1b415b7b6cde87`.
+The schedule builder rejected both the unpinned date and substitution
+of the old fingerprint into the extended calendar.
+
+The offline reconstruction matched all 47 durable fields from the saved
+fourth close, R2 replay, and post-replay restart. One rollover call
+with the synthetic 3 December session at 03:50 UTC returned
+`Paper rollover provenance mismatch` before any mutation. Risk
+stayed at revision 14 with both stops set and the recovery gate closed.
+All four dated proofs and the flat ledger with eight fills, 16 journal
+entries, zero open units, and zero reservations matched the baseline.
+
+The test receipt at `target/infy-fourth-proof-fifth-session-calendar-offline-20261211/offline-result.json`
+has SHA-256 `74FD1E946BDDE2B73B76691649D6DC26D64953B15D7C4E8210353AE16AF1C30D`.
+Passive checks verified protected 5432, the unchanged control file of
+stopped 55442, all 249 prior sealed artifacts, and
+1,618 prior evidence hashes. The offline check recorded zero
+database startups, JDBC connections, SQL writes, Kite calls, or ticket
+polls. Live trading stayed disabled.
+
+Continuing the exact fourth proof requires a reviewed calendar
+succession rule. A fresh synthetic fixture can pin all five sessions
+before generating its own proofs.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
