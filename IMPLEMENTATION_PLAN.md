@@ -5747,6 +5747,47 @@ real password reads, JDBC connections, Kite calls, and ticket polls. Live
 trading stayed disabled. Provisioning the new fixture requires a separate
 authorized owner cycle.
 
+#### Five-session INFY provisioning stopped cleanly after readback comparison failure (11 December 2026)
+
+One owner run used the sealed five-session packet on disposable 55442.
+It created `paper_infy_five_session_20261211`, applied 13 migrations,
+and seeded one synthetic account. The run accepted the local password
+and closed all 58 JDBC connections. The workflow stopped at `DURABLE_READBACK`
+with `INFY_FIVE_SESSION_DURABLE_RESULT`. Its durable result counters are unset
+because the final comparison failed before publishing the portfolio.
+
+The JDBC reader's value comparison completed before the owner wrapper failed.
+The wrapper compared Java maps with boxed equality. The replay represented
+`NewJournalEntries` and `OpenUnits` as `Long(0)` and the durable reader represented
+both as `Integer(0)`. This rejected equal values at the final receipt boundary.
+Fresh read-only verification of the stored revision, recovery gate, fills,
+journal, and dated proofs remains pending.
+
+An offline test reproduced the rejection with the actual in-memory fixture.
+The reader's value comparison accepted both equal mixed-width fields and
+rejected changed values, including a changed dated proof ledger revision.
+The reproduction receipt has SHA-256
+`1DF7416CD288986B659550563F95CA66B6822F6FEBB3EB817DAC152204F29760`.
+
+Saved receipt hashes matched the owner console and bound the recorder and cycle.
+The launch start SHA-256 is
+`EC0065FBC75066B9531E081AE62B0F289F45B74D5959BA8A8EA37FACCB6D767D`.
+The launch exit SHA-256 is
+`B1C148D8192D49C75D14CCB6885E17ECEFC7D582D450623E7BAEE73DB8FA305B` and has exit code 2.
+The owner exit and cycle hashes are
+`CDA800F7895FF66BAEA1247D3D3C2A6A33CD7B2854649E57773BDDA188A606F3` and
+`954184AE3F3A8345B099BE530BDDC3616938AD35B0455525FE96F1916076CC2F`.
+The passive report SHA-256 is
+`411B36B6C4352A57CCADC44393E971094E5B8913C5680633A2A70B05848AE3DE`.
+
+The cycle verified one startup, one workflow, and one clean shutdown.
+Passive checks matched protected 5432, 244 sealed artifacts, and 1,640
+prior evidence files. 55442 is stopped with control SHA-256
+`6981AC15C33AA64B707D5EEF4CBED9E778075C7E252D94C6DF2F73AE9A0804E8`.
+The run used zero retries, Kite calls, broker requests, or ticket polls.
+Live trading stayed disabled. A corrected read-only verifier can check
+the database already created by this cycle.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
