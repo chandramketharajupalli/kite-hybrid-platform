@@ -5621,6 +5621,40 @@ The protected 5432 service and listeners, all 255 sealed artifacts, and
 1,530 prior evidence files verified. There were zero retries, Kite calls,
 or ticket polls, and live trading stayed disabled.
 
+#### Fourth-session INFY post-replay read-only restart on 55442 (11 December 2026)
+
+The sealed readback packet at `target/paper-durable-infy-fourth-session-exit-eod-replay-readback-55442-20261211/`
+verified the saved R2 replay and its zero duplicate counts before checking
+the retained ledger. The manifest SHA-256 is `49F8739AB022EADE68F44039D6616468857776F24EAA979E15A7F6239823AB0E`.
+Offline preflight confirmed the read-only startup options and the recorder
+accepted the exact durable fixture while rejecting all 17 altered results.
+The offline launcher receipt digests were
+`EC459B8848C667C381A968B2596CF4E7B77666D9A7834C276B0982AD8BD7FA35` and
+`CD8DB18A83C09DC79DEC22325EF67F2A839A17EF98A35D5CC9F591EF31078EAB`.
+
+One fresh postmaster and one read-only JDBC transaction verified the
+durable ledger after the replay. Risk revision 14, eight fills, 16
+journal entries, and all four dated proofs matched the R2 state.
+The INFY ledger had zero open units and reservations. Its journal and
+reconciliation hashes matched, with fourth proof SHA-256
+`7aa0c3ee2ccd65de2972021a1564e8bd3232bcc0a98d5be93949517ec9a8331c`.
+The connection closed and the verifier recorded zero SQL writes.
+
+The saved launcher start and exit digests matched the console
+`E136B873EE04D8037FAAC48F720E6D0D82C8089076A0A46C657629487910A090` and
+`CC7ABE27FD606880510F124D46A42FF38372F25C64BD1C3B0930D27263AA9259`.
+The recorder bound cycle SHA-256
+`08A0C76A374563D4FD11CE86BD46AB3331479768049B36CF0BE718E58E4D07D7`.
+The saved workflow SHA-256 is
+`5A98DB02C16FD486B63054865CAEA2731A0E48CC666FBA51CF33BFE7DC8C547B`.
+
+The cycle recorded one startup, one verification and one shutdown with
+`VERIFIED_CLEAN`. The passive check confirmed stopped 55442, with control
+SHA-256 `FE57944FE8D02DBAFDB861CDE78E487E310914EDD054F09677F86C41330F79B2`.
+Protected 5432, its listeners, all 249 sealed artifacts, and 1,577
+prior evidence files verified. There were zero retries, Kite calls and
+ticket polls, and live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
