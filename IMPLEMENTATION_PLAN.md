@@ -5714,6 +5714,39 @@ The rehearsal recorded zero database starts, JDBC connections, SQL
 writes, Kite calls, broker requests, or ticket polls. Live trading
 stayed disabled.
 
+#### Fresh five-session INFY packet sealed offline for 55442 (11 December 2026)
+
+The packet targets a separate synthetic database `paper_infy_five_session_20261211`
+and restricted fixture role `paper_infy_five_session_app_20261211` on disposable 55442.
+It pins the five-session calendar and the verified in-memory fixture. The
+rehearsal advanced risk from revision 12 to 13 and rolled back the fifth-session
+entry probe after `RECOVERY_REQUIRED`. Its ledger stayed flat at eight fills and
+16 journal entries with four dated EOD proofs and zero open units or reservations.
+Both stops stayed active. The retained four-session fixture evidence still binds
+risk revision 14.
+
+The Java packet compiled and its sealed preflight verified the retained receipts
+and startup settings without a credential prompt or JDBC connection. The runner
+and recorder each rejected 22 altered receipt cases. Offline tests verified
+readiness before the 150-second password timer and tested the event-driven
+database readiness marker with an inert fixture. The first seal-only check
+exposed an outdated recorder commit pin. Its receipts were preserved before
+correcting the pin and verifying the replacement seal.
+
+The final packet at `target/paper-durable-infy-five-session-rollover-55442-20261211`
+has manifest SHA-256 `8352B5B00EF376BBD7436BA3E6449CC18743FF6CE05916B9B8305296786D9E35` across 244 artifacts.
+The offline launcher start receipt SHA-256 is
+`DED6E199C0E1BAEFA9B6540EF1238DEF8D1A37D62DA6DDF90D64F0E97BA0DDC1`. The exit receipt SHA-256 is
+`10FB9D0AFE3E3F37765ADF020B708528E6C5BE9B9082216F0F7B95ADB09D360D` and records `SEAL_VERIFIED`, exit code 0.
+
+Passive checks matched protected 5432, 249 prior sealed artifacts,
+and 1,640 prior evidence files. The 55442 cluster stayed stopped with
+control SHA-256 `FE57944FE8D02DBAFDB861CDE78E487E310914EDD054F09677F86C41330F79B2`.
+The runtime receipt directories stayed empty. There were zero database starts,
+real password reads, JDBC connections, Kite calls, and ticket polls. Live
+trading stayed disabled. Provisioning the new fixture requires a separate
+authorized owner cycle.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
