@@ -5499,6 +5499,31 @@ Protected 5432, its listeners, all 244 sealed artifacts, and 1,443
 prior evidence files verified. The cycle recorded zero retries, Kite
 calls or ticket polls, and live trading stayed disabled.
 
+#### Fourth-session INFY exit and EOD close replayed offline (11 December 2026)
+
+The in-memory replay rebuilt the exact ledger from the verified exit,
+EOD close, and revision 14 readback receipts. It repeated the saved exit
+admission and fill, then repeated the close for 2 December. The services
+returned the original exit risk receipt, fill at journal sequence 16, and
+close proof at proof revision 0. A changed charge under the same fill key
+was rejected. The replay used the normal paper services with mutations
+blocked on the replay account.
+
+The resulting ledger matched the baseline with eight fills, 16 journal
+entries, four proofs dated 27 November through 2 December, risk revision 14,
+and zero open units or reservations. No fills, journal entries or proofs
+were added. The journal and reconciliation hashes, all four proof hashes,
+and risk and signal receipts matched the original values.
+
+The receipt at
+`target/paper-durable-infy-fourth-session-exit-eod-replay-offline-20261211/offline-result.json`
+has SHA-256 `D3A653B83DC9CA4B715112DBD5C81590F87F14F857D81C7CD2FB3BFD4994B564`.
+Pre- and post-replay passive checks matched protected 5432, its listeners,
+and the control hash of stopped 55442. All 1,484
+prior evidence files and 244 prior sealed artifacts verified.
+The offline replay recorded zero database startups, JDBC connections,
+Kite calls, broker requests or ticket polls, and live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
