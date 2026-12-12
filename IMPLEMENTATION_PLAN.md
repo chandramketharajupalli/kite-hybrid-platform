@@ -6240,6 +6240,25 @@ stopped. The verified rebound handoff remains evidence for its own
 packet. No launcher invocation or database startup was performed
 during the audit.
 
+#### Standalone INFY owner console probe verified offline (12 December 2026)
+
+A separate probe at `target/owner-console-probe-20261212/Test-OwnerConsole.ps1`
+passed preflight under the same pinned PowerShell binary as R2. The
+probe SHA-256 is `1D9D5BA222073550B59539C3ABD7DC2E63BA6D46C5E24057B7B92383CA1E9C46`.
+The saved `owner-probe-receipt.json` SHA-256 is
+`1514F70397150E9101778CCACA6B02C9B433D422C3BDCC7F58A21434B4820BB2`.
+The receipt matched the probe script and the pinned binary and recorded
+an interactive Windows session with unredirected standard streams.
+Console-output hash comparison remains pending.
+
+The probe had its own one-use receipt path. The R2 packet manifest,
+evidence index and seal-only receipts matched, as did the rebound
+manifest. R2 handoff and execution receipt directories stayed empty.
+55442 remained stopped with its preflight control-file digest.
+Protected 5432 process and listener identities matched. The standalone
+probe is verified from its saved receipt. The R2 handoff and durable
+readback remain unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
