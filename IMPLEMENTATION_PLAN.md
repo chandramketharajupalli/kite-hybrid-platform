@@ -7006,6 +7006,41 @@ Continuing this retained proof requires a reviewed calendar succession
 rule. A fresh synthetic fixture can pin all six sessions before
 generating its own proofs.
 
+#### Fresh six-session INFY fixture verified offline (12 December 2026)
+
+The separate synthetic S03 account `f1460f60-0000-4000-8000-000000000001` pinned
+27 and 30 November and 1–4 December before account initialization.
+28–29 November were explicitly closed. The calendar fingerprint is
+`1bda6bf8f78ed3e896b4f2a75d5ea90d9bcffb41756acd551b3383bf991b1f78`.
+An independent check verified all six schedules and confirmed that an
+unpinned date stays unknown.
+
+The fresh fixture generated five dated EOD proofs at ledger revisions
+4, 8, 12, 16, and 20. Each proof hash differed from its retained
+counterpart. The 4 December rollover at `2026-12-04T03:50:00Z`
+advanced the fresh risk revision from 15 to 16. The sixth-session
+entry probe returned `RECOVERY_REQUIRED` and rolled back both tentative
+receipts. Both stops stayed active, entry and reduction authority
+stayed disabled, and the recovery epoch stayed empty.
+
+The rollover and probe preserved the flat ledger with 10 fills,
+20 journal entries, five proofs, zero open units and reservations,
+cash 99,990, and realized net P&L of minus 10. No sixth-session proof
+or gate receipt was recorded. The fifth proof and reconciliation hash
+were `1e251d709d746bdb45ba232f2dcfe18321e28cb40dd7d869774603d83f8e4195`.
+
+The offline result at `target/infy-six-session-fixture-offline-20261212/offline-result.json`
+has SHA-256 `721BEC6CC39D9549279F6101C0CDF0ACD2ECF8E7F07EADF4375D2E081D03C83C`.
+The verification report at `target/infy-six-session-fixture-offline-20261212/offline-verification.json`
+has SHA-256 `9C19219BC61E692CFF740D58E777D11842B911594DFEABC5FBF5BD7150BFC966`.
+
+Passive checks matched protected 5432, the stopped 55442 control file,
+all 245 prior sealed artifacts, and 2,460 indexed evidence files.
+The retained 55442 fixture and its revision-17 evidence were preserved.
+The fresh rehearsal recorded zero database starts, JDBC connections,
+SQL writes, broker requests, Kite calls, ticket polls, and retries.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
