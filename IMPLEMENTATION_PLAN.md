@@ -7114,6 +7114,36 @@ Protected 5432 matched its listener and process baseline. The seal audit
 matched all 226 manifest artifacts, 2,525 indexed evidence files, and
 both prior receipt pairs.
 
+#### Durable six-session INFY rollover verified on 55442 (12 December 2026)
+
+The single approved cycle provisioned the isolated synthetic paper
+fixture in `paper_infy_six_session_20261212`. A fresh read-only JDBC
+transaction verified risk revision 16 and the sixth-session
+`RECOVERY_REQUIRED` denial. The gate rollback left both tentative
+receipts absent. The risk halt and emergency stop remained active, and
+entry and reduction authority remained disabled.
+
+The verified ledger was flat with zero open INFY units and reservations,
+10 fills, 20 journal entries, cash 99,990, and realized net P&L of
+minus 10. All five date-filtered EOD proofs for 27 and 30 November
+and 1–3 December matched the sealed fixture. No sixth-session proof
+was created.
+
+- `target/infy-six-rollover-55442/launch-01/launcher-start.json` has SHA-256 `0B87A5E711C34DF1F3A58EFE8D7B9DFD3E2AA4AD205A13F94BAC4EA104D0D928`.
+- `target/infy-six-rollover-55442/launch-01/launcher-exit.json` has SHA-256 `7E31B09FF5DCCE1D8590479B27D14EED033B57C5E921F61241D24721D943D9E8`.
+- `target/infy-six-rollover-55442/cycle-result.json` has SHA-256 `8EAD7ABF97B907B96CBCC36ABC8FB77CDD0E38F7DF3EB9FF7D044990557AABC4`.
+- `target/infy-six-rollover-run-verification.json` has SHA-256 `29E32609ECA226DEB5E1954A48A2542A4A7885CD5770AC7A342741051AA638A0`.
+
+The launcher and recorder receipts linked the exact manifest and
+verified one startup, one workflow, and one clean shutdown. Both
+launcher digests and the recorder exit digest matched the pasted
+output. All 68 JDBC connections closed. A passive check found 55442 stopped with its expected
+system identifier and post-run control-file SHA-256
+`F9C357223F1083997F4F81A3FF2D9949086987B05BCB10410BD0B18AD1133FDD`. Protected 5432, all 226 manifest artifacts, the owner
+handoff receipts, and 2,525 indexed evidence files matched. The cycle
+recorded zero retries, broker requests, Kite calls, and ticket polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
