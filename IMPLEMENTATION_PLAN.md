@@ -6970,6 +6970,42 @@ zero retries, Kite calls, or ticket polls. Live trading stayed disabled.
 The saved report at `target/infy-replay-readback-55442/run-verification.json`
 has SHA-256 `F01678D877EC38846752433A152E6A734FE63614F68E10839A9AF1B980708205`.
 
+#### Sixth-session INFY rollover blocked by the retained calendar (12 December 2026)
+
+Both pasted launcher hashes matched the saved fifth-session post-replay
+readback. The retained synthetic calendar ends on 3 December and binds
+fingerprint `7f7dc0d3a7e53224cf58976e999c82c4cf000b879aba70f93e1b415b7b6cde87`.
+It returns `UNKNOWN_SESSION` for 4 December. Adding the proposed session
+produces a different fingerprint
+`1bda6bf8f78ed3e896b4f2a75d5ea90d9bcffb41756acd551b3383bf991b1f78`.
+The schedule builder rejected the unpinned date and the old fingerprint
+on the extended calendar. The independent calendar guard unit test passed.
+
+The in-memory reconstruction matched all 51 durable fields from the
+verified readback and the canonical proof and receipt digests. A single
+guarded rollover call for the proposed session at
+`2026-12-04T03:50:00Z` returned `Paper rollover provenance mismatch`
+before any attempt to mutate the account. Risk stayed at revision 17.
+The stops remained active, the recovery gate stayed closed, and the flat
+ledger matched all five EOD proofs, 10 fills, and 20 journal entries.
+The sixth-session proof was absent.
+
+The offline result at `target/infy-fifth-proof-sixth-session-calendar-offline-20261212/offline-result.json`
+has SHA-256 `CC83C193831196168E471422416CD81B7277A513C16F7E8465882BB5F3B0A997`.
+The verification report at `target/infy-fifth-proof-sixth-session-calendar-offline-20261212/offline-verification.json`
+has SHA-256 `6E3516ABDC40701E62CFFFA939FF7214168190C00047F0415045E442B498F821`.
+
+Passive checks matched protected 5432 and the unchanged control file of
+stopped 55442 with SHA-256 `238F0BB6C41535B53EE68C8B09D41E69991A049ACE8384812F8BD1402DDDDFDC`.
+All 245 prior sealed artifacts, 2,460 indexed evidence files, and
+the complete prior readback packet matched. The test recorded zero
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled.
+
+Continuing this retained proof requires a reviewed calendar succession
+rule. A fresh synthetic fixture can pin all six sessions before
+generating its own proofs.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
