@@ -6302,9 +6302,38 @@ protected 5432 identities matched.
 The post-probe, original-console session history returned
 `INFY_FIFTH_SESSION_FILL_READBACK_R3_OWNER_HANDOFF_HISTORY: NO_MATCH`
 with `Found=false` and `SealMatch=null`. The handoff and readback remain
-unverified. The next metadata-only check is one saved PSReadLine
-history lookup for the exact short R3 `VerifyOwnerHandoff` command
-and seal.
+unverified. The saved PSReadLine check also returned
+`INFY_FIFTH_SESSION_FILL_READBACK_R3_OWNER_HANDOFF_SAVED_HISTORY: NO_MATCH`
+with `SealMatch=null`. The R3 handoff investigation is closed with
+R3 and its evidence retained.
+
+#### Argument-free R4 INFY owner handoff prepared offline (12 December 2026)
+
+A fresh read-only packet is sealed at `target/infy-fill-r4-55442`.
+Its manifest SHA-256 is
+`F3D7753F397A24444D50A81906964007D6959B08FD8A09D98957F3105D2C4BE2` across 253 artifacts.
+The detached owner entry point at `target/infy-handoff-r4.ps1` embeds
+the final R4 seal and the pinned PowerShell and launcher. It accepts
+no arguments and dispatches only `VerifyOwnerHandoff`. Its command is
+251 characters. Static validation matched the exact dispatch and
+child exit propagation. A test verified that an extra argument
+returns exit code 2 before launcher dispatch.
+
+The detached helper SHA-256 is
+`A3CB2198E7EC0E62F4C13B0134EB3B4F4C3EA5E84C221B7240CE25C488C9FBB9`; its offline verification report SHA-256 is
+`6C2EB836EA44811FC2E33385175BE83643C94D81D5EC95EE6DE60AF3EF736C75`.
+Both are outside the guarded packet to preserve the manifest digest.
+Preflight and offline checks matched revision 15, one open INFY unit,
+a consumed reservation with zero remaining, and four unchanged EOD
+proofs. The seal-only start receipt SHA-256 is
+`F13D726E171B1C31E18D7DEDCCDBE17456B9D126B52D3E94D8805640D7D6A759`. The linked exit receipt SHA-256 is
+`ADD352433EEFAFC3ED92D5456739BF4E89D57CB13F19A44FA2E6A474473E14CF` with exit code 0.
+
+The R4 handoff and execution receipt paths were empty. All 2,098 indexed
+evidence files matched, including all 33 R3 files. 55442 stayed stopped
+with its preflight control-file digest and the protected 5432 process
+and listener identities matched. The owner handoff and durable readback
+remain unverified.
 
 ## Session update format
 
