@@ -6118,11 +6118,20 @@ fixtures. The seal-only launcher linked start SHA-256
 `AA6D1940BC4B9F4E990B57A1197C0999AB356E0E6D2ED04F251DC6F5E7CE59D7` with exit code 0.
 
 1,998 prior evidence files were verified against the rebound index.
-The owner command was issued for one read-only cycle. The single
-passive check found no saved execution start or exit receipt.
-Durable revision 15, one open INFY unit, the consumed reservation,
-the four unchanged EOD proofs, and execution shutdown remain pending.
-The last verified 55442 state was stopped at preflight.
+The owner command was issued for one read-only cycle. The first passive
+check found no saved execution start or exit receipt. After the owner
+reported an idle PowerShell prompt, a metadata-only check found empty
+runtime directories and no startup marker. 55442 was stopped with the
+preflight control-file digest. The protected 5432 service and listeners,
+both packet manifests, and the evidence index still matched.
+
+The owner reported `INFY_FIFTH_SESSION_FILL_READBACK_REBOUND_HISTORY: NO_MATCH`
+from the original console. The launch and durable readback remain
+unverified, including revision 15, one open INFY unit, the consumed
+reservation, the four unchanged EOD proofs, and clean shutdown of
+the approved cycle. The next step is a metadata-only check of the
+same console's saved PSReadLine history for the exact rebound command
+and seal. An absent history entry leaves the readback unverified.
 
 ## Session update format
 
