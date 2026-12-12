@@ -7076,6 +7076,26 @@ Preflight recorded zero database starts, password reads, JDBC connections,
 SQL writes, retries, Kite calls, and ticket polls. Live trading stayed
 disabled. Owner handoff and durable verification remain pending.
 
+#### Six-session INFY owner handoff verified on 55442 (12 December 2026)
+
+The detached owner command ran once in `VerifyOwnerHandoff`. The
+launcher start and exit receipts matched the sealed manifest. The exit
+linked the start digest, recorded one verified `VerifySealOnly`
+recorder, and returned `OWNER_HANDOFF_VERIFIED` with exit code zero.
+
+- `target/infy-six-rollover-55442/owner-handoff-01/launcher-start.json` has SHA-256 `7B21A417399F800BBCDE70675E8C4A5F3D53A0A57CEB290536FBE471C07CC2CB`.
+- `target/infy-six-rollover-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `C28BC4E2D66884E70E6861382260F858C89E2047D7172BCD36C08B8D5A10916E`.
+- `target/infy-six-rollover-owner-handoff-verification.json` has SHA-256 `4558808938510E154C8B9A7727BA9D7488F585826D4C705426B79F8F378DF5C9`.
+
+The prior seal-only receipts, all 226 manifest artifacts, and all
+2,525 indexed evidence files matched. Protected 5432 matched its
+listener and process baseline. 55442 remained stopped with its
+control-file SHA-256
+`238F0BB6C41535B53EE68C8B09D41E69991A049ACE8384812F8BD1402DDDDFDC`.
+Execution receipt paths remained empty. There were zero database
+starts, retries, Kite calls, or ticket polls. Live trading stayed
+disabled. Durable six-session rollover verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
