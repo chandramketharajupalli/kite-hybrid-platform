@@ -6695,6 +6695,25 @@ JDBC connections, SQL writes, password reads, retries, Kite calls, and
 ticket polls. Live trading stayed disabled. The packet is ready for the
 offline owner handoff.
 
+#### Fifth-session INFY EOD close owner handoff verified (12 December 2026)
+
+The interactive owner handoff reached `OWNER_HANDOFF_VERIFIED` and
+returned exit code 0. Both console hashes matched the saved receipts.
+The launcher start and exit SHA-256 values are
+`DBDFE3400B74F5E0F9FCB0398DB97E8BC7A867A8170C24073C33E0B8F2D6D99B` and
+`F222D7D8DF974E3B5B62CF8D1954D9687244B3A7C49EE0D48DA88CBD1D5B2E7A`.
+The verification report at
+`target/infy-eod-owner-handoff-verification.json` has SHA-256
+`F7E9D679A1F90659BBFE0E2E0414358AE45E3C7D6731093852351B361BECF0B1`.
+
+All 244 sealed artifacts, 2,261 indexed evidence files, and the prior
+seal-only receipts matched. The 55442 cluster stayed stopped and the
+protected 5432 service and listeners matched. Execution receipt
+directories were empty at handoff verification. The last verified
+durable state was revision 16 with four EOD proofs. The handoff made no
+database connections, password reads, retries, Kite calls, or ticket
+polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
