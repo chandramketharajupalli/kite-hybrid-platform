@@ -7144,6 +7144,35 @@ handoff receipts, and 2,525 indexed evidence files matched. The cycle
 recorded zero retries, broker requests, Kite calls, and ticket polls.
 Live trading stayed disabled.
 
+#### Six-session INFY read-only rollover readback sealed for 55442 (12 December 2026)
+
+The fresh readback packet binds the completed six-session execution,
+both launch receipts, and its exact durable proof and ledger digests.
+Offline tests verified the readback projection for risk revision 16,
+the `RECOVERY_REQUIRED` gate and absent tentative signal and risk
+receipts, five dated EOD proofs, 10 fills, and a flat ledger with zero
+open units and reservations. The sixth-session close proof was absent.
+
+The sealed runner requires server read-only defaults and one read-only
+JDBC transaction. It verifies the fresh postmaster against the saved
+Windows start time and the prior owner-exit time. The prior receipts
+recorded the Windows start time, so the owner exit provides a
+conservative upper bound for the prior SQL startup time.
+
+- `target/infy-six-rollover-readback-55442/manifest.json` has SHA-256 `66BCCB50B6853D798A3B81B7D0C494C25FF80D7DC7E8D9C4D8519C383D6F69CA`.
+- `target/infy-six-rollover-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `352AD09B32C7E4D0C96F3E2BB8B612BDAF54F94AEAFC26DB0B3A6EEE112177C9`.
+- `target/infy-six-rollover-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `5B1A9C23945A2406024AC45B2A5EC854C3F4DB0C859AE5D912F049E7FECB4876`.
+- `target/infy-six-rollover-readback-handoff-verification.json` has SHA-256 `9CAC3710C9308CE51450D50A5700A64214E27D1D0F6304EBE5C047DF9EDF77D3`.
+
+Both seal-only receipts passed. All 208 direct pins and
+2,599 indexed evidence files matched. Protected 5432 matched its
+listener and process baseline, and 55442 remained stopped with
+control-file SHA-256
+`F9C357223F1083997F4F81A3FF2D9949086987B05BCB10410BD0B18AD1133FDD`.
+The preparation recorded zero database starts, JDBC connections, SQL
+writes, retries, Kite calls, and ticket polls. Live trading stayed
+disabled. Owner handoff and restart verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
