@@ -6179,6 +6179,40 @@ If durable verification is pursued, prepare and verify a separate
 offline readback packet with its own seal and launch receipt paths.
 Stop before startup.
 
+#### Fresh R2 fifth-session INFY fill readback sealed offline (12 December 2026)
+
+The R2 read-only packet is at `target/paper-durable-infy-fifth-session-fill-readback-55442-20261212-r2`.
+Its manifest SHA-256 is `402CFAD01B1F8699D33A7CED04178F512991E3087B001DFF97071CE3DB51A982` across 252 artifacts.
+The existing rebound packet remains preserved and its readback remains
+unverified. R2 has separate launch, handoff, recorder, and workflow
+receipt paths and distinct console markers.
+
+The rebuilt Java reader regression and PowerShell guards matched risk
+revision 15, one open INFY unit, the consumed reservation, zero
+remaining reservations and zero reserved cash. All four retained EOD
+proof hashes matched for 27 November, 30 November, 1 December, and
+2 December 2026 at ledger revisions 4, 8, 12, and 16. The checks
+rejected 14 altered receipt digests, altered position counts and
+proof dates, and 29 runner, 30 recorder, and nine host-identity
+mutations. The reader verification SHA-256 is
+`0DB59ABCD9D88759B5E57312FE77FB3566EA515614A309EACFCC5E5394E0A072`.
+
+Java and Windows preflight passed with read-only startup settings.
+The R2 seal-only start receipt SHA-256 is
+`367F194F305D9A16AB4F9EFD1E0F38E21B538C3DCBF1E7807B11A124ABCC6675`. The linked exit receipt SHA-256 is
+`67FD439BFCFFD69FB4715F2108D61E93B6D424E4BF49E20A5A56AD9C08956329` with exit code 0.
+R2 execution, owner handoff, recorder, and workflow receipt directories
+remain empty. This offline verification did not read retained
+database state.
+
+Passive checks matched all 2,031 indexed evidence files, including
+all 33 files in the rebound packet, and the protected 5432 service
+and listeners. 55442 stayed stopped with the same control-file SHA-256,
+`8B9B96E428CFBE3E5025449A63F0D067313C0BB11D0550477A3BB43EB00A738E`.
+The work stopped before startup with zero password reads, JDBC
+connections, SQL writes, retries, Kite calls, or ticket polls. Live
+trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
