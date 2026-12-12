@@ -6553,6 +6553,46 @@ storage and recorded zero database starts, JDBC connections, SQL
 writes, broker requests, Kite calls, or ticket polls. Live trading
 stayed disabled.
 
+#### Fifth-session reducing-only INFY exit packet sealed offline (12 December 2026)
+
+The packet at `target/infy-exit-55442/manifest.json` binds the verified
+R5 fill readback at risk revision 15 and the offline synthetic exit.
+Manifest SHA-256 is
+`FAB569FC5FF17531F5855263CED48659820CADD790803123933755FF2F06AEB3`.
+All 246 sealed artifacts and 2,196 indexed evidence files
+matched, including the preserved R5 packet and rehearsal. The evidence
+index SHA-256 is
+`41E8B562FBD80C80D38AAD3E58514C7330DB931220A41D54A20E77E4A4BC8E3D`.
+
+The sealed exit accepts one reducing-only INFY SELL at 100 with a
+charge of 1. Its in-memory projection advances risk revision 15 to 16,
+flattens the ledger, clears reservations, and finishes with 10 fills
+and 20 journal entries. The four existing EOD proofs match by date and
+hash. The fifth-session EOD close remains separate.
+The writer tests rejected a changed exit timestamp and a duplicate
+attempt, and confirmed rollback on commit failure. The durable reader
+tests rejected a changed position, proof revision or prior receipt,
+incomplete risk history, and a writable connection.
+
+Offline preflight passed. The saved seal-only launcher start and exit
+receipts matched SHA-256
+`6774EE668B5EFED05D14C94B4DD1AA995E4D7632065AD6DD4A792A7CD290036E` and
+`C3030F5F664DBDF691CF00B80EF57ADD307CB1BD8E89D1BA8C3F6BFCF5FDB759`.
+The argument-free `target/infy-exit-handoff.ps1` helper routes only to
+`VerifyOwnerHandoff`. The owner handoff and execution receipt
+directories are empty. The preparation verification report at
+`target/infy-exit-handoff-verification.json` has SHA-256
+`33464B0EA6EF4A0B56E02FA756A0B0DFDF53BD24309A7E4E315C1FE065BEB54F`.
+
+55442 stayed stopped with system identifier `7715721541580512252` and
+the R5 control-file SHA-256
+`93EDF004FE5798E0C4DEE1058BEF7EBF7280546F5CB81AAFC6F014CA43C0B975`.
+The protected 5432 service and listeners matched the saved baseline.
+The last verified durable ledger is at revision 15 with one open INFY
+unit. Preparation made zero database starts, JDBC connections, SQL
+writes, password reads, broker requests, Kite calls, or ticket polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
