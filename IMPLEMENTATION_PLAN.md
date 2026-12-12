@@ -6750,6 +6750,50 @@ The saved verification report at
 The retained five-proof state is ready for a separately approved
 read-only restart check.
 
+#### Fifth-session INFY EOD verified after a read-only restart (12 December 2026)
+
+The pasted launcher hashes matched the saved fifth-session close.
+The new packet at `target/infy-eod-readback-55442/manifest.json` has SHA-256
+`6D97260E7DF746A37ACFEC8DD55459348DE24568DAAAC08FB825BB832C32B5C7`. It pins 256 artifacts and preserves
+2,324 indexed evidence files, including the 59 files from the
+verified close. The offline reader independently reproduced the five
+dated proof records, 15 receipts, and 18 normalized risk revisions.
+It rejected altered evidence and writable connection settings before
+issuing SQL. Preflight and both seal-only receipts passed. Their
+SHA-256 values are `C3C713AB2024CC2E03F47F116BB4786AF6C0AEF81A31AF17991DC5003138FBEE` and
+`139EEBF106E07B14E5332F4A5EF42669F071B549ED5248CD385C1F12193B5F70`.
+The preparation report at
+`target/infy-eod-readback-preparation-verification.json` has SHA-256
+`9DF44B6ADB6CD369EFDBD05A459D2BA912A951C9DC8649E7AED2E40B8A52463E`.
+
+One startup created a fresh postmaster with server-default read-only
+enabled. The verifier checked transaction read-only, used one JDBC
+connection, and closed it. Both saved execution launcher receipts matched
+the seal, recorder, and cycle. The launcher start and exit SHA-256 values
+are `404C542C096AFB3240774C6E2DC5987FE54E4DBED054C2F27E88E198E6997C40` and
+`516E843FA0932861BF58646EFA62670305B35F6C889AE3315F75E6A5B96C7E0E`.
+The cycle and workflow SHA-256 values are
+`8ECA1F39B6D8606363CBB5A2304F87D8E700615198A7942AA15E07E2604B386D` and
+`8B7B8D53920F625830C64C53B2B13FB5EBE6548659C3E586CAECA29832432756`.
+
+The durable state matched the verified close at risk revision 17.
+All five dated EOD proofs and their ledger revisions matched. The
+ledger is flat with zero open units and reservations, 10 unchanged fills,
+and 20 unchanged journal entries. The risk halt and emergency stop
+remain active. The verifier validated the raw risk-history hash chain
+and matched the normalized history and receipt identities to the
+offline baseline. The readback performed zero SQL writes.
+
+The cycle ended at `VERIFIED_CLEAN`. Passive checks found 55442 stopped
+with system identifier `7715721541580512252` and control-file SHA-256
+`342F5900EF19F0641DB38A4036D781B6BDFAA38DB0A04BDEF59932A2AC013272`.
+The protected 5432 service, all protected listeners, and existing
+evidence matched their baselines. The run recorded zero retries, Kite
+calls, or ticket polls. Live trading stayed disabled.
+
+The saved report at `target/infy-eod-readback-55442/run-verification.json`
+has SHA-256 `3D72F36D78D747AA25CC4D25C211F19E3C28E8AE35A1E7CC43FDE005FF7505F8`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
