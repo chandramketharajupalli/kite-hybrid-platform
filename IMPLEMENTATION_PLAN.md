@@ -6714,6 +6714,42 @@ durable state was revision 16 with four EOD proofs. The handoff made no
 database connections, password reads, retries, Kite calls, or ticket
 polls. Live trading stayed disabled.
 
+#### Fifth-session INFY EOD close verified on 55442 (12 December 2026)
+
+The sealed close ran once in the owner console. Both saved launcher
+receipts matched the sealed packet, recorder, and cycle. The launcher
+start and exit SHA-256 values are
+`B00C4CDE319746DDAD244B863AF7DC7C7FE2AC36B4EC05D28B1FEBA03912FEC5` and
+`7547502A99D0B087A7E3633E4FF4A8B9322992004517D37370C9DB1CB27C1F31`.
+The recorder returned exit code 0. The cycle and workflow SHA-256
+values are `7328E14214577B367B415A9B590EFD3CA28538186B015BFCDF342832D335A364` and
+`516734ADE74A6DE9F61B4BD4CA41A80ACA46E8384CD18C468BE8C9BEA433AF0C`.
+
+The retained synthetic ledger advanced risk revision 16 to 17. The
+read-only verification matched the four prior dated EOD proofs and
+the fifth close at `2026-12-03T10:00:00Z`. The new proof is at proof
+revision 0 and ledger revision 20, with ledger-state hash
+`0948be8ee250ebf4ab5e009a8e36855a1012850b3eddf30f4e7af0a690b28e45`.
+The ledger is flat with zero open units and reservations, 10 unchanged
+fills, and 20 unchanged journal entries. The risk halt and emergency
+stop are active, and entries and reductions are disabled.
+
+The cycle recorded one startup, one workflow, one shutdown, and
+`VERIFIED_CLEAN`. All three JDBC connections closed. A passive host
+check found 55442 stopped with system identifier `7715721541580512252`
+and post-close control-file SHA-256
+`85772BDEC3552C515019802EF6699878977F13162F3374B97679396657FD7CB4`.
+Protected 5432, its listeners, all 244 sealed artifacts, and all
+2,261 indexed evidence files matched. The run recorded zero protected
+cluster writes, broker requests, Kite calls, ticket polls, or retries.
+Live trading stayed disabled.
+
+The saved verification report at
+`target/infy-eod-55442/run-verification.json` has SHA-256
+`88BB5D567CCF22D0DECDBED1584B7695801ACC81692E91425AD57BDA8FC538B4`.
+The retained five-proof state is ready for a separately approved
+read-only restart check.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
