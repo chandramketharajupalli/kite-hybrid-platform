@@ -6335,12 +6335,22 @@ with its preflight control-file digest and the protected 5432 process
 and listener identities matched. The owner handoff and durable readback
 remain unverified.
 
-The argument-free R4 command was issued to the owner for one offline
-handoff. One passive check found neither saved `owner-handoff-01`
-receipt. The detached helper and report, R4 seal, and evidence index
-matched their recorded hashes. 55442 was stopped with the preflight
-control-file digest, and the protected 5432 identities matched.
-The R4 handoff and durable readback remain unverified.
+The initial passive check found neither saved handoff receipt. The
+owner subsequently supplied the detached helper's `ENTRY_BEGIN` and
+the R4 launcher start and exit lines. Both console SHA-256 values
+matched the saved `owner-handoff-01` receipts. The start receipt
+SHA-256 is `1ABD691538F5C755272087D20C756ECB55D71426B97E71C79BDE4F0E36DEBDC6`. The linked exit receipt SHA-256 is
+`5B21878BE7D1588288566F61ACDAC9ED36940F9B56A104D2838E8834FCDC805D` with exit code 0 and stage `OWNER_HANDOFF_VERIFIED`.
+Recorder PID 21616 ran once in `VerifySealOnly` and returned exit
+code 0 at `SEAL_VERIFIED`.
+
+The R4 handoff is verified. The detached helper and report, all
+253 sealed artifacts, and 2,098 indexed evidence files matched,
+including all 33 R3 files. R4 execution directories stayed empty.
+55442 remained stopped with the preflight control-file digest, and
+the protected 5432 identities matched. Preserve the verified handoff
+receipts and leave 55442 stopped. The durable readback remains
+unverified and requires separate approval before startup.
 
 ## Session update format
 
