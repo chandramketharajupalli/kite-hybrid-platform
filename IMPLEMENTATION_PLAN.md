@@ -6221,6 +6221,16 @@ directories and startup markers remained empty. 55442 was stopped
 with its preflight control-file digest, and the protected 5432 service
 and listeners matched their recorded identities.
 
+The original console's R2 handoff history check returned
+`INFY_FIFTH_SESSION_FILL_READBACK_R2_OWNER_HANDOFF_HISTORY: NO_MATCH`
+with `Found=false` and `SealMatch=null`. The pinned PowerShell and
+launcher matched the R2 seal. The handoff receipt directory matched the
+pinned owner scope and shared the seal-only directory's access rules.
+The handoff and readback remain unverified. The next metadata-only step
+is one saved PSReadLine history check scoped to the exact R2
+`VerifyOwnerHandoff` command and seal. Preserve the packet and receipts
+and leave 55442 stopped.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
