@@ -7191,6 +7191,33 @@ control-file SHA-256
 The execution paths remained empty. Restart verification remains
 pending.
 
+#### Six-session INFY rollover readback verified after restart on 55442 (12 December 2026)
+
+The single read-only restart reopened the retained synthetic six-session
+fixture in `paper_infy_six_session_20261212`. The verifier matched the
+fresh postmaster and confirmed the server and transaction were both
+read-only. One JDBC connection opened and closed, with zero SQL writes.
+
+The readback confirmed risk revision 16, the `RECOVERY_REQUIRED`
+gate, and both tentative receipts absent. All five dated EOD proofs
+for 27 and 30 November and 1–3 December matched. No sixth-session
+close proof existed. The ledger held 10 fills and 20 journal entries,
+with zero open INFY units or reservations, cash 99,990, and realized
+net P&L of minus 10.
+
+- `target/infy-six-rollover-readback-55442/launch-01/launcher-start.json` has SHA-256 `FCA9BCCA25E08D1AE84F00DA195B8B70622EA57450280B482802C82B2DECBD43`.
+- `target/infy-six-rollover-readback-55442/launch-01/launcher-exit.json` has SHA-256 `E11F9B9D06AA4D01EBBED8E8BBE3F352A1665BFFE302CE2E16203EA2F892E1AB`.
+- `target/infy-six-rollover-readback-run-verification.json` has SHA-256 `085EDB182C34F47E7E4C73D0DCDF34421BC3A1EF1A249490AF6D144E5244ACB4`.
+
+Both launcher digests and the recorder exit digest matched the pasted
+output. The receipts verified one startup, one readback, and clean
+shutdown. A passive check found 55442 stopped with post-run
+control-file SHA-256
+`C1DC4B158CF22EEDB6614100DF1E09CBBC5AE57B94FAC5BB73BC8F01A4D132E7`.
+Protected 5432, all 208 manifest artifacts, the owner handoff receipts,
+and 2,599 indexed evidence files matched. The restart recorded zero
+retries, Kite calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
