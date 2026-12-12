@@ -6126,12 +6126,19 @@ preflight control-file digest. The protected 5432 service and listeners,
 both packet manifests, and the evidence index still matched.
 
 The owner reported `INFY_FIFTH_SESSION_FILL_READBACK_REBOUND_HISTORY: NO_MATCH`
-from the original console. The launch and durable readback remain
-unverified, including revision 15, one open INFY unit, the consumed
-reservation, the four unchanged EOD proofs, and clean shutdown of
-the approved cycle. The next step is a metadata-only check of the
-same console's saved PSReadLine history for the exact rebound command
-and seal. An absent history entry leaves the readback unverified.
+from the original console. The owner's saved PSReadLine history check
+also returned `INFY_FIFTH_SESSION_FILL_READBACK_REBOUND_SAVED_HISTORY: NO_MATCH`
+with `SealMatch=null`. The launch and durable readback remain unverified,
+including revision 15, one open INFY unit, the consumed reservation,
+the four unchanged EOD proofs, and clean shutdown of the approved cycle.
+
+The next step is one offline `VerifyOwnerHandoff` in the same owner
+console. The sealed launcher routes this mode to recorder
+`VerifySealOnly` and stores a separate start and exit receipt under
+the currently empty `owner-handoff-01` directory. It cannot reach the
+password prompt or database startup. Any result applies only to the
+console handoff. Leave the database stopped and preserve the execution
+and seal-only evidence.
 
 ## Session update format
 
