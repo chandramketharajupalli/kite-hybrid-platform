@@ -6891,6 +6891,38 @@ proofs. The handoff recorded zero database starts, JDBC connections,
 SQL writes, password reads, retries, Kite calls, or ticket polls.
 Live trading stayed disabled.
 
+#### Fifth-session INFY exit/EOD replay verified on 55442 (12 December 2026)
+
+The corrected packet ran once on 55442. Both saved execution launcher
+receipts matched the seal, recorder, and cycle. The launcher start and
+exit SHA-256 values are `09EB75958BA2F10F386ABB583BC7BB4D64C774C93E1C29D1200BE97BC1BC7B6D` and
+`E417E3138648F156D939557D43497F79439A65990433DD2F29AEEC9F8B3AE6A5`.
+The cycle SHA-256 is `F6A2F2B301418A29D5A97D26238CF10683413C9F2692110084F53E06EA19316F`
+and the workflow SHA-256 is `023BB1BB8433CBFB8F0D9EE4BD347A4EDC30A0348450BFF98673AD7DF8DC0B31`.
+
+One repeatable-read connection verified the retained state before and
+after replay. Server-default and transaction read-only were both
+verified. The replay returned the original exit admission at journal
+sequence 19, fill receipt at sequence 20, and 3 December close proof
+at revision 0. Changed admission and fill payloads under the same keys
+were rejected. The ledger stayed flat at risk revision 17, with 10
+unchanged fills, 20 unchanged journal entries, five unchanged EOD
+proofs, and zero open units or reservations. No fills, journal entries,
+or proofs were added.
+
+The cycle recorded one startup, one workflow, and one shutdown at
+`VERIFIED_CLEAN`. The JDBC connection closed. Passive checks confirmed
+55442 was stopped with system identifier `7715721541580512252` and
+control-file SHA-256 `1AA6E13FA5FC065553862BD50152CBD67C4AA7C029A775EFD7891B2B0AAD481C`.
+Protected 5432 and its listeners matched. All 247 sealed artifacts and
+2,396 indexed evidence files verified, including the preserved initial
+seal rejection and corrected offline seal receipts. The replay
+recorded zero SQL writes, retries, Kite calls, or ticket polls. Live
+trading stayed disabled.
+
+The saved report at `target/infy-exit-eod-replay-55442/run-verification.json`
+has SHA-256 `27CF4EE3C5D5B2413ADADF4E6CE1F406AEC134D25541A5ED3EF59F7A1D1C9A60`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
