@@ -7096,6 +7096,24 @@ Execution receipt paths remained empty. There were zero database
 starts, retries, Kite calls, or ticket polls. Live trading stayed
 disabled. Durable six-session rollover verification remains pending.
 
+#### Six-session INFY execution approved and verification pending (12 December 2026)
+
+The one-time owner command is bound to the approved manifest and the
+two verified owner handoff receipts. The detached helper
+`target/infy-six-rollover-run.ps1` has SHA-256
+`9B6360B51595731B448B702400BEC2DC705AFBBFEBE33C4CABBC9DEFACD4A87A`.
+
+The single execution metadata check found no saved launcher start or exit
+receipt, recorder receipt, workflow result, or cycle result. Durable
+revision 16, the recovery gate, five EOD proofs, 10 fills, and the flat
+ledger remain pending verification on 55442.
+
+A passive check found 55442 stopped with the same control-file SHA-256
+`238F0BB6C41535B53EE68C8B09D41E69991A049ACE8384812F8BD1402DDDDFDC`.
+Protected 5432 matched its listener and process baseline. The seal audit
+matched all 226 manifest artifacts, 2,525 indexed evidence files, and
+both prior receipt pairs.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
