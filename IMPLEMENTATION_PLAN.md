@@ -6249,7 +6249,7 @@ The saved `owner-probe-receipt.json` SHA-256 is
 `1514F70397150E9101778CCACA6B02C9B433D422C3BDCC7F58A21434B4820BB2`.
 The receipt matched the probe script and the pinned binary and recorded
 an interactive Windows session with unredirected standard streams.
-Console-output hash comparison remains pending.
+The owner subsequently supplied the same SHA-256 from the console.
 
 The probe had its own one-use receipt path. The R2 packet manifest,
 evidence index and seal-only receipts matched, as did the rebound
@@ -6258,6 +6258,32 @@ manifest. R2 handoff and execution receipt directories stayed empty.
 Protected 5432 process and listener identities matched. The standalone
 probe is verified from its saved receipt. The R2 handoff and durable
 readback remain unverified.
+
+#### Short-path R3 fifth-session INFY fill readback sealed offline (12 December 2026)
+
+The printed console probe SHA-256 matched the saved receipt. R3 uses
+that same pinned PowerShell binary, a shorter absolute entry point
+at `target/infy-fill-r3-55442/Launch.ps1`, and separate receipt paths.
+The owner handoff command is 369 characters compared with 455 for R2.
+Offline parsing bound its exact executable, launcher, handoff mode,
+and manifest hash without invoking that mode.
+
+The R3 manifest SHA-256 is
+`FB14BC14A62E3CB2E4D8992FBBFFDF1EF896597225E3BEFB88785708CEC9F65F` across 254 artifacts.
+Java and PowerShell offline checks matched revision 15, one open
+INFY unit, the consumed reservation with zero remaining reservations,
+and all four unchanged EOD proof hashes. Java and Windows preflight
+passed with read-only startup settings. The seal-only start receipt is
+`6F110DABC2DD011E47E281A7399CB45F3F2E22DA8B747979BE64436F5314F65F`. The linked exit receipt is
+`CF146BDCA16D734944C472F91BA63D70EA250C0496A1F40A694DD67036142B0E` with exit code 0.
+
+All 2,065 indexed evidence files matched, including the standalone
+probe and all 32 R2 packet files. R3 handoff, execution, recorder and
+workflow receipt directories stayed empty. The protected 5432 identities
+matched and 55442 stayed stopped with its preflight control-file digest.
+No passwords were read and there were zero database starts, JDBC
+connections, SQL writes, retries, Kite calls, or ticket polls. Live
+trading stayed disabled. Durable readback remains unverified.
 
 ## Session update format
 
