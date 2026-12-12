@@ -6166,10 +6166,18 @@ preflight control-file digest. The protected 5432 identities matched.
 The original console's post-handoff session history returned
 `INFY_FIFTH_SESSION_FILL_READBACK_REBOUND_AFTER_HANDOFF_HISTORY: NO_MATCH`
 with `Found=false` and `SealMatch=null`. The readback remains unverified.
-The next metadata-only step is to check saved PSReadLine history for
-the exact rebound `Execute` command after the sealed
-`VerifyOwnerHandoff` entry. Leave both database clusters and the saved
-receipts untouched.
+The owner's saved history check also returned
+`INFY_FIFTH_SESSION_FILL_READBACK_REBOUND_AFTER_HANDOFF_SAVED_HISTORY: NO_MATCH`
+with `SealMatch=null`. A static check confirmed that the sealed launcher
+writes its first execution receipt before it starts the recorder. The
+execution and handoff receipt directories matched the pinned owner
+scope and had identical access rules. These checks leave the launch,
+durable readback, and shutdown of the approved cycle unverified.
+
+Close this attempt with the existing packet and receipts preserved.
+If durable verification is pursued, prepare and verify a separate
+offline readback packet with its own seal and launch receipt paths.
+Stop before startup.
 
 ## Session update format
 
