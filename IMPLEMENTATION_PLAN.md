@@ -7041,6 +7041,41 @@ The fresh rehearsal recorded zero database starts, JDBC connections,
 SQL writes, broker requests, Kite calls, ticket polls, and retries.
 Live trading stayed disabled.
 
+#### Fresh six-session INFY rollover packet sealed for 55442 (12 December 2026)
+
+The packet binds the fresh synthetic calendar, account, and offline proof
+hashes. The rehearsal advanced risk from revision 15 to 16 and verified
+that the sixth-session entry candidate returned `RECOVERY_REQUIRED`.
+Both tentative receipts rolled back. The risk halt and emergency stop
+stayed active. Entry and reduction authority stayed disabled.
+
+The five date-filtered EOD proofs correspond to 27 and 30 November and
+1–3 December, at ledger revisions 4, 8, 12, 16, and 20. The sixth close
+proof was absent. The ledger stayed flat with 10 fills, 20 journal entries,
+zero open INFY units, zero reservations, cash 99,990, and realized net
+P&L of minus 10.
+
+Offline tests verified stable opening-equity hashing across the JSONB
+number representation and accepted equal Integer and Long counts. The
+sealed launcher and recorder passed the offline check. The packet
+contains 226 direct pins, including all 13 migration files, and
+binds all 2,525 indexed evidence files. The isolated database name is
+`paper_infy_six_session_20261212` and its role is
+`paper_infy_six_session_app_20261212`. The prior retained fixture and
+its revision-17 evidence are preserved.
+
+- `target/infy-six-rollover-55442/manifest.json` has SHA-256 `48D38A22C51995A90242F8592CAF5062B143F7E949F7B8C8A53A2EFBDA04DDA4`.
+- `target/infy-six-rollover-55442/offline-launch-01/launcher-start.json` has SHA-256 `5B60E500268B1F6E56521F1968B482CE4B029856633906148B7F0DFF2A2CB34E`.
+- `target/infy-six-rollover-55442/offline-launch-01/launcher-exit.json` has SHA-256 `16EAC2C32F9E6EAC169126BE6E49906D4873F43E8A1D0FFC3078B8A9AA44D701`.
+- `target/infy-six-rollover-handoff-verification.json` has SHA-256 `5DC5D807CF3A7EE56028AD2E8951AFA0C66964F153D12A4D4753D78EA218ED2F`.
+
+Passive checks matched protected 5432 and found 55442 cleanly stopped
+with its control-file SHA-256 still
+`238F0BB6C41535B53EE68C8B09D41E69991A049ACE8384812F8BD1402DDDDFDC`.
+Preflight recorded zero database starts, password reads, JDBC connections,
+SQL writes, retries, Kite calls, and ticket polls. Live trading stayed
+disabled. Owner handoff and durable verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
