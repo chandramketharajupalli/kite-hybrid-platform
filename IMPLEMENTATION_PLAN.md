@@ -6425,8 +6425,9 @@ The R5 owner handoff is verified from its two saved
 `E85C518599747F9A93F34E0FF00967F286CB8AD99CBB06E5760C2F3E4903FBD7`. The linked exit receipt SHA-256 is
 `CDB96A142FD40C51DFBCBB1080DD6CCC8B438A33CEF214DC5C06AB5EDB427396` with exit code 0 and stage `OWNER_HANDOFF_VERIFIED`.
 The owner-console check passed and recorder PID 24052 exited 0
-after one `VerifySealOnly` invocation. Comparison with the printed
-console hashes remains pending.
+after one `VerifySealOnly` invocation. The detached helper printed its
+`ENTRY_BEGIN` marker, and both printed launcher hashes matched the
+saved receipts.
 
 The R5 execution, recorder, and workflow directories stayed empty.
 All 254 sealed artifacts and 2,134 indexed evidence files matched,
