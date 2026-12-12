@@ -6285,6 +6285,13 @@ No passwords were read and there were zero database starts, JDBC
 connections, SQL writes, retries, Kite calls, or ticket polls. Live
 trading stayed disabled. Durable readback remains unverified.
 
+The short R3 command was issued to the owner for one offline
+`VerifyOwnerHandoff`. The single passive check found neither saved
+handoff receipt under `owner-handoff-01`. The R3 seal and evidence
+index matched, and 55442 was stopped with its preflight control-file
+digest. The protected 5432 identities matched. The R3 handoff and
+durable readback remain unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
