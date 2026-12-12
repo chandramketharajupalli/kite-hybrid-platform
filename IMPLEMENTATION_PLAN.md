@@ -6352,6 +6352,22 @@ the protected 5432 identities matched. Preserve the verified handoff
 receipts and leave 55442 stopped. The durable readback remains
 unverified and requires separate approval before startup.
 
+After the owner approved one R4 read-only readback, sealed preflight
+passed and the two verified R4 handoff receipts matched. A separate
+argument-free execution helper at `target/infy-readback-r4.ps1`
+was audited and issued to the owner for one read-only cycle. The
+helper SHA-256 is `44D4BD22A7801D7B5DA24CF46DA24F93A6EC51BBF197987D99CB79A35D93E0A7`.
+It passes the fixed R4 seal, checks the saved handoff pair and the
+unused execution receipt paths, and rejects extra arguments before
+dispatch.
+
+The single passive observation found neither execution launcher
+receipt. 55442 was stopped with the preflight control-file digest.
+The protected 5432 identities, R4 seal and index, execution helper,
+and saved handoff receipts matched. Durable revision 15, one open INFY
+unit, the consumed reservation, the four unchanged EOD proofs, and
+clean shutdown of the approved cycle remain unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
