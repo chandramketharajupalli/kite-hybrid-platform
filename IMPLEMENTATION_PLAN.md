@@ -6483,6 +6483,43 @@ and R5 evidence matched. The R5 entry receipt and execution paths
 remained empty and 55442 was stopped. The full verifier awaits actual
 receipts, and the durable readback remains unverified.
 
+#### R5 durable fifth-session INFY fill readback verified (12 December 2026)
+
+The owner completed one read-only R5 startup, workflow, and shutdown
+on 55442. The entry receipt SHA-256 is `A545D7BA49B8A383DEE3FBCBE81E6B247E03516FE34D3F547565B434B8FED2AB`.
+The linked execution launcher receipts have SHA-256
+`CFC6470C7058E9A83ABADB9F70DF31C291C1C75733454DF99A100C3AD8A1D109` (start) and
+`8E9BB6FD0B48017AF74B7118C903C9474ADCB5AA100D75892607B9CC0D20F8DF` (exit).
+Both were verified from disk with the recorder and the saved cycle
+and workflow. The cycle SHA-256 is
+`51FBAFF696BA0B6514304D1D15FC78EE58EEC659868F6419BE0339ABD554338E` and the workflow SHA-256 is
+`87C90A281FF80AD7D08D7D3BD41754B9418E23012EDA2F17D65C94540B2D058B`.
+
+The fresh PostgreSQL session confirmed risk revision 15 after 14,
+one open INFY unit, the consumed reservation, zero remaining
+reservations, and zero reserved cash. Nine fills and 18 journal
+entries matched. All four unchanged EOD proof hashes matched for
+27 and 30 November and 1 and 2 December 2026 at ledger revisions
+4, 8, 12, and 16. Both read-only settings were verified. One JDBC
+connection opened and closed. The cycle recorded zero SQL writes,
+retries, Kite calls, and ticket polls. Live trading stayed disabled.
+
+The first passive verifier stopped at the protected-process comparison
+because Windows returned unsigned process IDs. The verifier now
+normalizes those IDs to 64-bit integers before comparing their values.
+The corrected verifier SHA-256 is
+`F57E98DAD29C07F99CB2AC9DC71872EC7960F2F04813EFCD66AA2AF7E5104E1F` and the final saved verification SHA-256 is
+`5310F586B4B73D984CE87406A4C57E5FD3C6177E10CFABFEA4AFD8A6C5012B30`. The same saved execution receipts were
+verified with the correction.
+
+The cycle ended at `VERIFIED_CLEAN`. A passive host check found 55442
+stopped with system identifier `7715721541580512252` and control-file
+SHA-256 `93EDF004FE5798E0C4DEE1058BEF7EBF7280546F5CB81AAFC6F014CA43C0B975`.
+The protected 5432 service and listeners matched. All
+254 sealed artifacts and 2,134 indexed evidence files matched,
+including all 33 R4 files, the R5 handoff receipts, and the seal-only
+receipts.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
