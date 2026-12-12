@@ -7173,6 +7173,24 @@ The preparation recorded zero database starts, JDBC connections, SQL
 writes, retries, Kite calls, and ticket polls. Live trading stayed
 disabled. Owner handoff and restart verification remain pending.
 
+#### Six-session INFY readback owner handoff verified on 55442 (12 December 2026)
+
+The readback owner command ran once in `VerifyOwnerHandoff`. Both
+saved launcher receipts matched the sealed manifest. The exit linked
+the start digest and verified one seal-only recorder, with
+`OWNER_HANDOFF_VERIFIED` and exit code zero.
+
+- `target/infy-six-rollover-readback-55442/owner-handoff-01/launcher-start.json` has SHA-256 `A13F64564CEBD8318BEC598BFF6C18894AF4F8DD2D534B2D51E6BB09F8F3D26E`.
+- `target/infy-six-rollover-readback-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `2AE6328EAF115968CD1FE6F144D17A5898855DD2127046D3B735E22EDEB96648`.
+- `target/infy-six-rollover-readback-owner-handoff-verification.json` has SHA-256 `E8FBEF00B14253EB1B771156AE7BD6B9291AA79B674F3948A28383DFE30CBF05`.
+
+Protected 5432, all 208 sealed artifacts, and 2,599 indexed evidence
+files matched. The disposable 55442 cluster remained stopped with
+control-file SHA-256
+`F9C357223F1083997F4F81A3FF2D9949086987B05BCB10410BD0B18AD1133FDD`.
+The execution paths remained empty. Restart verification remains
+pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
