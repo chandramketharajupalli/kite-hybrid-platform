@@ -6377,9 +6377,16 @@ preflight.
 
 The original console's post-handoff session history returned
 `INFY_FIFTH_SESSION_FILL_READBACK_R4_EXECUTE_HISTORY: NO_MATCH`.
-The durable readback and the approved cycle's shutdown remain
-unverified. The next metadata-only check is one saved PSReadLine
-history lookup for the exact argument-free R4 execution helper.
+The saved PSReadLine check for the exact argument-free R4 execution
+helper also returned
+`INFY_FIFTH_SESSION_FILL_READBACK_R4_EXECUTE_SAVED_HISTORY: NO_MATCH`.
+The verified R4 owner handoff and seal-only receipts remain preserved.
+The approved readback, durable state, and execution shutdown remain
+unverified.
+
+Close this launch check and keep 55442 stopped. Preserve the packet,
+helper, and existing receipts. Resume verification if an existing
+execution receipt or fixed console error becomes available.
 
 ## Session update format
 
