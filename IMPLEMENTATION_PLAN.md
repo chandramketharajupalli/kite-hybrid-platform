@@ -6226,10 +6226,19 @@ The original console's R2 handoff history check returned
 with `Found=false` and `SealMatch=null`. The pinned PowerShell and
 launcher matched the R2 seal. The handoff receipt directory matched the
 pinned owner scope and shared the seal-only directory's access rules.
-The handoff and readback remain unverified. The next metadata-only step
-is one saved PSReadLine history check scoped to the exact R2
-`VerifyOwnerHandoff` command and seal. Preserve the packet and receipts
-and leave 55442 stopped.
+The saved PSReadLine check returned
+`INFY_FIFTH_SESSION_FILL_READBACK_R2_OWNER_HANDOFF_SAVED_HISTORY: NO_MATCH`
+with `SealMatch=null`. Offline parsing matched the issued command's
+pinned executable, launcher path, mode, and R2 seal. The launcher
+writes its start receipt before dispatching the recorder. The verified
+handoff route would use `VerifySealOnly` and the separate
+`owner-handoff-01` receipt directory.
+
+Close the R2 handoff investigation with the handoff and durable
+readback unverified. Preserve the packet and receipts and leave 55442
+stopped. The verified rebound handoff remains evidence for its own
+packet. No launcher invocation or database startup was performed
+during the audit.
 
 ## Session update format
 
