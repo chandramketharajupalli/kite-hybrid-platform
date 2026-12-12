@@ -6520,6 +6520,39 @@ The protected 5432 service and listeners matched. All
 including all 33 R4 files, the R5 handoff receipts, and the seal-only
 receipts.
 
+#### Fifth-session reducing-only INFY exit rehearsed offline (12 December 2026)
+
+Both console launcher hashes supplied for the R5 readback matched its
+saved execution receipts. The in-memory exit rehearsal bound the
+verified R5 report SHA-256
+`5310F586B4B73D984CE87406A4C57E5FD3C6177E10CFABFEA4AFD8A6C5012B30` and workflow SHA-256
+`87C90A281FF80AD7D08D7D3BD41754B9418E23012EDA2F17D65C94540B2D058B`.
+
+The rehearsal admitted one reducing-only synthetic SELL at 100 with a
+charge of 1. The exit observation was at `2026-12-03T09:40:00Z` and
+the fill was one second later. Risk revision advanced from 15 to 16.
+The reconciled ledger was flat with zero reservations, 10 fills,
+20 journal entries, cash 99,990, and realized net P&L of minus 10.
+The first 18 journal entries and prior receipts matched. One SELL
+reservation and its fill accounted for journal entries 19 and 20.
+All four prior EOD proof objects and hashes matched. The fifth-session
+close remains separate.
+
+The synthetic fill ID is `85347f63-904c-3737-87a6-83bbde776f2a` and the order ID is
+`f1600c43-3176-3cb4-b814-448ad374dfb0`. The offline result at
+`target/infy-fifth-session-exit-offline-20261212/offline-result.json` has SHA-256
+`1687FA15422F546C63979FD61A6B3ABD956ADAC347AF9A09FEE52815C25A5C09`. An injected commit failure rolled back exactly.
+A second invocation of the whole rehearsal rejected the stale
+revision-15 baseline and preserved the resulting snapshot.
+
+The retained 55442 ledger remains at its last verified revision 15
+with one open INFY unit. 55442 was stopped with the post-readback
+control-file digest. Protected 5432, the R5 evidence, and all
+2,134 indexed evidence files matched. The rehearsal used in-memory
+storage and recorded zero database starts, JDBC connections, SQL
+writes, broker requests, Kite calls, or ticket polls. Live trading
+stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
