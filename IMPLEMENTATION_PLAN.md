@@ -6100,6 +6100,30 @@ The offline work stopped before startup with empty runtime receipt
 directories and zero database starts, JDBC connections, or SQL writes.
 Durable state confirmation awaits a separate read-only owner cycle.
 
+#### Fifth-session INFY fill readback rebound for 55442 (12 December 2026)
+
+The original corrected packet stopped in preflight on
+`PROTECTED_5432_IDENTITY` before any startup or password prompt. Passive
+inspection matched the registered 5432 service and both loopback
+listeners to new process identities. The stopped 55442 system
+identifier and control-file digest matched the earlier witness.
+The original manifest and its 31 packet files were preserved.
+
+The fresh packet at `target/paper-durable-infy-fifth-session-fill-readback-55442-20261212-rebound` has manifest SHA-256
+`1F69DDD8151A70853AF85CE183A30ED454D26938308A1032C689FE9F15202FB0` across 250 artifacts. Java and Windows preflight
+passed with zero database starts or JDBC connections. Offline guards
+accepted the verified host identity and rejected nine altered identity
+fixtures. The seal-only launcher linked start SHA-256
+`7B3553D6772D3FC916EB68C0036D079844B37D2849D3E03E77DF6B62253C0AFF` and exit SHA-256
+`AA6D1940BC4B9F4E990B57A1197C0999AB356E0E6D2ED04F251DC6F5E7CE59D7` with exit code 0.
+
+1,998 prior evidence files were verified against the rebound index.
+The owner command was issued for one read-only cycle. The single
+passive check found no saved execution start or exit receipt.
+Durable revision 15, one open INFY unit, the consumed reservation,
+the four unchanged EOD proofs, and execution shutdown remain pending.
+The last verified 55442 state was stopped at preflight.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
