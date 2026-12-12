@@ -6647,6 +6647,54 @@ retries, and ticket polls. Live trading stayed disabled.
 The saved verification at `target/infy-exit-55442/run-verification.json` has
 SHA-256 `987738197155C960200040089EE8343609969BC567AB91A997600D175FBE3A73`.
 
+#### Fifth-session INFY EOD close packet sealed offline (12 December 2026)
+
+The owner-supplied launcher hashes matched both saved fifth-session exit
+receipts. The close packet at `target/infy-eod-55442/manifest.json` binds
+that verified revision-16 exit. The manifest SHA-256 is
+`AFEB59C7F624E0483D340882B9971756CB0559AADB6489A527EBA5BDC213B502`.
+All 244 sealed artifacts and 2,261 indexed evidence files matched,
+including all 61 files in the exit packet. The evidence index SHA-256
+is `99B38163AC90C659886A3A671959E25C0510AC9B728D9A2B5DE13AFB6605EEDD`.
+
+The in-memory close at `2026-12-03T10:00:00Z` advanced risk revision
+16 to 17 and produced the fifth EOD proof at proof revision 0 and
+ledger revision 20. The prior four proof dates, ledger revisions, and
+hashes matched. The fifth proof uses the verified exit reconciliation
+hash `0948be8ee250ebf4ab5e009a8e36855a1012850b3eddf30f4e7af0a690b28e45`.
+The ledger stayed flat with zero open units or reservations, 10
+unchanged fills, 20 unchanged journal entries, cash 99,990, and realized
+net P&L of minus 10. The rehearsal restored the emergency stop and risk
+halt with entries and reductions disabled.
+
+All eight session lifecycle tests passed. The rehearsal rejected
+premature and nonflat closes, rolled back on an altered projection or
+injected commit failure, and verified repeat-close behavior in memory.
+The durable reader guard rejected changed receipt, proof, and risk
+history evidence and verified the read-only connection requirements.
+The PowerShell guards rejected 33 runner and 34 recorder mutations.
+The offline result SHA-256 is
+`0FC587F02B8FDF0941AE8592F29B7E0A9ECF10AF57B5C6BDDC5E65A4565A264B`.
+
+Offline preflight and seal-only mode passed. The saved launcher start
+and exit SHA-256 values are
+`3B63DEBBCF94B03628C20E985A5D9E55A27D7774F3A67E6DE36A71E6F220976F` and
+`320C9F65592B6ADE323C46E51474D88D4C59E370237A57C3D8EF16FBBB5F1E3D`.
+The owner handoff and execution receipt directories are empty.
+The preparation report at
+`target/infy-eod-handoff-verification.json` has SHA-256
+`D86219191859884FFB3B2AEA59A132F8EDFD1DB7FAB3B8FCE32E0E9B55BAD2D5`.
+
+55442 stayed stopped with system identifier `7715721541580512252` and
+unchanged post-exit control-file SHA-256
+`797998C9911E0C4E67866CC709E8F1EFDD2EDB50D721F5C254F86BEE31C10BE2`.
+The protected 5432 service and listeners matched. The last verified
+durable ledger remains at risk revision 16 with four EOD proofs, ten
+fills, and zero open units. Preparation recorded zero database starts,
+JDBC connections, SQL writes, password reads, retries, Kite calls, and
+ticket polls. Live trading stayed disabled. The packet is ready for the
+offline owner handoff.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
