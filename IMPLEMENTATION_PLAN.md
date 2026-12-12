@@ -6461,6 +6461,28 @@ SQL writes, retries, Kite calls, or ticket polls. Live trading stayed
 disabled. The durable readback remains unverified pending separately
 approved startup.
 
+The detached passive verifier at
+`target/Verify-FifthFillR5Readback-27EC28B5.ps1` is ready for a future
+single receipt snapshot. Its SHA-256 is
+`F9343E6D6E9846C695FFDFDA20ACF6220524933F737A24B21AE283BD0707C71F`. The offline verification report SHA-256 is
+`FC4D8DE18B31029FC376EA44F9948C81EFDFD8D788C595E5DD089B593A7E138E`.
+
+The verifier distinguishes an entry claim from a completed cycle. It
+correlates the claim and launcher by the R5 and handoff pins, owner
+session, and timestamps, then verifies both launcher receipts and the
+recorder, workflow, and cycle evidence. A passing readback must show
+a read-only connection, revision 15, one open INFY unit, the consumed
+reservation, all four dated proof hashes, and clean shutdown. The
+final host check verifies that 55442 is stopped and protected 5432
+matches its recorded identity.
+
+Offline tests accepted a valid synthetic entry and linked launcher,
+rejected 27 altered entry or launcher cases and 6 changed durable
+fields, and verified the expected offline projection. The saved R4
+and R5 evidence matched. The R5 entry receipt and execution paths
+remained empty and 55442 was stopped. The full verifier awaits actual
+receipts, and the durable readback remains unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
