@@ -6145,8 +6145,17 @@ Passive verification matched all 250 sealed artifacts and 1,998
 indexed evidence files, including the original 31 packet files. The
 separate seal-only receipts matched as well. 55442 was stopped with the
 preflight control-file digest. The protected 5432 service and listeners
-matched their preflight identities. The handoff is verified and the
-readback remains unverified.
+matched their preflight identities. The handoff is verified.
+
+After the owner approved one rebound readback, preflight again passed
+and the handoff receipts matched. The owner command was issued for one
+read-only cycle. The single post-approval passive snapshot found
+neither execution launcher receipt. 55442 reported `shut down` with
+the preflight control-file digest, and the protected 5432 service and
+listener identities matched. The handoff receipts retained their
+verified hashes. Revision 15, one open INFY unit, the consumed
+reservation, the four unchanged EOD proofs, and clean shutdown of the
+approved cycle remain unverified.
 
 ## Session update format
 
