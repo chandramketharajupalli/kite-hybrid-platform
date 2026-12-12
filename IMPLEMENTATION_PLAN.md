@@ -6436,6 +6436,31 @@ including all 33 R4 packet files and the verified R4 handoff receipts.
 protected 5432 process and listener identities matched. The durable
 readback remains unverified.
 
+#### R5 readback owner entry prepared offline (12 December 2026)
+
+The detached argument-free helper at `target/infy-readback-r5.ps1`
+binds the sealed R5 launcher and both verified R5 owner-handoff
+receipts. It checks the owner session and unused execution paths.
+Before dispatch, it writes and flushes a one-use, non-secret receipt
+at `target/infy-readback-r5-entry-01/entry-start.json`. The
+sealed launcher retains its own separate start and exit receipts.
+
+The helper SHA-256 is `268348A37546B8FA6AC0D8ABC402C4EC31CFC756D9F04612D6FF56681B0B27C9`.
+The detached verification report SHA-256 is
+`2FF2A997045DE3C381CB2D70BCC3C1FBEBB00BBC22413F1736F5A11CA26E0EB7`.
+Static validation matched the exact dispatch and the ordering of its
+guards. The offline test rejected an extra argument before dispatch,
+and a scratch-file test rejected a second claim without changing the
+first receipt.
+
+The R5 read-only preflight passed. The R4 and R5 handoff receipts,
+R5 seal and evidence index matched. The detached entry receipt and
+all R5 execution receipt paths remained empty. 55442 stayed stopped.
+There were zero database starts, password reads, JDBC connections,
+SQL writes, retries, Kite calls, or ticket polls. Live trading stayed
+disabled. The durable readback remains unverified pending separately
+approved startup.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
