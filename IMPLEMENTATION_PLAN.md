@@ -6827,6 +6827,48 @@ The replay recorded zero database starts, JDBC connections, SQL writes,
 retries, broker requests, Kite calls, or ticket polls. Live trading
 stayed disabled.
 
+#### Fifth-session INFY exit and EOD replay packet sealed offline (12 December 2026)
+
+The read-only replay packet at `target/infy-exit-eod-replay-55442/manifest.json`
+has SHA-256 `CDC7FA174140ABF80B58331513BA051D396DB7D6FDB0101387CB8B2753898D36`.
+All 247 sealed artifacts and 2,396 indexed evidence files
+matched, including all 58 files from the verified readback and all
+12 files from the offline replay. The evidence index SHA-256 is
+`11C6B4DF2D2FCB13C283E3F6DEB7935BAF3C66376B376F236FD3FD16C23B63D9`.
+
+The guarded offline replay returned the saved INFY exit admission,
+fill receipt, and 3 December close proof. Same-key admission and fill
+changes were rejected. It verified zero duplicate fills, journal
+entries, or EOD proofs. Risk revision 17, 10 fills, 20 journal entries,
+five dated EOD proofs, all risk and signal receipts, and the flat ledger
+matched the baseline. The sealed runtime checks state before and after
+replay on one read-only repeatable-read connection. The offline guards
+rejected 16 Java mutations and 103 PowerShell mutations.
+
+The initial seal-only check rejected an unnormalized recorder evidence
+path with `RECORDER_PATH`. Its original receipts remain in
+`offline-launch-01`, and its candidate files were preserved. The
+recorder now constructs canonical evidence paths and retains the strict
+path check. Three canonical path tests and one noncanonical path
+rejection passed. The retained rejection record has SHA-256
+`03BC4AD8CF8AEFF45B7AE0DEE074225641DC16158161C75C6A4F9146421BCB08`.
+
+The revised packet passed preflight and seal-only verification.
+The saved launcher start and exit receipts in `offline-launch-02`
+have SHA-256 values `39A9EA208A40FA5EFD3A42722F06BCA1C7E422FEE4675F7C6F79EE25A75F74FC` and
+`ECCBD45D4F5D5AF8151DECD5A0602592A400B8E073EE5674BD3E010631259C2F`.
+The preparation verification at `target/infy-replay-handoff-verification.json`
+has SHA-256 `B6ADC0D09C78C04A2AAD5E99E42310469E6F25A1C60E8558662107DDC7834608`.
+The owner handoff and execution receipt directories are empty.
+
+55442 stayed stopped at control-file SHA-256
+`342F5900EF19F0641DB38A4036D781B6BDFAA38DB0A04BDEF59932A2AC013272`.
+The protected 5432 service and listeners matched. Preparation recorded
+zero database starts, JDBC connections, SQL writes, password reads,
+automatic retries, broker requests, Kite calls, or ticket polls.
+Live trading stayed disabled. The durable replay awaits an approved
+owner execution.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
