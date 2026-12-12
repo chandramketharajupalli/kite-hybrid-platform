@@ -6292,6 +6292,20 @@ index matched, and 55442 was stopped with its preflight control-file
 digest. The protected 5432 identities matched. The R3 handoff and
 durable readback remain unverified.
 
+The owner reported an idle prompt. The passive metadata check found
+empty R3 handoff and execution receipt directories and no startup
+markers. The R3 PowerShell and launcher pins, R2 manifest, R3 seal-only
+receipts, standalone probe receipt, and evidence index matched.
+55442 stayed stopped with the preflight control-file digest and
+protected 5432 identities matched.
+
+The post-probe, original-console session history returned
+`INFY_FIFTH_SESSION_FILL_READBACK_R3_OWNER_HANDOFF_HISTORY: NO_MATCH`
+with `Found=false` and `SealMatch=null`. The handoff and readback remain
+unverified. The next metadata-only check is one saved PSReadLine
+history lookup for the exact short R3 `VerifyOwnerHandoff` command
+and seal.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
