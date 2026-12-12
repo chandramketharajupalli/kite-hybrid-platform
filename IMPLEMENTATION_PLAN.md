@@ -6157,6 +6157,20 @@ verified hashes. Revision 15, one open INFY unit, the consumed
 reservation, the four unchanged EOD proofs, and clean shutdown of the
 approved cycle remain unverified.
 
+The owner subsequently reported an idle PowerShell prompt. The
+passive metadata check found empty execution directories and no startup
+markers. The original and rebound manifests, handoff and seal-only
+receipts, and evidence index matched. 55442 was stopped with the
+preflight control-file digest. The protected 5432 identities matched.
+
+The original console's post-handoff session history returned
+`INFY_FIFTH_SESSION_FILL_READBACK_REBOUND_AFTER_HANDOFF_HISTORY: NO_MATCH`
+with `Found=false` and `SealMatch=null`. The readback remains unverified.
+The next metadata-only step is to check saved PSReadLine history for
+the exact rebound `Execute` command after the sealed
+`VerifyOwnerHandoff` entry. Leave both database clusters and the saved
+receipts untouched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
