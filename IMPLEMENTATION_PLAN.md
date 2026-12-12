@@ -6410,8 +6410,7 @@ dates. Java and Windows preflight passed with read-only startup settings.
 The R5 seal-only start receipt SHA-256 is
 `CFD786B6F22A88FF5B028F60FB32E9D0A30259D2DB7ED93911F7CED2DF0D0272`. The linked exit receipt SHA-256 is
 `BE1EC21938FAE0A5FCAF5EB92116501F2506EEB3E6BE9E73186A63A5BD3E18B0` with exit code 0.
-Owner handoff and execution paths remain empty. The durable readback
-remains unverified.
+At offline sealing, owner handoff and execution receipt paths were empty.
 
 All 2,134 indexed evidence files matched, including the 33 R4
 packet files, the verified R4 handoff and seal-only receipt pairs,
@@ -6420,6 +6419,21 @@ matched. 55442 stayed stopped with its preflight control-file digest.
 There were zero database starts, JDBC connections, password reads,
 SQL writes, retries, Kite calls, or ticket polls. Live trading stayed
 disabled.
+
+The R5 owner handoff is verified from its two saved
+`owner-handoff-01` receipts. The start receipt SHA-256 is
+`E85C518599747F9A93F34E0FF00967F286CB8AD99CBB06E5760C2F3E4903FBD7`. The linked exit receipt SHA-256 is
+`CDB96A142FD40C51DFBCBB1080DD6CCC8B438A33CEF214DC5C06AB5EDB427396` with exit code 0 and stage `OWNER_HANDOFF_VERIFIED`.
+The owner-console check passed and recorder PID 24052 exited 0
+after one `VerifySealOnly` invocation. Comparison with the printed
+console hashes remains pending.
+
+The R5 execution, recorder, and workflow directories stayed empty.
+All 254 sealed artifacts and 2,134 indexed evidence files matched,
+including all 33 R4 packet files and the verified R4 handoff receipts.
+55442 remained stopped with its preflight control-file digest and the
+protected 5432 process and listener identities matched. The durable
+readback remains unverified.
 
 ## Session update format
 
