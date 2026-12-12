@@ -6593,6 +6593,28 @@ unit. Preparation made zero database starts, JDBC connections, SQL
 writes, password reads, broker requests, Kite calls, or ticket polls.
 Live trading stayed disabled.
 
+#### Fifth-session reducing-only INFY exit owner handoff verified (12 December 2026)
+
+Both saved receipts in `target/infy-exit-55442/owner-handoff-01`
+matched the sealed packet. The launcher verified the interactive owner
+console and reached `OWNER_HANDOFF_VERIFIED` with exit code 0. It
+started one verified recorder in `VerifySealOnly` mode. The saved
+launcher start and exit SHA-256 values are
+`F2EF68599BEBB11AAFE6E24F27C8C47FEEAFEEFAACC9867665001D6D44FCAD56` and
+`FE5DDDDB99A3F4CCE66ACEE27238200267F29EED7883F5B65E815F872F83EDB9`.
+The verification report at
+`target/infy-exit-owner-handoff-verification.json` has SHA-256
+`85E680D7A5E0AF9CC27D72CC6BC8440B805E257841880B598F33ED1837CC5936`.
+
+The 246 sealed artifacts, 2,196 indexed evidence files, and the prior
+seal-only receipts matched. Execution receipt directories are empty.
+55442 remained stopped with its R5 control-file hash and the protected
+5432 service and listeners matched. The last verified durable ledger
+remains at risk revision 15 with one open INFY unit. The handoff used
+zero database starts, password reads, JDBC connections, SQL writes,
+broker requests, Kite calls, or ticket polls. Live trading stayed
+disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
