@@ -6869,6 +6869,28 @@ automatic retries, broker requests, Kite calls, or ticket polls.
 Live trading stayed disabled. The durable replay awaits an approved
 owner execution.
 
+#### Fifth-session INFY exit/EOD replay owner handoff verified (12 December 2026)
+
+Both saved launcher receipts matched the corrected replay seal. The
+interactive owner session reached `OWNER_HANDOFF_VERIFIED` with exit
+code 0 and one verified seal-only recorder invocation. The launcher
+start and exit SHA-256 values are
+`2EF4F9A5249E9847E52394354052179BD25DD19D8B5A9025D6123AA101F3801E` and
+`D1DE46B9736A7AE9D4C7825C908FFC79C71882C599FD306F37F3D6BAFEBCEF4B`.
+The verification report at
+`target/infy-replay-owner-handoff-verification.json` has SHA-256
+`3C2708F1BBA9AFF640D384EC931C34843FE160955806EA2D65112C25B449BC10`.
+
+All 247 sealed artifacts and 2,396 indexed evidence files matched,
+including the initial rejection and corrected seal-only receipts.
+Replay execution receipt directories remain empty. The protected
+5432 service and listeners matched, and 55442 stayed stopped at
+control-file SHA-256 `342F5900EF19F0641DB38A4036D781B6BDFAA38DB0A04BDEF59932A2AC013272`.
+The last verified durable state remains revision 17 with five EOD
+proofs. The handoff recorded zero database starts, JDBC connections,
+SQL writes, password reads, retries, Kite calls, or ticket polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
