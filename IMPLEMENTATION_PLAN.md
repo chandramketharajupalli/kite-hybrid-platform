@@ -6923,6 +6923,53 @@ trading stayed disabled.
 The saved report at `target/infy-exit-eod-replay-55442/run-verification.json`
 has SHA-256 `27CF4EE3C5D5B2413ADADF4E6CE1F406AEC134D25541A5ED3EF59F7A1D1C9A60`.
 
+#### Fifth-session INFY exit/EOD post-replay readback verified (12 December 2026)
+
+The pasted replay launcher hashes matched both saved receipts. The
+post-replay readback packet at `target/infy-replay-readback-55442/manifest.json`
+has SHA-256 `1D5137C4F0D9B5D2942C313DBC85A71AA6F6187C0B4F6722458BBF67E0C95A7A`. Preflight and both seal-only
+receipts passed. Their SHA-256 values are
+`28851A9437C7F17BABCF5E2CC657C24BF39F3CBE4FF6441C1D0F5DC89137ABC1` and
+`BE5351A9DAECB3F9B41EFA2EEAB88B50E1C420F85FE627EACCF40A393EB78F36`.
+The preparation report at
+`target/infy-replay-readback-preparation-verification.json` has
+SHA-256 `6208AADA1E3712F7FCDD846BA503F10D92644F6E8EE62761FBBAB3C19A5FC164`.
+
+The verifier bound the exact prior replay report, including its zero
+duplicate counts, and reused the 51-field durable snapshot and canonical
+proof, receipt, and risk-history checks. The Java offline guards
+rejected 22 altered-evidence or unsafe-connection cases. The PowerShell
+guards rejected 101 altered cases. The 2,460-file evidence index
+includes the prior replay packet and archived initial seal rejection.
+
+The owner ran one read-only restart. Both saved execution launcher
+receipts matched the sealed packet, recorder, and cycle. The launcher
+start and exit SHA-256 values are
+`F2419EB0694765E20698183C4DEBF0000D1864F082829E2F9C70E11395063261` and
+`073DB8F53A651C754711BF0FDB4AC19193A7EE519329EFCE83D669B554B00342`.
+The cycle and workflow SHA-256 values are
+`AF22A7A37D92ECC7204175B4F49381E8EC3391760B84609DB5CE2C4C9939C55E` and
+`E235870934BCFA44C168E80558B014EEA4626C9C366DAAA848709E912D3D2016`.
+
+A fresh postmaster and one read-only repeatable-read connection
+verified the durable state after the replay. Risk revision 17, all
+five EOD proof hashes and ledger revisions, all 10 fills, and all 20
+journal entries matched. The ledger was flat with zero units and
+reservations. The saved replay receipt matched the offline result and
+recorded zero duplicate fills, journal entries, or proofs. The restart
+performed no domain replay and recorded zero SQL writes.
+
+The cycle ended at `VERIFIED_CLEAN` and the JDBC connection closed.
+Passive checks found 55442 stopped with system identifier
+`7715721541580512252` and control-file SHA-256
+`238F0BB6C41535B53EE68C8B09D41E69991A049ACE8384812F8BD1402DDDDFDC`.
+Protected 5432 and all protected listeners matched, along with all 245
+sealed artifacts and 2,460 indexed evidence files. The run recorded
+zero retries, Kite calls, or ticket polls. Live trading stayed disabled.
+
+The saved report at `target/infy-replay-readback-55442/run-verification.json`
+has SHA-256 `F01678D877EC38846752433A152E6A734FE63614F68E10839A9AF1B980708205`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
