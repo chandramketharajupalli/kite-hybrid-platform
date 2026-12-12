@@ -6615,6 +6615,38 @@ zero database starts, password reads, JDBC connections, SQL writes,
 broker requests, Kite calls, or ticket polls. Live trading stayed
 disabled.
 
+#### Fifth-session reducing-only INFY exit verified on 55442 (12 December 2026)
+
+The sealed packet ran once in the owner console. Both saved execution
+launcher receipts matched the seal, recorder, and cycle. The launcher
+start and exit SHA-256 values are
+`8F6C387F08D7C33983F1C2D2A227F01204E9ABD7E34D1D45F96D8EDE70DCB2BC` and
+`2B72B31920B4902CF50A66E9398D3778505975E85228629DCD2F86740CB4252F`.
+The recorder returned exit code 0. The cycle SHA-256 is
+`D5EB2DE653FD4F3864DEA68AB9FB1760BE9A6C6EF6D4E93807FF09C7034834E6`, and the workflow SHA-256 is
+`1832BE481F5420A730BDE3035CA26F6257FB32C3B2B6798BDC9018A0B1BF27E0`.
+
+The retained paper ledger advanced risk revision 15 to 16. A read-only
+connection verified one reducing-only synthetic INFY SELL at 100 with
+a charge of 1, fill ID `85347f63-904c-3737-87a6-83bbde776f2a`, and order ID
+`f1600c43-3176-3cb4-b814-448ad374dfb0`. The reconciled ledger is flat with zero
+reservations, 10 fills, 20 journal entries, cash 99,990, and realized
+net P&L of minus 10. All four earlier EOD proofs matched by session date,
+hash, and ledger revision. The fifth-session EOD close remains pending.
+
+The cycle ended at `VERIFIED_CLEAN` after one startup, one workflow,
+and one shutdown. All three JDBC connections closed. A passive host
+check found 55442 stopped with system identifier
+`7715721541580512252` and post-exit control-file SHA-256
+`797998C9911E0C4E67866CC709E8F1EFDD2EDB50D721F5C254F86BEE31C10BE2`.
+The protected 5432 service and listeners, all 246 sealed artifacts,
+and all 2,196 indexed evidence files matched. The run recorded zero
+protected-cluster writes, broker requests, Kite calls, automatic
+retries, and ticket polls. Live trading stayed disabled.
+
+The saved verification at `target/infy-exit-55442/run-verification.json` has
+SHA-256 `987738197155C960200040089EE8343609969BC567AB91A997600D175FBE3A73`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
