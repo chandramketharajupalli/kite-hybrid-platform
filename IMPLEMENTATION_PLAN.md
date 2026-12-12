@@ -6368,6 +6368,19 @@ and saved handoff receipts matched. Durable revision 15, one open INFY
 unit, the consumed reservation, the four unchanged EOD proofs, and
 clean shutdown of the approved cycle remain unverified.
 
+The owner later reported an idle prompt. The metadata check found
+empty R4 execution directories and no startup markers. The R4 seal,
+R3 manifest, standalone execution helper, verified handoff pair,
+seal-only receipts, and evidence index matched. 55442 was stopped and
+its control-file digest and the protected 5432 identities matched
+preflight.
+
+The original console's post-handoff session history returned
+`INFY_FIFTH_SESSION_FILL_READBACK_R4_EXECUTE_HISTORY: NO_MATCH`.
+The durable readback and the approved cycle's shutdown remain
+unverified. The next metadata-only check is one saved PSReadLine
+history lookup for the exact argument-free R4 execution helper.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
