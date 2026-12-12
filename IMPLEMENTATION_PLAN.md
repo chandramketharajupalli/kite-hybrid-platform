@@ -6335,6 +6335,13 @@ with its preflight control-file digest and the protected 5432 process
 and listener identities matched. The owner handoff and durable readback
 remain unverified.
 
+The argument-free R4 command was issued to the owner for one offline
+handoff. One passive check found neither saved `owner-handoff-01`
+receipt. The detached helper and report, R4 seal, and evidence index
+matched their recorded hashes. 55442 was stopped with the preflight
+control-file digest, and the protected 5432 identities matched.
+The R4 handoff and durable readback remain unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
