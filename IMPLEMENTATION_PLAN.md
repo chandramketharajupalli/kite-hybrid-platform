@@ -6132,13 +6132,21 @@ with `SealMatch=null`. The launch and durable readback remain unverified,
 including revision 15, one open INFY unit, the consumed reservation,
 the four unchanged EOD proofs, and clean shutdown of the approved cycle.
 
-The next step is one offline `VerifyOwnerHandoff` in the same owner
-console. The sealed launcher routes this mode to recorder
-`VerifySealOnly` and stores a separate start and exit receipt under
-the currently empty `owner-handoff-01` directory. It cannot reach the
-password prompt or database startup. Any result applies only to the
-console handoff. Leave the database stopped and preserve the execution
-and seal-only evidence.
+The owner ran one offline `VerifyOwnerHandoff` in the original
+PowerShell console. Both saved `owner-handoff-01` receipts matched
+the console hashes. The start receipt SHA-256 is
+`F64B17F4F80AE468DA366583A66663DFB8FC5DF44560407DE53AFCBAF1D7A9B8`. The linked exit receipt SHA-256 is
+`66443FA90FA8021CB2A120AC24B653A4FF32FD0AA42014EA209B54DF16DE1D40` with exit code 0 and stage `OWNER_HANDOFF_VERIFIED`.
+Both receipts matched the rebound manifest and the verified console.
+The launcher started one recorder in `VerifySealOnly`. The execution
+and runtime directories stayed empty, with no database startup marker.
+
+Passive verification matched all 250 sealed artifacts and 1,998
+indexed evidence files, including the original 31 packet files. The
+separate seal-only receipts matched as well. 55442 was stopped with the
+preflight control-file digest. The protected 5432 service and listeners
+matched their preflight identities. The handoff is verified and the
+readback remains unverified.
 
 ## Session update format
 
