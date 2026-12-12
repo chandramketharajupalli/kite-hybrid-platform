@@ -7218,6 +7218,38 @@ Protected 5432, all 208 manifest artifacts, the owner handoff receipts,
 and 2,599 indexed evidence files matched. The restart recorded zero
 retries, Kite calls, or ticket polls. Live trading stayed disabled.
 
+#### Sixth-session INFY recovery packet sealed for 55442 (12 December 2026)
+
+The offline rehearsal used the verified readback at risk revision 16
+and the same INFY signal that the sixth-session recovery gate denied.
+One explicit synthetic recovery advanced risk to revision 17. Paper
+admission at revision 17 reserved one INFY buy unit and 101.5 in cash.
+The account had zero open units, cash 99,990, and realized net P&L of
+minus 10. The reservation added one order and one journal entry in the same
+transaction as recovery. All
+10 fills and five dated EOD proofs were preserved. The sixth-session
+close proof remained absent.
+
+The packet targets the retained synthetic database
+`paper_infy_six_session_20261212` and its existing application role.
+The rehearsed transition used the sealed prior hashes and retained
+schema. The offline route starts no operational application or
+database and needs no password.
+
+- `target/infy-sixth-recovery-55442/manifest.json` has SHA-256 `DEE5964C76C7DEF3A416B9324CA3F26FDE18A2B684FB56E56A481F3DF2142A14`.
+- `target/infy-sixth-recovery-55442/offline-launch-01/launcher-start.json` has SHA-256 `2ABDF31B465756D7FDBAA74AEB8034B43A14B09D5D7D35004B076C84C0C7C1BE`.
+- `target/infy-sixth-recovery-55442/offline-launch-01/launcher-exit.json` has SHA-256 `0B1A3C62E0CDA8EBE3B35ADDB5F4245EA7360923B0104984B2C631C28FA4AE25`.
+- `target/infy-sixth-recovery-handoff-verification.json` has SHA-256 `E88446C69EBEDC2D7A138205DA1AAEA829844BD9B7435D925B4EFFF819F98411`.
+
+Both seal-only receipts passed. All 218 direct pins and 2,660
+indexed evidence files matched. Protected 5432 matched its listener
+and process baseline, and 55442 remained stopped with control-file
+SHA-256
+`C1DC4B158CF22EEDB6614100DF1E09CBBC5AE57B94FAC5BB73BC8F01A4D132E7`.
+There were zero database starts, JDBC connections, SQL writes,
+retries, Kite calls, or ticket polls. Live trading stayed disabled.
+Owner handoff and durable recovery remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
