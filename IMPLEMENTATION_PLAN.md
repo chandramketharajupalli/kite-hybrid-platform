@@ -6794,6 +6794,39 @@ calls, or ticket polls. Live trading stayed disabled.
 The saved report at `target/infy-eod-readback-55442/run-verification.json`
 has SHA-256 `3D72F36D78D747AA25CC4D25C211F19E3C28E8AE35A1E7CC43FDE005FF7505F8`.
 
+#### Fifth-session INFY exit and EOD close replayed offline (12 December 2026)
+
+Both pasted launcher hashes matched the saved fifth-session EOD
+readback. The replay rebuilt the ledger in memory and checked it
+against the verified exit, close, and revision-17 readback. Fresh
+coordinators replayed the original exit admission at journal sequence
+19, the exit fill at sequence 20, and the 3 December EOD proof at
+proof revision 0. The services returned the original receipts. Both a
+changed admission quantity and a changed fill charge under the same
+keys were rejected. The replay account blocked domain mutations.
+
+Risk revision 17, 10 fills, 20 journal entries, five dated EOD proofs,
+10 risk receipts, and five signal receipts matched the baseline.
+The ledger remained flat, with zero open units and reservations. No
+fills, journal entries, or proofs were added. The five proof hashes
+and their ledger revisions, the journal hash, and the reconciliation
+hash all matched. All 33 transaction, session lifecycle, and EOD
+workflow unit tests passed offline.
+
+The result at `target/infy-fifth-session-exit-eod-replay-offline-20261212/offline-result.json` has SHA-256
+`55F562FC06A92C2E6A1BD006BF9C8F77B80CC32BA1BA6D4568736F0B6A2D701A`.
+The preservation verification at
+`target/infy-fifth-session-exit-eod-replay-offline-20261212/offline-verification.json` has SHA-256
+`D16BE8C972C3F787EC8BA46B0DA20E0D523CA8FF6C5D5A4458FEB55419EFA409`.
+
+Before and after the replay, passive checks found 55442 stopped with
+control-file SHA-256 `342F5900EF19F0641DB38A4036D781B6BDFAA38DB0A04BDEF59932A2AC013272`.
+The protected 5432 service, 256 sealed readback artifacts, 2,324 indexed
+evidence files, and complete 58-file readback packet matched.
+The replay recorded zero database starts, JDBC connections, SQL writes,
+retries, broker requests, Kite calls, or ticket polls. Live trading
+stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
