@@ -7267,6 +7267,30 @@ control-file SHA-256
 `C1DC4B158CF22EEDB6614100DF1E09CBBC5AE57B94FAC5BB73BC8F01A4D132E7`.
 The execution paths remained empty. Durable recovery remains pending.
 
+#### Durable sixth-session INFY recovery verified on 55442 (12 December 2026)
+
+The single approved recovery advanced risk from revision 16 to 17 in
+`paper_infy_six_session_20261212`. Paper admission at revision 17
+reserved one synthetic INFY buy unit and 101.5 in cash. The account
+had zero open units, cash 99,990, and realized net P&L of minus 10.
+The reservation added one order and one journal entry. All 10 fills
+and all five dated EOD proofs matched the prior readback. The
+sixth-session close proof remained absent.
+
+- `target/infy-sixth-recovery-55442/launch-01/launcher-start.json` has SHA-256 `02BBCE385D1039B99845D210C5548C3D98E97C3E6AEB50D140F9468350B16404`.
+- `target/infy-sixth-recovery-55442/launch-01/launcher-exit.json` has SHA-256 `33A2F1080A19064CCC822A355B7C49F483B9B2EA27533FB6E66F50DEBD848445`.
+- `target/infy-sixth-recovery-run-verification.json` has SHA-256 `4B956B17C03A10549E599E982C3C0E87BE09608E5497F8EC692594649B7AA5B8`.
+
+Both launcher digests and the recorder exit digest matched the pasted
+output. The receipts verified one startup, one recovery workflow, and
+clean shutdown. All three JDBC connections closed.
+A passive check found 55442 stopped with post-run control-file SHA-256
+`179160EC460E67E78C79AE3902DEFBE4A5DC55A239765909F04E43AAC777C85A`.
+Protected 5432, all 218 manifest artifacts, the owner handoff receipts,
+and 2,660 indexed evidence files matched. The recovery recorded zero
+retries, broker requests, Kite calls, or ticket polls. Live trading
+stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
