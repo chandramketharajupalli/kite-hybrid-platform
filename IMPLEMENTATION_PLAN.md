@@ -7250,6 +7250,23 @@ There were zero database starts, JDBC connections, SQL writes,
 retries, Kite calls, or ticket polls. Live trading stayed disabled.
 Owner handoff and durable recovery remain pending.
 
+#### Sixth-session INFY recovery owner handoff verified on 55442 (12 December 2026)
+
+The recovery owner command ran once in `VerifyOwnerHandoff`. Both
+saved launcher receipts matched the sealed manifest. The exit linked
+the start digest and verified one seal-only recorder, with
+`OWNER_HANDOFF_VERIFIED` and exit code zero.
+
+- `target/infy-sixth-recovery-55442/owner-handoff-01/launcher-start.json` has SHA-256 `5346EE891B5338CF67650477A7EBD2422050F6B873ABCD4B504C9807B6E70519`.
+- `target/infy-sixth-recovery-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `7AD761528CE3DAF63880B53877E4A5CA5657AD4E1006C078E8908517C6C15B1A`.
+- `target/infy-sixth-recovery-owner-handoff-verification.json` has SHA-256 `C5264364907DF134BF1D8A68ED510048C46BEE2ADC9CAE1DEDF2DB0790E64CAA`.
+
+Protected 5432, all 218 sealed artifacts, and 2,660 indexed evidence
+files matched. The disposable 55442 cluster remained stopped with
+control-file SHA-256
+`C1DC4B158CF22EEDB6614100DF1E09CBBC5AE57B94FAC5BB73BC8F01A4D132E7`.
+The execution paths remained empty. Durable recovery remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
