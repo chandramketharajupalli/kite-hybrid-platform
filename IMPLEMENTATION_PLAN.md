@@ -7835,6 +7835,30 @@ zero password reads, database starts, JDBC connections, retries, Kite
 calls or ticket polls. Live trading stayed disabled. Durable EOD close
 verification remains pending.
 
+#### Sixth-session INFY EOD close verified on 55442 (13 December 2026)
+
+One owner-approved synthetic end-of-day close advanced risk from
+revision 19 to 20. The independent read-only connection verified the
+sixth dated EOD proof on 4 December at ledger revision 24. It matched
+all five earlier proof hashes and ledger revisions. All 12 fills,
+24 journal entries and 18 canonical receipt digests stayed unchanged.
+The ledger remained flat with zero open units or reserve. The close
+set the emergency stop and risk halt.
+
+- `target/infy-sixth-eod-55442/launch-01/launcher-start.json` has SHA-256 `C5638C704C84D9B74E97BF8C43AB738665D7D1043A3ECEA2B9BDFC90AFC0B0B6`.
+- `target/infy-sixth-eod-55442/launch-01/launcher-exit.json` has SHA-256 `B8497A877C63E4C0C62B4F4F9DBBB639C3F9B770932C00C0BAEFDD6F4D86CD09`.
+- `target/infy-sixth-eod-55442/recorder-01/owner-exit-01.json` has SHA-256 `83AA340F703F8F7191ABC86DF837D4C1AC2895E44743E8B00DCA5122CD20CE72`.
+- `target/infy-sixth-eod-run-verification.json` has SHA-256 `A231644C4E54AA32CDDF078CE68EBCF6F5E2431B94317B95AC7F94D0C544F7AD`.
+
+Both launcher receipts and the linked recorder chain verified one
+startup, one close workflow and one clean shutdown. All three JDBC
+connections closed. A passive check found 55442 stopped with
+control-file SHA-256 `F2C6C709E6D47AC77A227E7E6F048BEE9B3935A9AB1575FD08FD9414ADA0037E`.
+Protected 5432 and prior evidence matched. The cycle recorded zero
+retries, broker requests, Kite calls or ticket polls. Live trading
+stayed disabled. Verification after a separate read-only restart
+remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
