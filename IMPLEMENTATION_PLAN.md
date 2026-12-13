@@ -7507,6 +7507,38 @@ or ticket polls. Live trading stayed disabled. Durable verification of
 the sixth-session fill remains pending, subject to separate approval
 for one synthetic fill on disposable 55442.
 
+#### Sixth-session synthetic INFY fill rejected before startup (13 December 2026)
+
+The owner-approved execution ended at `PASSWORD_READINESS` with
+`PASSWORD_READINESS_HELPER_REJECTED`. The saved launcher and recorder
+receipts linked the denied readiness receipt and the failed cycle. The
+launcher exited with code 2. The cycle recorded zero password timers,
+Java workers, database startups or fill workflows. The fill remains
+unverified.
+
+The sealed runner launched PowerShell from runtime `26.1210.742.0`.
+Its copied readiness helper required runtime path `26.1209.1414.0` for
+both the helper and its parent. An offline call to the sealed identity
+validator reproduced `N20_DIALOG_IDENTITY_REJECTED` with the current
+runtime paths. The helper already used by the verified R2 recovery
+readback accepted the current pair and rejected a mixed pair. The
+diagnostic ran without launching a helper or opening a database
+connection.
+
+- `target/infy-sixth-fill-55442/launch-01/launcher-start.json` has SHA-256 `AAA0616BA77042416F5CE8749274B9969AB07B6096BDD1EBE8F91BA1BC6ECD66`.
+- `target/infy-sixth-fill-55442/launch-01/launcher-exit.json` has SHA-256 `55624D47E79A0C7215DBE7193184DE063AFC8B5B0BA9F2FED70449765E6B83B5`.
+- `target/infy-sixth-fill-55442/recorder-01/owner-exit-01.json` has SHA-256 `0B8C222C5060F604EFC3FFAE696B2E35C35FFB68E8D519FEBC709AEEA76D265B`.
+- `target/infy-sixth-fill-rejected-run-verification.json` has SHA-256 `6F8809E33E88C4D45B0FB22141B06367F67AB9A24FDEE0BD1BED910127353D41`.
+
+Passive checks matched protected 5432 and found 55442 stopped with
+unchanged control-file SHA-256
+`9F07C80F767137D9F8E89959B885BD773C880296AF9DDF7516E2DD7B008D87E0`.
+All 2,844 indexed evidence files matched. The cycle recorded zero
+retries, broker requests, Kite calls or ticket polls. Live trading
+stayed disabled. The next milestone is an offline reseal with the
+aligned readiness helper and fresh receipt paths, preserving the
+consumed packet and its evidence.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
