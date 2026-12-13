@@ -7859,6 +7859,32 @@ retries, broker requests, Kite calls or ticket polls. Live trading
 stayed disabled. Verification after a separate read-only restart
 remains pending.
 
+#### Sixth-session INFY EOD readback sealed offline for 55442 (13 December 2026)
+
+The packet binds the verified sixth-session EOD close and all three
+owner-supplied close digests. The readback checks require a fresh
+postmaster, server-default and transaction read-only mode, and one
+JDBC connection closed after verification.
+
+The offline checks matched revision 20, six dated proofs, 12 unchanged
+fills, 24 unchanged journal entries and all 18 canonical receipt
+digests. The ledger was flat with zero reserve and the emergency stop
+and risk halt set. Java preflight and the guard tests rejected altered
+evidence, unsafe connections and stale readiness identities.
+
+- `target/infy-sixth-eod-readback-55442/manifest.json` seals 203 artifacts with SHA-256 `8B60D4824623B438606918C90B1F075EEDB3382B184463B5511A299BC14EABBD`.
+- `target/infy-sixth-eod-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `145DAF3E6A53099E106E7890B90AA1B27D09120CCD898A8575A07161DB6DE1B3`.
+- `target/infy-sixth-eod-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `BB546C98A22F7E621C5E610697BF76B88ADC5AC8E3AF64158ECCE5750664DD8E`.
+- `target/infy-sixth-eod-readback-offline-verification.json` has SHA-256 `3A8B4DAAB36005C876D7C05F2E95F4D904DB6DE3ADBE2DD09BE22D64B3BFC275`.
+
+Both seal-only receipts passed, protected 5432 matched, and all 3,227
+indexed evidence files matched. The disposable cluster stayed stopped
+with control-file SHA-256
+`F2C6C709E6D47AC77A227E7E6F048BEE9B3935A9AB1575FD08FD9414ADA0037E`.
+The offline checks used zero password reads, starts, JDBC connections,
+SQL writes, retries, Kite calls or ticket polls. Live trading stayed
+disabled. Durable restart verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
