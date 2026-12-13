@@ -7972,6 +7972,28 @@ and listeners matched. All 3,278 indexed evidence files verified.
 The cycle recorded zero SQL writes, retries, Kite calls, or polls.
 Live trading stayed disabled.
 
+#### Sixth-session INFY post-replay readback sealed offline for 55442 (13 December 2026)
+
+The three pasted R2 replay digests matched the saved launcher and
+recorder receipts. The post-replay packet binds those receipts and the
+verified read-only replay outcome. Its offline guards check risk
+revision 20, 12 fills, 24 journal entries, six dated EOD proofs, all
+18 canonical receipt digests, and a flat ledger. The verified replay
+added zero fills, journal entries, or proofs.
+
+- `target/infy-sixth-exit-eod-replay-readback-55442/manifest.json` seals 219 artifacts with SHA-256 `0DD525A9B0314551F31339EF0A603544BB7F4DA654304D044844DBC6C31835AB`.
+- `target/infy-sixth-exit-eod-replay-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `95A693658A589B7AC148895A6E15B4654A01AFA77D1D5F8053F7493AB355E4BE`.
+- `target/infy-sixth-exit-eod-replay-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `679D299C978CD52B5E083E798B4EE04BA2B53EBA703E538683D7A122642162E5`.
+- `target/infy-sixth-exit-eod-replay-readback-offline-verification.json` has SHA-256 `E0A8F1ECC693AD49EE795694A386178768853FEA7F46A82523CC342D706E5C1A`.
+
+The sealed runner passed read-only preflight, both seal-only receipts
+verified, and all 3,338 indexed evidence files matched. The passive
+host check found 55442 stopped with the same control-file hash and
+the protected 5432 process and listeners intact. Offline preparation
+used zero database starts, JDBC connections, SQL writes, retries,
+Kite calls, or polls. Live trading stayed disabled. Post-replay
+restart verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
