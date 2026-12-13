@@ -7485,6 +7485,28 @@ The observation at
 The next diagnostic is the fixed output from the original invocation,
 if available.
 
+#### Sixth-session synthetic INFY fill owner handoff verified on 55442 (13 December 2026)
+
+The saved receipts became available after the earlier observation.
+They identify one `VerifyOwnerHandoff` invocation. The launcher
+verified the owner console and dispatched one seal-only recorder.
+Both receipts bound the sealed manifest. The exit linked the start
+digest and reported `OWNER_HANDOFF_VERIFIED` with exit code zero.
+
+- `target/infy-sixth-fill-55442/owner-handoff-01/launcher-start.json` has SHA-256 `E4F4A5446B28E7D2EFFF1A4AA4EB7DE1969AC4FB10A21ACD3A9A90FB06D7DE64`.
+- `target/infy-sixth-fill-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `6A139FA3B7BA4993521313FDAC1056C67D3BC276C55986566869849114D8B0B2`.
+- `target/infy-sixth-fill-owner-handoff-verification.json` has SHA-256 `353D7741AB2AED729FDACAD155ED576F6B0F1C07D5D762A7DE771B30E2FCD453`.
+
+The packet seal, 122 compiled dependency pins, and 2,844 indexed
+evidence files matched. Protected 5432 matched and 55442 remained
+stopped with unchanged control-file SHA-256
+`9F07C80F767137D9F8E89959B885BD773C880296AF9DDF7516E2DD7B008D87E0`.
+The execution receipt paths remained empty. The handoff used zero
+password reads, database starts, JDBC connections, retries, Kite calls
+or ticket polls. Live trading stayed disabled. Durable verification of
+the sixth-session fill remains pending, subject to separate approval
+for one synthetic fill on disposable 55442.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
