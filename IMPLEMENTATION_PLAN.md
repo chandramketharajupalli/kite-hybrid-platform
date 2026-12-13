@@ -8132,6 +8132,20 @@ stopped with the same control-file hash. The handoff used zero database
 starts, JDBC connections, SQL writes, retries, Kite calls, or polls.
 Live trading stayed disabled. Durable readback remains pending.
 
+#### Seven-session INFY rollover readback execution receipts pending (14 December 2026)
+
+The two pasted owner handoff digests matched the saved receipts and
+stopped-cluster read-only preflight passed. The owner command was
+issued once. The single saved-metadata observation found no execution
+launcher, recorder, or workflow receipts, so the requested durable
+readback and shutdown cycle remain unverified.
+
+The passive check found 55442 stopped with the same control-file hash
+and the protected 5432 process and listeners matched. The verified
+handoff and sealed evidence were preserved.
+
+- `target/infy-seven-session-rollover-readback-execution-observation.json` has SHA-256 `EFC4614C647E54405A0CE8F5EE96A5EAC5AFAF841EEC482812979ACDD7F3B0D8`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
