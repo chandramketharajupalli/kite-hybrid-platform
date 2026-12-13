@@ -7931,6 +7931,25 @@ Offline verification used zero password reads, database starts, JDBC
 connections, SQL writes, retries, Kite calls, or polls. Live trading
 stayed disabled. Durable replay on 55442 remains pending.
 
+#### Sixth-session INFY exit/EOD replay R2 owner handoff verified (13 December 2026)
+
+The original owner console completed one `VerifyOwnerHandoff` for the
+R2 seal. The saved start and exit receipts agree on the manifest,
+launcher identity, session, and recorder exit. The exit recorded
+`OWNER_HANDOFF_VERIFIED` with code 0. Both earlier seal-only receipts
+also matched.
+
+- `target/infy-sixth-exit-eod-replay-55442-r2/owner-handoff-01/launcher-start.json` has SHA-256 `6FC05E911C624C6E66A83B848286783404F3A850521818B7D177887CC879287C`.
+- `target/infy-sixth-exit-eod-replay-55442-r2/owner-handoff-01/launcher-exit.json` has SHA-256 `37DBDEDE4757EE5B936D75F7BBD460F022248FFED084F324FF09ED72D91D7AB3`.
+- `target/infy-sixth-exit-eod-replay-r2-owner-handoff-verification.json` has SHA-256 `C895F3C57A9C35392DBC911EAB93961B0449C4D267F373F0333FE1D4639EC10A`.
+
+All 215 sealed artifacts and 3,278 indexed evidence files matched.
+The protected 5432 process and listeners matched, and the 55442
+cluster remained stopped with the same control-file hash. The handoff
+used zero database starts, JDBC connections, SQL writes, retries, Kite
+calls, or polls. Live trading stayed disabled. Durable replay on 55442
+remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
