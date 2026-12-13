@@ -7950,6 +7950,28 @@ used zero database starts, JDBC connections, SQL writes, retries, Kite
 calls, or polls. Live trading stayed disabled. Durable replay on 55442
 remains pending.
 
+#### Sixth-session INFY exit/EOD replay R2 verified on 55442 (13 December 2026)
+
+One owner-approved read-only cycle replayed the retained exit admission
+at journal sequence 23, fill at sequence 24, and the sixth dated EOD
+proof at proof revision 0. Changed payloads under the same admission or
+fill keys were rejected. The replay added zero fills, journal entries,
+or proofs. Risk revision 20, the flat ledger, 12 fills, 24 journal
+entries, six dated proofs, and 18 canonical receipt digests matched
+the earlier durable readback.
+
+- `target/infy-sixth-exit-eod-replay-55442-r2/launch-01/launcher-start.json` has SHA-256 `E3698483E45D2B84565E0F6F20F98C3986A642388CB396E92DB52C0A13550538`.
+- `target/infy-sixth-exit-eod-replay-55442-r2/launch-01/launcher-exit.json` has SHA-256 `E362A426C87D9907CA45974D81F8A49B45361C6147EBC991C9CB97878B2A4035`.
+- `target/infy-sixth-exit-eod-replay-r2-run-verification.json` has SHA-256 `5010117D4DD36736FDD856CCFB05BB7B8927D282BE5B3D9152FEFF79501B3C9F`.
+
+Both saved launcher receipts and the recorder, workflow, and clean
+shutdown receipts verified. The server default and transaction enforced
+read-only mode, and the one JDBC connection closed. The passive host
+check confirmed that 55442 was stopped and the protected 5432 process
+and listeners matched. All 3,278 indexed evidence files verified.
+The cycle recorded zero SQL writes, retries, Kite calls, or polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
