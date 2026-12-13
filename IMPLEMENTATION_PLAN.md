@@ -7539,6 +7539,41 @@ stayed disabled. The next milestone is an offline reseal with the
 aligned readiness helper and fresh receipt paths, preserving the
 consumed packet and its evidence.
 
+#### Sixth-session synthetic INFY fill R2 sealed offline for 55442 (13 December 2026)
+
+Both pasted launcher digests and the recorder exit digest matched the
+original failed run. Its cycle stopped before the password timer and
+database startup. The original packet and receipts are preserved.
+
+R2 binds the readiness helper to PowerShell runtime `26.1210.742.0`,
+the same runtime pinned by the runner. The offline launcher-to-helper
+test rejected the old host-path binding, accepted the aligned helper
+and rejected mixed runtime paths. R2 uses separate
+receipt paths for seal, handoff and execution.
+
+The rebuilt Java rehearsal matched the original projection exactly.
+It advanced risk from 17 to 18, consumed the INFY reservation and
+opened one unit. It produced 11 fills and 22 journal entries, with all
+five dated EOD proofs unchanged. Java preflight, rollback and
+duplicate-rejection tests passed. The R2 index also binds all 122
+compiled trading-core class dependencies.
+
+- `target/infy-sixth-fill-r2-55442/manifest.json` seals 205 artifacts with SHA-256 `E1456AFF6299C73CF787CDCFFDB2697C6DA9E483B603FD6A12CE4B2E1685EEDB`.
+- `target/infy-sixth-fill-r2-55442/offline-launch-01/launcher-start.json` has SHA-256 `893CBFEECF4A53AC320A7FA9E0C86706AE3BF2B3AADBDEFB28B41B21340F34EA`.
+- `target/infy-sixth-fill-r2-55442/offline-launch-01/launcher-exit.json` has SHA-256 `4525F701D42ED6C22B2A0108BB6E4F5DDB270F7FA0F94B6BF20EDDF89CDE9258`.
+- `target/infy-sixth-fill-r2-offline-verification.json` has SHA-256 `B5BD808BC0C1E16736692F64C9F0CF6C1ACAEFB27C5B0A4096CDBA70A86BE3C0`.
+
+The two seal-only receipts passed. Passive checks confirmed 55442
+stopped with unchanged control-file SHA-256
+`9F07C80F767137D9F8E89959B885BD773C880296AF9DDF7516E2DD7B008D87E0`.
+Protected 5432 and all 2,995 indexed evidence files matched. The
+checks used zero database starts, JDBC connections, retries, Kite
+calls or ticket polls. Live trading stayed disabled.
+
+The R2 owner handoff is next. Durable fill verification remains
+pending. This advances synthetic paper validation for the
+1 January 2027 readiness target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
