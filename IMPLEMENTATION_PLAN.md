@@ -8179,6 +8179,31 @@ its handoff receipts remain archived.
 
 - `target/infy-seven-session-rollover-readback-saved-history-observation.json` has SHA-256 `0F1E6D21EA565B07F882ED626CC4B6D9C6A4B713E3FD23E0CB5C54256AD9B7FE`.
 
+#### Seven-session INFY rollover readback R2 sealed offline (14 December 2026)
+
+R2 uses separate launcher, recorder, and run receipt paths. The
+launcher emits `INFY_SEVEN_SESSION_ROLLOVER_READBACK_R2_ENTRY_BEGIN`
+before receipt claim or native dispatch. The original packet, its
+handoff and seal receipts, and both history observations remain archived.
+
+The offline tests matched the verified rollover at risk revision 19
+with six dated EOD proofs, 12 fills, 24 journal entries, and a flat
+ledger. They verified the archived `RECOVERY_REQUIRED` denial and
+rollback and bound the readback to an empty set of seventh-session gate
+receipts. The future reader uses one read-only JDBC connection.
+
+- `target/infy-seven-session-rollover-readback-55442-r2/manifest.json` seals 171 artifacts with SHA-256 `9ACF722C654492A4928B1D89E98E1556F97AF1F7B4F78CB4268FA1C2FCF014C9`.
+- `target/infy-seven-session-rollover-readback-55442-r2/offline-launch-01/launcher-start.json` has SHA-256 `A3F197304B29D5C2D68BA8BE66FB083C7849B0F3636098E0B2F49FDD1BF373D0`.
+- `target/infy-seven-session-rollover-readback-55442-r2/offline-launch-01/launcher-exit.json` has SHA-256 `E13EE6DAD71BFBEEB5DEBA9FF277CEBFB1F54613CD4088A190EABFF4373EC1D6`.
+- `target/infy-seven-session-rollover-readback-r2-offline-verification.json` has SHA-256 `386A6A8E92095DC731D69141D62183198C179532CE3EED8683387B0D02A9EB51`.
+
+Read-only preflight and both seal-only receipts passed. All 3,507
+indexed evidence files matched. Protected 5432 matched, and 55442 stayed
+stopped with the same control-file hash. Offline work used zero
+password reads, database starts, JDBC connections, SQL writes, retries,
+Kite calls, or polls. Live trading stayed disabled. Owner handoff and
+durable readback remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
