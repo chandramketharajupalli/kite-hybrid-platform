@@ -7424,6 +7424,47 @@ files matched, including the first readback's rejected attempt.
 The cycle recorded zero retries, Kite calls, and ticket polls.
 Live trading stayed disabled.
 
+#### Sixth-session synthetic INFY fill packet sealed offline for 55442 (13 December 2026)
+
+The packet binds the verified revision-17 reservation in
+`paper_infy_six_session_20261212`. The compiled rehearsal filled one INFY
+unit at 100 with a charge of 1 and advanced risk to revision 18. It
+consumed the reservation, opened one unit, and ended with zero reserved
+cash. The synthetic fill ID is `1437d076-e471-3a08-9d46-ca7cde329a6e`.
+
+The rehearsal preserved the original 10 fills and 21 journal entries and
+added one of each. All five dated EOD proofs and their ledger revisions
+matched, and the sixth-session close proof remained absent. The rehearsal
+also checked the exact recovery reference, rejected duplicate and changed
+fill projections, and confirmed rollback after an injected failure before
+commit. Java preflight passed. The runner and recorder each rejected 29
+altered workflow receipts.
+
+- `target/infy-sixth-fill-55442/manifest.json` seals 203 artifacts with SHA-256 `3D1CD925D3AD02DAEF3DD2A714F576DA3CB92FA48A270F7027079EE0FD3C219E`.
+- `target/infy-sixth-fill-55442/offline-result.json` has SHA-256 `BD86A43B898140E47026143781F3CFC1CC392D4AD5B7D43EE75A68A9ECDC7D5E`.
+- `target/infy-sixth-fill-55442/offline-launch-01/launcher-start.json` has SHA-256 `AA92C43D45206924BCC3C16142F95781007D3CEBA74E5DD9C436ED20662C93C2`.
+- `target/infy-sixth-fill-55442/offline-launch-01/launcher-exit.json` has SHA-256 `6BA62BCD8BADC1A795288382ECB36C64534C45D5D11485CE3AAEFAF8A26AC2CB`.
+- `target/infy-sixth-fill-offline-verification.json` has SHA-256 `C64C6E85312950C8D99875C7C629841F7654E79A7997705ED0708EB93539C7A4`.
+
+Both seal-only receipts matched the launcher output. Passive checks
+matched protected 5432 and confirmed 55442 stopped with unchanged
+control-file SHA-256
+`9F07C80F767137D9F8E89959B885BD773C880296AF9DDF7516E2DD7B008D87E0`.
+All 2,844 indexed prior evidence files matched. The offline checks used
+zero database starts, JDBC connections, retries, Kite calls or
+ticket polls. Live trading stayed disabled.
+
+The owner entry at `target/infy-sixth-fill-owner-entry.ps1` holds 122
+compiled trading-core class pins from the packet's Java dependency scan
+through handoff or execution. Its SHA-256 is `7AAFF0CE0EF90346D78B8D7A7789385F8F6F77C512282254946850C89B43765F`.
+The class dependency verification at
+`target/infy-sixth-fill-class-dependency-verification.json` has SHA-256
+`0EFD61B94FA187F6ACF3C8829A419783F9812368228B0B16D61A33412E1DC4CE`. The check passed without dispatching the launcher.
+
+The owner handoff is next. This advances synthetic paper-fill validation
+for the 1 January 2027 readiness target. Durable fill verification
+remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
