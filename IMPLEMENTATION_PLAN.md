@@ -7694,6 +7694,42 @@ SHA-256 `6EBF0461BFE46C96CC7200D8DB42CBF5383A0CF42189CF2F7824101357C1D560`.
 Protected 5432 and indexed prior evidence matched. The cycle recorded
 zero retries, Kite calls or ticket polls. Live trading stayed disabled.
 
+#### Sixth-session synthetic INFY exit packet sealed offline for 55442 (13 December 2026)
+
+The packet binds the verified read-only restart at revision 18.
+The compiled rehearsal exercised one reducing-only synthetic INFY
+exit from the open unit. It advanced risk to revision 19 and left
+zero open units, zero reservations, and zero reserved cash. The
+synthetic exit fill ID is `91f398cf-e7f2-3b63-b425-c3607eba99e6`.
+
+The rehearsal preserved the 11 existing fills and added one, reaching
+12 total. It reached 24 journal entries. All five dated EOD
+proofs and their ledger revisions matched. The sixth-session close
+proof remained absent. Java preflight, receipt integrity, rollback,
+and duplicate-rejection checks passed. The independent verifier matched all
+17 prior canonical receipt digests and one new reducing-risk receipt.
+
+The readiness test exercised the actual runner and helper validators
+with simulated transport, accepted the pinned current runtime, and
+rejected stale or mixed runtime paths.
+
+- `target/infy-sixth-exit-55442/manifest.json` seals 212 artifacts with SHA-256 `097F9F17506B7B2779C56EBD35E860DD36B1499F333E51CD1132CA9EE4D1F54E`.
+- `target/infy-sixth-exit-55442/offline-result.json` has SHA-256 `C17E1B52FCBB385183057945C70731E9808F0B0809FCE3FBF5FB01A15CBF474A`.
+- `target/infy-sixth-exit-55442/offline-launch-01/launcher-start.json` has SHA-256 `9C6B8757B4B90A070FB4911E6A742C0DD5809B07E2E5F4A016FA93A373338F8F`.
+- `target/infy-sixth-exit-55442/offline-launch-01/launcher-exit.json` has SHA-256 `B91A83B0E4201194AC72CF8A33D5CC4EFA39159E6ABD3974B6BEDAD54113A0F9`.
+- `target/infy-sixth-exit-offline-verification.json` has SHA-256 `2170250AEFEC306CA10EE5628E931E1A57B6C2391F94589BA54E4FB7E95B7942`.
+
+Both seal-only receipts passed. Protected 5432 and all 3,103
+indexed evidence files matched. Passive checks confirmed 55442
+stopped with unchanged control-file SHA-256
+`6EBF0461BFE46C96CC7200D8DB42CBF5383A0CF42189CF2F7824101357C1D560`.
+The offline checks used zero database starts, JDBC connections,
+Kite calls, ticket polls or retries. Live trading stayed disabled.
+
+The owner handoff is next. Durable exit verification remains pending.
+This advances synthetic paper exit validation for the 1 January 2027
+readiness target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
