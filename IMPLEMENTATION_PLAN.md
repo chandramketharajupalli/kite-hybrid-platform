@@ -7618,6 +7618,39 @@ packet's readiness rejection. The cycle recorded zero
 retries, broker requests, Kite calls or ticket polls. Live trading
 stayed disabled. A read-only restart check is the next milestone.
 
+#### Sixth-session INFY fill R2 readback sealed offline for 55442 (13 December 2026)
+
+The readback binds the verified R2 fill and the original pre-start
+rejection. Its acceptance checks require a fresh postmaster,
+server-default and transaction read-only mode, and one JDBC
+connection closed after verification.
+
+The offline checks matched revision 18, one open INFY unit, the
+consumed reservation, 11 fills, 22 journal entries and all five dated
+EOD proofs. The sixth-session close proof remains absent. The
+verifier checks the 17 existing canonical signal and risk receipt
+hashes and the exact recovery reference.
+
+The readiness test exercised the runner and helper validators with
+simulated transport. It verified the pinned PowerShell runtime and
+rejected the stale helper binding. Java preflight and receipt
+guard tests passed without starting a database.
+
+- `target/infy-sixth-fill-r2-readback-55442/manifest.json` seals 201 artifacts with SHA-256 `43CBC77BCE6634B4D4BC6B85F6BBBB1E133CCBB1DFBA650CA90891971E3D1AD3`.
+- `target/infy-sixth-fill-r2-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `C60A053181B522C14EBE3EED57B7E799576800E039B21A0C02B4FF8CBE09ECA7`.
+- `target/infy-sixth-fill-r2-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `645A8B68585496B29573E46F9893437C29B6BAE297709349BD06BE0427599B6A`.
+- `target/infy-sixth-fill-r2-readback-offline-verification.json` has SHA-256 `73EB64FEA7243AE7116C74D778951630A34FFBD079CC6219D043C79324666AAC`.
+
+Both seal-only receipts passed. Protected 5432 and all 3,051
+indexed evidence files matched. The disposable 55442 cluster
+remained stopped with control-file SHA-256
+`53A6B3B8D3050FA459A48A7EFA377646F7BEE641A841FD74A70CA12EEC707282`.
+Offline checks recorded zero password reads, database starts, JDBC
+connections, SQL writes, retries, Kite calls or ticket polls. Live
+trading stayed disabled. The owner handoff is next. The restart
+readback remains pending. This advances synthetic paper restart validation
+for the 1 January 2027 readiness target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
