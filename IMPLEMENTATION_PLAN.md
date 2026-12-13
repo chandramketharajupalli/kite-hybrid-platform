@@ -7814,6 +7814,27 @@ The owner handoff is next. The durable EOD close remains unverified.
 This advances synthetic paper EOD validation for the 1 January 2027
 readiness target.
 
+#### Sixth-session INFY EOD close owner handoff verified on 55442 (13 December 2026)
+
+Both saved launcher receipts bound the sealed EOD manifest and one
+`VerifyOwnerHandoff` invocation. The launcher verified the owner
+console and dispatched one seal-only recorder. The exit linked the
+start digest and reported `OWNER_HANDOFF_VERIFIED` with exit code zero.
+
+- `target/infy-sixth-eod-55442/owner-handoff-01/launcher-start.json` has SHA-256 `B0D556724C2F3EEBB286DA669F4ED1B21C73FEAA4CCB2744B69E99E508216166`.
+- `target/infy-sixth-eod-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `C67304C011212C76228499D98280328ABC72700E48249A959B2C4D74F1714935`.
+- `target/infy-sixth-eod-owner-handoff-verification.json` has SHA-256 `E514C7335404743AEE3264B222A62C37CA4F25BEB41DEA82D0BB171FA154D792`.
+
+All 210 sealed artifacts and 3,166 indexed evidence files matched,
+including the verified exit and original readiness rejection.
+Protected 5432 matched and 55442 stayed stopped with unchanged
+control-file SHA-256
+`15774CB7442A9AFD0522237F5DF7EFDC91CA4A06581F3EAB873DD7A3B1F23CFF`.
+Execution receipt paths remained empty. The seal-only handoff required
+zero password reads, database starts, JDBC connections, retries, Kite
+calls or ticket polls. Live trading stayed disabled. Durable EOD close
+verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
