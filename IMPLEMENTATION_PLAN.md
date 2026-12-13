@@ -7382,6 +7382,23 @@ writes, password reads, retries, Kite calls, or ticket polls.
 Live trading stayed disabled. Owner handoff and restart verification
 remain pending.
 
+#### Sixth-session INFY recovery readback R2 owner handoff verified on 55442 (13 December 2026)
+
+The R2 owner command ran once in `VerifyOwnerHandoff`. Both saved
+launcher receipts matched the sealed manifest. The exit linked the
+start digest and verified one seal-only recorder, with
+`OWNER_HANDOFF_VERIFIED` and exit code zero.
+
+- `target/infy-sixth-recovery-readback-r2-55442/owner-handoff-01/launcher-start.json` has SHA-256 `7ECA2D8AFB7FDA2139C8D93BD39A22CBB2F8941C8B7DCD0A8A8A548CDC2F9744`.
+- `target/infy-sixth-recovery-readback-r2-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `129CDB4CB94E91796DD2EED23D8FE8C5B1E5A059D7F9E5732DAFB1A4A3D52C00`.
+- `target/infy-sixth-recovery-readback-r2-owner-handoff-verification.json` has SHA-256 `EA2551123FEB47B277DCB53DB747C5D44D8CFEDF6F22D71118F34DF5F5723414`.
+
+Protected 5432, all 205 sealed artifacts, and 2,789 indexed evidence
+files matched, including the first readback's failure receipts.
+55442 remained stopped with unchanged control-file SHA-256
+`179160EC460E67E78C79AE3902DEFBE4A5DC55A239765909F04E43AAC777C85A`.
+The execution paths remained empty. Restart verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
