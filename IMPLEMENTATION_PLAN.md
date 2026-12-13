@@ -8045,6 +8045,24 @@ used zero database starts, password reads, JDBC connections, SQL
 writes, retries, Kite calls, or polls. Live trading stayed disabled.
 Owner handoff and durable rollover verification remain pending.
 
+#### Seven-session INFY rollover owner handoff verified (14 December 2026)
+
+One `VerifyOwnerHandoff` in the owner console passed. The saved start
+and exit receipts agree on the seal, launcher identity, session, and
+recorder exit. The exit recorded `OWNER_HANDOFF_VERIFIED` with code 0.
+Both prior seal-only receipts also matched.
+
+- `target/infy-seven-session-rollover-55442/owner-handoff-01/launcher-start.json` has SHA-256 `271CF50FDB398B029C1E2A6A2AC92B575808FA70A05A27BBA6E7602638178853`.
+- `target/infy-seven-session-rollover-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `5B67A91AA1AAD9F04F90B37240930613CE2C3A475C597BFBEE09022CC91E8994`.
+- `target/infy-seven-session-rollover-owner-handoff-verification.json` has SHA-256 `37E17CC254181B8A1DD8B302AEDD91FD3E0E7817BC6C69AEC2EE0BBE18D08F31`.
+
+The audit matched all 250 sealed artifacts and 3,386 indexed evidence
+files. The protected 5432 process and listeners matched, and 55442 stayed
+stopped with the same control-file hash. The handoff used zero database
+starts, JDBC connections, SQL writes, retries, Kite calls, or polls.
+Live trading stayed disabled. Durable rollover verification remains
+pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
