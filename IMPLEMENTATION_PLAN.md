@@ -8014,6 +8014,37 @@ closed. The passive host check found 55442 stopped and the protected
 matched. The restart recorded zero SQL writes, retries, Kite calls,
 or polls. Live trading stayed disabled.
 
+#### Seven-session INFY rollover sealed offline for 55442 (14 December 2026)
+
+All three pasted post-replay readback digests matched the saved receipts.
+The new synthetic fixture advanced risk from revision 18 to 19 at the
+7 December rollover. The entry candidate returned `RECOVERY_REQUIRED`.
+The gate rolled back with neither candidate receipt retained, and
+emergency stop and risk halt stayed on.
+
+The flat ledger retained 12 fills, 24 journal entries, zero open units,
+and zero reservations. Six date-filtered EOD proofs for 27 and
+30 November and 1–4 December matched ledger revisions 4, 8, 12, 16, 20,
+and 24. The seventh session had no close proof. The new fixture uses
+`paper_infy_seven_session_20261213`, with its own account and role, and preserves
+the earlier database and evidence.
+
+The independent Java reader and PowerShell guards passed offline. The
+reader accepted equal integer widths and rejected altered proofs, leaked
+gate receipts, and stale timestamps. The stopped-cluster preflight and
+both seal-only receipts passed. The seal binds all 13 migration files.
+
+- `target/infy-seven-session-rollover-55442/manifest.json` seals 250 artifacts with SHA-256 `9178B693603292557EF34BAFA52157807619D870D35807394D7D1A3C6D4493A7`.
+- `target/infy-seven-session-rollover-55442/offline-launch-01/launcher-start.json` has SHA-256 `A3032AD1C92ECF87EE3C2683C2EBE5600CE6B764D8991CFE7D72C37901C57C78`.
+- `target/infy-seven-session-rollover-55442/offline-launch-01/launcher-exit.json` has SHA-256 `85EAE12C641252F4620183F5C40763795B40C0D027BE0B20DD73006646D0D6AA`.
+- `target/infy-seven-session-rollover-offline-verification.json` has SHA-256 `98229B5783CF5FE3503604F344D86466442666158CE0F39218431D9C5C1656F4`.
+
+Protected 5432 matched, all 3,386 indexed evidence files matched, and
+55442 stayed stopped with the same control-file hash. Offline checks
+used zero database starts, password reads, JDBC connections, SQL
+writes, retries, Kite calls, or polls. Live trading stayed disabled.
+Owner handoff and durable rollover verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
