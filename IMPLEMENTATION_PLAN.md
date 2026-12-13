@@ -7291,6 +7291,33 @@ and 2,660 indexed evidence files matched. The recovery recorded zero
 retries, broker requests, Kite calls, or ticket polls. Live trading
 stayed disabled.
 
+#### Sixth-session INFY recovery readback sealed for 55442 (13 December 2026)
+
+Offline tests matched the retained synthetic database at risk revision 17.
+The readback checks the exact INFY buy reservation for one unit and 101.5,
+zero open units, 10 fills, 21 journal entries, and the same five dated EOD
+proofs. The sixth-session close proof remains absent.
+
+The sealed runner requires a new postmaster, server read-only defaults,
+and one read-only JDBC transaction. The original recovery receipt records
+Windows startup time. The subsequent recorder exit bounds the original
+SQL startup time for the freshness check. The new packet pins the
+installed PowerShell path. The binary and three dialog dependency hashes
+match their archived values.
+
+- `target/infy-sixth-recovery-readback-55442/manifest.json` has SHA-256 `A768F86469FE16D6831C1A11908A6EB84D6A54F0887B4F0C98FAC909E1D0BE11`.
+- `target/infy-sixth-recovery-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `D1C1DEFA793CC888E8E126FE7F542B2871C510F199F84D10564208A869E48F5F`.
+- `target/infy-sixth-recovery-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `53E992E74E9693AEB739F09317DA65CF9B2E8590BB61CC2BD129D981258B3862`.
+- `target/infy-sixth-recovery-readback-handoff-verification.json` has SHA-256 `8D50BCFC55F184828221C1D67D847FE55F8A91C807C1289106D189A11FD29969`.
+
+Both seal-only receipts passed. All 205 direct pins and 2,731
+indexed evidence files matched. Protected 5432 matched its listener
+and process baseline. 55442 remained stopped with control-file SHA-256
+`179160EC460E67E78C79AE3902DEFBE4A5DC55A239765909F04E43AAC777C85A`.
+The preparation recorded zero database starts, JDBC connections, SQL
+writes, retries, Kite calls, or ticket polls. Live trading stayed
+disabled. Owner handoff and restart verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
