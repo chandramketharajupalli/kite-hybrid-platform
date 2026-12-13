@@ -8088,6 +8088,33 @@ passive host check confirmed that 55442 was stopped and the protected
 matched. The cycle recorded zero protected cluster writes, broker
 requests, retries, Kite calls, or polls. Live trading stayed disabled.
 
+#### Seven-session INFY rollover readback sealed offline for 55442 (14 December 2026)
+
+The three pasted rollover digests matched the saved launcher and
+recorder receipts. The archived workflow, independent durable
+projection, and offline rehearsal agreed on risk revision 19, 12 fills,
+24 journal entries, all six dated EOD proofs, and a flat ledger with
+zero open units and reservations.
+
+The archived entry returned `RECOVERY_REQUIRED` and rolled back with
+neither seventh-session gate receipt retained. The new readback checks
+the durable gate state, missing receipts, and dates and hashes of all
+six proofs through one future read-only JDBC snapshot. Java and
+PowerShell offline guards rejected altered evidence, gate results, and
+unsafe startup options.
+
+- `target/infy-seven-session-rollover-readback-55442/manifest.json` seals 171 artifacts with SHA-256 `A4922203B8A1CCE079C969CCCD909F3791F6105DE7797B01C76838BEC2F36074`.
+- `target/infy-seven-session-rollover-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `BFFA8C610CFDFE56A6EEF6B37DCF3C975C9C377360C133F50BB550E9B9426B13`.
+- `target/infy-seven-session-rollover-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `C756A8F0AD9D9EE67CC1423A2859A4E140FA544BD4BD9F6A1B2A025049584461`.
+- `target/infy-seven-session-rollover-readback-offline-verification.json` has SHA-256 `DBDD0C981EAD5FB3A0DDDED3FA3CA4A0F79EC2CEFD8AFB832E5F970D3C7DE8D9`.
+
+The sealed runner passed its read-only preflight and both seal-only
+receipts verified. All 3,465 indexed evidence files matched, protected
+5432 matched, and 55442 stayed stopped with the same control-file hash.
+The offline checks used zero password reads, database starts, JDBC
+connections, SQL writes, retries, Kite calls, or polls. Live trading
+stayed disabled. Durable rollover readback remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
