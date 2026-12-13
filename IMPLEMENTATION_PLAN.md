@@ -8063,6 +8063,31 @@ starts, JDBC connections, SQL writes, retries, Kite calls, or polls.
 Live trading stayed disabled. Durable rollover verification remains
 pending.
 
+#### Durable seven-session INFY rollover verified on 55442 (14 December 2026)
+
+One approved cycle created the isolated synthetic database
+`paper_infy_seven_session_20261213`, applied 13 migrations, and seeded
+the single planned paper account. The seventh-session rollover reached
+risk revision 19 from 18. The candidate entry returned
+`RECOVERY_REQUIRED`; the gate rolled back and neither candidate receipt
+persisted. Risk halt and emergency stop stayed active.
+
+The durable ledger matched the sealed offline result with 12 fills,
+24 journal entries, six dated EOD proofs, zero open units, and zero
+reservations. The rollover and gate probe added zero fills, journal
+entries, or EOD proofs.
+
+- `target/infy-seven-session-rollover-55442/launch-01/launcher-start.json` has SHA-256 `EB8902C1AA5CB38565D91D350B3DDB8217CBC0E6C82ADDEC170E0DA2D668F6F0`.
+- `target/infy-seven-session-rollover-55442/launch-01/launcher-exit.json` has SHA-256 `45EE26038148EC286C8536B1F9A8271076B89C5E98012DFE66C7EC5A13990FC2`.
+- `target/infy-seven-session-rollover-run-verification.json` has SHA-256 `3CC94439B7373E9A453108389AF0F0968B781778CD2C57EDCDA1BC9466176693`.
+
+Both saved execution receipts and the recorder, workflow, and clean
+shutdown receipts verified. All 78 JDBC connections closed. The
+passive host check confirmed that 55442 was stopped and the protected
+5432 process and listeners matched. All 3,386 indexed evidence files
+matched. The cycle recorded zero protected cluster writes, broker
+requests, retries, Kite calls, or polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
