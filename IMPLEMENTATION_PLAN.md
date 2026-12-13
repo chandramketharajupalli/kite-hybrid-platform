@@ -8146,6 +8146,21 @@ handoff and sealed evidence were preserved.
 
 - `target/infy-seven-session-rollover-readback-execution-observation.json` has SHA-256 `EFC4614C647E54405A0CE8F5EE96A5EAC5AFAF841EEC482812979ACDD7F3B0D8`.
 
+#### Seven-session INFY rollover readback session history checked (14 December 2026)
+
+The owner reported `PS_PROMPT` and the execute session-history marker
+`INFY_SEVEN_SESSION_ROLLOVER_READBACK_EXECUTE_HISTORY` returned
+`NO_MATCH` with `SealMatch=null`. The default saved history also
+returned `NO_MATCH`. The original console's configured saved-history
+path remains unconfirmed.
+
+The execution receipt paths were empty and the durable readback remains
+unverified. The archive audit matched all 171 sealed artifacts and
+3,465 indexed evidence files. 55442 was stopped with the same control
+file hash, and the protected 5432 process and listeners matched.
+
+- `target/infy-seven-session-rollover-readback-history-observation.json` has SHA-256 `E05EA43B61797228346934DD9D0408CA6741FCF49221CCE7FB6479BA88553C5E`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
