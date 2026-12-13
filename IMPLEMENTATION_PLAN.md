@@ -7673,6 +7673,27 @@ required zero password reads, database starts, JDBC connections, retries,
 Kite calls or ticket polls. Live trading stayed disabled. Verification of
 the post-restart fill state remains pending.
 
+#### Sixth-session INFY fill R2 readback verified after restart on 55442 (13 December 2026)
+
+One approved read-only restart reopened `paper_infy_six_session_20261212`.
+The fresh postmaster, server default and JDBC transaction all passed the
+read-only checks. The readback matched risk revision 18, one open INFY
+unit, zero reservations and zero reserved cash. All 11 fills, 22
+journal entries, five dated EOD proofs and 17 canonical receipt hashes
+matched. The sixth-session close proof remained absent.
+
+- `target/infy-sixth-fill-r2-readback-55442/launch-01/launcher-start.json` has SHA-256 `E2C6CF483D67F342DA206475F7A366B7C4EB9CC372FC28ED5189AE12539C852E`.
+- `target/infy-sixth-fill-r2-readback-55442/launch-01/launcher-exit.json` has SHA-256 `08A475F90DE317F4E0F531231DD3E101ADECEEC6457C65EF8E303EDFCF639626`.
+- `target/infy-sixth-fill-r2-readback-55442/recorder-01/owner-exit-01.json` has SHA-256 `6B811F067CFCCBFE8E2C01465B43831F609DCF8D0785402B8435141F65784C6E`.
+- `target/infy-sixth-fill-r2-readback-run-verification.json` has SHA-256 `3366F52CC581EEC7EE86FA15225194CD81045DE72BEDEAC1FB21005FB714EA84`.
+
+The receipt chain verified one startup, one readback and one clean
+shutdown. One JDBC connection opened and closed, and the cycle recorded
+zero SQL writes. Passive checks found 55442 stopped with control-file
+SHA-256 `6EBF0461BFE46C96CC7200D8DB42CBF5383A0CF42189CF2F7824101357C1D560`.
+Protected 5432 and indexed prior evidence matched. The cycle recorded
+zero retries, Kite calls or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
