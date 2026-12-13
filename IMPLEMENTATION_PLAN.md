@@ -7399,6 +7399,31 @@ files matched, including the first readback's failure receipts.
 `179160EC460E67E78C79AE3902DEFBE4A5DC55A239765909F04E43AAC777C85A`.
 The execution paths remained empty. Restart verification remains pending.
 
+#### Sixth-session INFY recovery readback R2 verified after restart on 55442 (13 December 2026)
+
+One read-only restart reopened `paper_infy_six_session_20261212`.
+The new postmaster, server read-only default, and read-only JDBC
+transaction verified risk and admission revision 17. The retained
+INFY buy reservation still covered one unit with 101.5 in reserved cash, with zero
+open units. All 17 canonical receipt hashes, 10 fills, 21 journal
+entries, and all five dated EOD proofs matched. The sixth-session
+close proof remained absent.
+
+- `target/infy-sixth-recovery-readback-r2-55442/launch-01/launcher-start.json` has SHA-256 `5E311B80A199AC61773FA3F5B83FEEA5AA2623961F72D06C17732349534759A5`.
+- `target/infy-sixth-recovery-readback-r2-55442/launch-01/launcher-exit.json` has SHA-256 `B90A5B412A2CAE08456ADBEDDD74DDFC117BA87FE281F194681896C8A13DD53A`.
+- `target/infy-sixth-recovery-readback-r2-55442/recorder-01/owner-exit-01.json` has SHA-256 `B4F23D1E443DC3B837058F33D8F381234B04CBBB85230528CB4035583A9F8694`.
+- `target/infy-sixth-recovery-readback-r2-run-verification.json` has SHA-256 `960C8FCBBCAE41F3A84F4D9745B926E845DFF9976AA165C985C4424D40218EDF`.
+
+Both launcher digests and the recorder exit digest matched the owner
+console. The saved receipts verified one startup, one readback, and
+clean shutdown. One JDBC connection opened and closed, with zero SQL
+writes. A passive check found 55442 stopped with control-file SHA-256
+`9F07C80F767137D9F8E89959B885BD773C880296AF9DDF7516E2DD7B008D87E0`.
+Protected 5432, all 205 sealed artifacts, and 2,789 indexed evidence
+files matched, including the first readback's rejected attempt.
+The cycle recorded zero retries, Kite calls, and ticket polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
