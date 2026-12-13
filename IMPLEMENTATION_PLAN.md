@@ -7751,6 +7751,32 @@ zero password reads, database starts, JDBC connections, retries,
 Kite calls or ticket polls. Live trading stayed disabled. Durable
 verification of the synthetic exit remains pending.
 
+#### Sixth-session synthetic INFY exit verified on 55442 (13 December 2026)
+
+One owner-approved reducing-only synthetic INFY exit advanced risk from
+revision 18 to 19. The independent read-only connection verified exit
+fill `91f398cf-e7f2-3b63-b425-c3607eba99e6`, 12 fills, 24 journal
+entries, and a flat ledger with zero open units or reserve. All five
+dated EOD proofs and their ledger revisions matched. The sixth-session
+close proof remained absent. The verifier matched all 17 prior canonical
+receipts and the new reducing-risk receipt.
+
+- `target/infy-sixth-exit-55442/launch-01/launcher-start.json` has SHA-256 `129F482B81D2990D3A5AA56A1CBDEEFBBC96B3F5C3E6A4C39D0C7FED27C548D9`.
+- `target/infy-sixth-exit-55442/launch-01/launcher-exit.json` has SHA-256 `2BF2B74B1A7E322F44B9B1EAB94CA2CC6747CCCC5B475E01FBABC8191B33E050`.
+- `target/infy-sixth-exit-55442/recorder-01/owner-exit-01.json` has SHA-256 `5B67586AE4D9E01FFABFE3745CF247CA5559BD69A6E95C713B705BDD88F761EC`.
+- `target/infy-sixth-exit-run-verification.json` has SHA-256 `E76C5EE82FC8E8F5ECE42B4E2AA2E3602F76346E38E7CC4D17E02BD26761E431`.
+
+Both launcher receipts and the linked recorder chain verified one
+startup, one exit workflow and one clean shutdown. All three JDBC
+connections closed. A passive check found 55442 stopped with
+control-file SHA-256 `15774CB7442A9AFD0522237F5DF7EFDC91CA4A06581F3EAB873DD7A3B1F23CFF`.
+The detached audit passed after adding its missing expected cluster
+identifier. It verified the saved evidence without launching the packet.
+Protected 5432 and prior evidence matched. The cycle recorded zero
+retries, broker requests, Kite calls or ticket polls. Live trading
+stayed disabled. This verifies the synthetic exit needed for the
+sixth-session EOD close.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
