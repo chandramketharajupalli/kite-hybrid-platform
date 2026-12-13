@@ -7777,6 +7777,43 @@ retries, broker requests, Kite calls or ticket polls. Live trading
 stayed disabled. This verifies the synthetic exit needed for the
 sixth-session EOD close.
 
+#### Sixth-session INFY EOD close packet sealed offline for 55442 (13 December 2026)
+
+The packet binds the verified, flat revision-19 synthetic INFY exit.
+The in-memory close at `2026-12-04T10:00:00Z` advanced risk to revision
+20 and created the sixth EOD proof for 4 December at ledger revision
+24. The first five proof hashes and ledger revisions matched. The
+sixth proof used the verified exit reconciliation hash `ee85698ce3a4e1b26ad11c8ce49734c03af9c03326a1ba7e2dcef01d37030672`.
+
+The ledger stayed flat with zero open units or reserve, 12 unchanged
+fills, and 24 unchanged journal entries. The close set the emergency
+stop and risk halt and disabled entry and reduction authorization.
+The independent reader matched all 18 existing canonical receipts.
+Java preflight passed. The offline checks rejected premature and
+non-flat closes, verified rollback, and confirmed that replay adds
+no duplicate proof.
+
+Both the seal and runner check the readiness helper's exact runtime
+path. The simulated transport test exercised the actual runner and
+helper validators and rejected stale or mixed runtime paths.
+
+- `target/infy-sixth-eod-55442/manifest.json` seals 210 artifacts with SHA-256 `C110DAE0981E66A63E0D375B81E723FC94129FF7E7F8EAD8CE5B4305DB6E2910`.
+- `target/infy-sixth-eod-55442/offline-result.json` has SHA-256 `9930359AC4579AA1205C52AF1C652AAE6F41C521CF83E8A7F3201F4E80719922`.
+- `target/infy-sixth-eod-55442/offline-launch-01/launcher-start.json` has SHA-256 `700C113061AED7FFA443FB61A9DCF651EE7E7196680B3E8FC6C510CDA84A9498`.
+- `target/infy-sixth-eod-55442/offline-launch-01/launcher-exit.json` has SHA-256 `1E6CFB7C53DA36758FB1B42AADFE86BB6E18545114BAE5EB59215272D348F538`.
+- `target/infy-sixth-eod-offline-verification.json` has SHA-256 `CFEDAA8CD1E1B7CBCAD4F5DCF493C8B462056C41F4F7F2CFB8FC63FF722F016B`.
+
+Both seal-only receipts passed. The protected 5432 identities and all
+3,166 indexed evidence files matched. Port 55442 stayed stopped with
+unchanged control-file SHA-256
+`15774CB7442A9AFD0522237F5DF7EFDC91CA4A06581F3EAB873DD7A3B1F23CFF`.
+Offline checks used zero database starts, JDBC connections, retries,
+Kite calls or ticket polls. Live trading stayed disabled.
+
+The owner handoff is next. The durable EOD close remains unverified.
+This advances synthetic paper EOD validation for the 1 January 2027
+readiness target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
