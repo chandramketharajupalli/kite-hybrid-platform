@@ -7651,6 +7651,28 @@ trading stayed disabled. The owner handoff is next. The restart
 readback remains pending. This advances synthetic paper restart validation
 for the 1 January 2027 readiness target.
 
+#### Sixth-session INFY fill R2 readback owner handoff verified on 55442 (13 December 2026)
+
+Both saved launcher receipts bind the sealed readback manifest and
+one `VerifyOwnerHandoff` invocation. The launcher verified the owner
+console and dispatched one seal-only recorder. The exit linked the
+start digest and reported `OWNER_HANDOFF_VERIFIED` with exit code zero.
+Both digests and the seal-only recorder PID matched the console output.
+
+- `target/infy-sixth-fill-r2-readback-55442/owner-handoff-01/launcher-start.json` has SHA-256 `09C7141DC2783F5F886AB87554D4DDC12FD5E98D1957FE25B86B7CFE8020DFBF`.
+- `target/infy-sixth-fill-r2-readback-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `A354EEB1CD3F541B4258FC7BCBEB7AF7D619C16B40B52030A944BDC03DEC3A09`.
+- `target/infy-sixth-fill-r2-readback-owner-handoff-verification.json` has SHA-256 `72215079E0066713B08304CC458FB953FAD422C82C7190D9BF46BEFDF86B3431`.
+
+All 201 sealed artifacts and 3,051 indexed evidence files matched,
+including the verified synthetic fill and original readiness rejection.
+Protected 5432 matched, and 55442 stayed stopped with unchanged
+control-file SHA-256
+`53A6B3B8D3050FA459A48A7EFA377646F7BEE641A841FD74A70CA12EEC707282`.
+The execution receipt paths remained empty. The seal-only handoff
+required zero password reads, database starts, JDBC connections, retries,
+Kite calls or ticket polls. Live trading stayed disabled. Verification of
+the post-restart fill state remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
