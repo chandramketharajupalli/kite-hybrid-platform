@@ -7334,6 +7334,25 @@ files matched. 55442 remained stopped with control-file SHA-256
 `179160EC460E67E78C79AE3902DEFBE4A5DC55A239765909F04E43AAC777C85A`.
 The execution paths remained empty. Restart verification remains pending.
 
+#### Sixth-session INFY recovery readback stopped at the password format gate (13 December 2026)
+
+The one owner attempt produced both launcher receipts and a bound
+recorder, cycle, readiness, and workflow chain. Readiness passed once.
+The masked prompt returned `PASSWORD_FORMAT` at checkpoint `PASSWORD`
+before PostgreSQL startup or authentication. The launcher and recorder
+exited with code 2. The cycle recorded `NO_START`, zero database starts,
+and zero JDBC connections or SQL writes.
+
+- `target/infy-sixth-recovery-readback-55442/launch-01/launcher-start.json` has SHA-256 `2BEEE9A47EB010FDFC7DB8775913F95272759301FC9A8F217C2A117A878F182A`.
+- `target/infy-sixth-recovery-readback-55442/launch-01/launcher-exit.json` has SHA-256 `690425A92F0C96D75F884D2D664CD129ECDB017F3D6D20913E79903D7F5DE229`.
+- `target/infy-sixth-recovery-readback-rejected-run-verification.json` has SHA-256 `5020DE4296ABE0C59A9842C8B412D1BB33C4566E9277DD90D987037A080D6C2C`.
+
+55442 remained stopped with unchanged control-file SHA-256
+`179160EC460E67E78C79AE3902DEFBE4A5DC55A239765909F04E43AAC777C85A`.
+Protected 5432, all 205 sealed artifacts, and all 2,731 indexed evidence
+files matched. The attempt recorded zero retries, Kite calls, or ticket
+polls. Live trading stayed disabled. Restart verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
