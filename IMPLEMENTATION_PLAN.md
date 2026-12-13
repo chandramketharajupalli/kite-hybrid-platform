@@ -7353,6 +7353,35 @@ Protected 5432, all 205 sealed artifacts, and all 2,731 indexed evidence
 files matched. The attempt recorded zero retries, Kite calls, or ticket
 polls. Live trading stayed disabled. Restart verification remains pending.
 
+#### Sixth-session INFY recovery readback R2 sealed offline (13 December 2026)
+
+The first readback stopped at `PASSWORD_FORMAT` before startup. Its
+saved receipts matched the pasted output and remain archived. R2 uses
+a fresh seal and separate receipt paths. The readiness dialog still
+precedes the one masked read. The masked prompt now states the input
+format, and offline tests exercised accepted and rejected synthetic
+inputs using the existing password policy.
+
+The readback baseline remains risk and admission revision 17, one
+reserved INFY buy unit with 101.5 reserved cash, zero open units,
+10 fills, 21 journal entries, and the same five dated EOD proofs.
+R2 requires a fresh postmaster and a single read-only JDBC transaction.
+The packet pins all 17 canonical signal and risk receipt hashes.
+
+- `target/infy-sixth-recovery-readback-r2-55442/manifest.json` has SHA-256 `085E85F5894ED31EBCB7511720B8C5164BB511F479CA45B5FF71DEF813E93C26`.
+- `target/infy-sixth-recovery-readback-r2-55442/offline-launch-01/launcher-start.json` has SHA-256 `1916985E343CA24D5412C0E5A2D7E2705B9BED6A8B9231FC336BA192E50E0CBE`.
+- `target/infy-sixth-recovery-readback-r2-55442/offline-launch-01/launcher-exit.json` has SHA-256 `3649D634A8A9DFF5507DE37F4615B6CD6E36826722ACDC7F0E88552B1C8D0E51`.
+- `target/infy-sixth-recovery-readback-r2-handoff-verification.json` has SHA-256 `24331A844C6673BFC9806F24E0DA2213E211954C41DB84234D451350CD4CA4B9`.
+
+Both seal-only receipts passed. All 205 sealed artifacts and
+2,789 indexed evidence files matched. Protected 5432 matched and 55442
+remained stopped with control-file SHA-256
+`179160EC460E67E78C79AE3902DEFBE4A5DC55A239765909F04E43AAC777C85A`.
+The preparation recorded zero database starts, JDBC connections, SQL
+writes, password reads, retries, Kite calls, or ticket polls.
+Live trading stayed disabled. Owner handoff and restart verification
+remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
