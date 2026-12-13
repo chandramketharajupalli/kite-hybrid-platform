@@ -7465,6 +7465,26 @@ The owner handoff is next. This advances synthetic paper-fill validation
 for the 1 January 2027 readiness target. Durable fill verification
 remains pending.
 
+#### Sixth-session synthetic INFY fill handoff receipts absent (13 December 2026)
+
+The owner reported one `VerifyOwnerHandoff` invocation. Both launcher
+receipts were absent from `target/infy-sixth-fill-55442/owner-handoff-01`.
+The handoff audit stopped at
+`FILL_HANDOFF_DIRECTORY_RECEIPT_COUNT`. The execution receipt paths
+were also empty. The handoff and durable fill remain unverified.
+
+An offline audit matched both seal-only receipts, all 203 sealed
+artifacts, 122 compiled dependency pins, and 2,844 indexed evidence
+files. The passive host check matched protected 5432 and found 55442
+stopped with unchanged control-file SHA-256
+`9F07C80F767137D9F8E89959B885BD773C880296AF9DDF7516E2DD7B008D87E0`.
+
+The observation at
+`target/infy-sixth-fill-owner-handoff-observation-01.json` has SHA-256
+`D92F4DEDD54480F20826D3B3B58E592D025F02839E8B45C24D9F097D41DF7F54`.
+The next diagnostic is the fixed output from the original invocation,
+if available.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
