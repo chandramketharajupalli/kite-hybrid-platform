@@ -7904,6 +7904,33 @@ Live trading stayed disabled. The passive host check confirmed that
 55442 was stopped and the protected 5432 process and listeners matched.
 All 3,227 indexed evidence files retained their hashes.
 
+#### Sixth-session INFY exit/EOD replay sealed offline for 55442 (13 December 2026)
+
+The three pasted EOD readback receipt digests matched their saved files.
+Using that revision 20 evidence, the offline replay returned the original
+reducing exit admission (journal sequence 23), fill (sequence 24), and
+sixth dated EOD proof (proof revision 0). It rejected changed admission
+and fill payloads under the same keys. The flat ledger retained 12 fills,
+24 journal entries, all 18 canonical receipt digests, and six dated
+proofs, with zero new fills, journal entries, or proofs.
+
+The first sealed packet exposed a relative fixture path in the
+stopped-cluster preflight. Its seal and receipts were preserved. The
+fresh R2 packet pins the Java working directory to the develop checkout.
+R2 passed Java and PowerShell guard tests, stopped-cluster read-only
+preflight, and both seal-only launcher receipt checks.
+
+- `target/infy-sixth-exit-eod-replay-55442-r2/manifest.json` seals 215 artifacts with SHA-256 `7D4F291D37C827B7130D3D82002F4D7685A9AAB8199A31B3C68954100A620144`.
+- `target/infy-sixth-exit-eod-replay-55442-r2/offline-launch-01/launcher-start.json` has SHA-256 `8AAC27256BF30AE085225F11FE644EE01B8DBAF53082A996BD1A760EE79DCCB2`.
+- `target/infy-sixth-exit-eod-replay-55442-r2/offline-launch-01/launcher-exit.json` has SHA-256 `342B29605B908A2BBA37B02BD4F54A3CBF05407B5C0A5CF04079C5C9400CBAF1`.
+- `target/infy-sixth-exit-eod-replay-offline-verification.json` has SHA-256 `F5DA1181C96A84A2DA008E1EF1B8B09B4F99DA6D2C99B6C1BD747E5BB8718165`.
+
+The 5432 process and listeners matched and all 3,278 indexed evidence
+files verified. Port 55442 stayed stopped with the same control-file hash.
+Offline verification used zero password reads, database starts, JDBC
+connections, SQL writes, retries, Kite calls, or polls. Live trading
+stayed disabled. Durable replay on 55442 remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
