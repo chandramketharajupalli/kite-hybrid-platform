@@ -8939,6 +8939,32 @@ receipts. The duplicate owner-handoff claim left the original
 handoff receipts intact. The readback recorded zero SQL writes,
 retries, Kite calls, or ticket polls. Live trading stayed disabled.
 
+#### Seventh-session synthetic INFY exit and EOD replay packet sealed offline for 55442 (14 December 2026)
+
+The supplied console transcript matched both saved launcher
+receipts and the recorder receipt from the verified seventh-session
+EOD readback.
+
+The offline replay resolved the existing reducing-only exit
+admission, exit fill, and EOD proof. It added zero fills, journal
+entries, or proofs and rejected a conflicting fill with the same
+key. Risk revision 23, the flat ledger, 14 fills, 28 journal
+entries, seven dated EOD proofs, and prior receipt identities all
+matched the verified readback.
+
+- `target/infy-seventh-exit-eod-replay-55442/manifest.json` seals 180 artifacts with SHA-256 `B2BB01DE044B9BB3DBD588D6319748FAC4FA9D645A2E91370C1A3B695D9193B3`.
+- `target/infy-seventh-exit-eod-replay-55442/offline-launch-01/launcher-start.json` has SHA-256 `FB67A08BF6A07C8AACF3FE53DF29043CF3162A4A294FC52BE732CFAB80EA490B`.
+- `target/infy-seventh-exit-eod-replay-55442/offline-launch-01/launcher-exit.json` has SHA-256 `990DD161E0A0967817986906701CE4E4F341776C685ABDC834B9B969C4E905F8`.
+- `target/infy-seventh-exit-eod-replay-offline-verification.json` has SHA-256 `10C58692A9BE09809F1F805A4C4F9473712EC8173D01A4C76CD5B82FD459FF98`.
+
+Both seal-only receipts matched. The cumulative index preserves
+all 4,199 evidence files, including the 58 verified readback
+packet files. 55442 stayed stopped at the same control-file hash
+and protected 5432 matched. This offline work used zero database
+starts, password reads, JDBC connections, writes, retries, Kite
+calls, or ticket polls. Live trading stayed disabled. Owner
+handoff and the read-only restart remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
