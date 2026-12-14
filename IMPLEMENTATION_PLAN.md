@@ -8918,6 +8918,27 @@ used zero database starts, password reads, retries, Kite calls, or
 ticket polls. Live trading stayed disabled. Durable readback
 verification remains pending.
 
+#### Seventh-session synthetic INFY EOD readback verified on 55442 (14 December 2026)
+
+Both Execute receipts matched the sealed readback manifest and
+recorder chain. A new read-only PostgreSQL transaction used the
+corrected seventh-session reader to verify risk revision 23, seven
+dated EOD proofs, 14 unchanged fills, and 28 unchanged journal
+entries. The first six proof hashes and ledger revisions matched.
+The ledger was flat with zero reservations.
+
+- `target/infy-seventh-session-eod-readback-55442/launch-01/launcher-start.json` has SHA-256 `D6ACF6083FFBE41B93AA6F6503301AB3DB027A1FC182F6FBB38479072D03CC3B`.
+- `target/infy-seventh-session-eod-readback-55442/launch-01/launcher-exit.json` has SHA-256 `4B094CC5943FB4C4B61BD199CD9A3E0177AFE98E8A2B29DAD6A560639C6A13E6`.
+- `target/infy-seventh-session-eod-readback-run-verification.json` has SHA-256 `98A5DDAC632CF7B64542A925AB84F9064345FA7A6FD60CBC8ECDD19319F3653D`.
+
+The cycle recorded one startup, one JDBC connection that closed,
+and a verified clean shutdown. The passive check confirmed 55442
+was stopped and protected 5432 matched. The 183 sealed artifacts
+and 4,136 indexed evidence files matched, including the R2 failure
+receipts. The duplicate owner-handoff claim left the original
+handoff receipts intact. The readback recorded zero SQL writes,
+retries, Kite calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
