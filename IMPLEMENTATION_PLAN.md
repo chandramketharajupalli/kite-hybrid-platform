@@ -8806,6 +8806,32 @@ The last verified durable state remains risk revision 22, with six
 EOD proofs, 14 fills, and a flat ledger. Revision 23 and the
 seventh proof remain pending. The execution claim is consumed.
 
+#### Seventh-session synthetic INFY EOD close R2 packet sealed offline for 55442 (14 December 2026)
+
+The original EOD attempt timed out at the masked password prompt
+with zero database starts. Its launch, recorder, readiness, and
+workflow receipts still match the recorded failure. Protected 5432
+matched and 55442 stayed stopped at the saved control-file hash.
+
+The R2 offline rehearsal advanced risk from revision 22 to 23 and
+added the seventh EOD proof. All six earlier proof hashes and
+ledger revisions matched. The 14 fills and 28 journal entries
+stayed unchanged, and the ledger stayed flat with zero reservations.
+Java preflight accepted the fresh R2 run path and rejected missing,
+relative, and original run paths.
+
+- `target/infy-seventh-session-eod-r2-55442/manifest.json` seals 184 artifacts with SHA-256 `42F99EF60563083DCDF472162B451AE9DB691EE2F476DA5AE64A7865B2F74B69`.
+- `target/infy-seventh-session-eod-r2-55442/offline-launch-01/launcher-start.json` has SHA-256 `FA03D2398AE15504E4E559E78CACAE79B7B623490504F7840E7EC9F75175BCEE`.
+- `target/infy-seventh-session-eod-r2-55442/offline-launch-01/launcher-exit.json` has SHA-256 `F02EB9B5AF72FFEF8451A7B38CECA59E0CDCD7A6507B91FDF039ABA1B15F83CE`.
+- `target/infy-seventh-session-eod-r2-offline-verification.json` has SHA-256 `8AADF8B6CCC23F4BF3B0789D58EB61F1965C20AEC4658BDDA4AD1E98380AA04D`.
+
+Both R2 seal-only receipts verified. All 4,072 indexed evidence
+files matched, including 55 original EOD packet files. R2 has fresh
+owner-handoff and execution receipt paths. Offline work used zero
+database starts, password reads, JDBC connections, writes, retries,
+Kite calls, or ticket polls. Live trading stayed disabled. Owner
+handoff and durable EOD verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
