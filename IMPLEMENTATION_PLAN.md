@@ -8480,6 +8480,25 @@ retries, Kite calls, or ticket polls. Live trading stayed disabled.
 Owner handoff and the post-restart readback remain pending under the
 synthetic paper validation work for the 1 January 2027 target.
 
+#### Seventh-session INFY fill readback owner handoff verified (14 December 2026)
+
+The owner ran one seal-only handoff. Both saved launcher receipts
+matched the sealed manifest and tied the same launcher and session to
+the recorder exit. The launcher reported `OWNER_HANDOFF_VERIFIED`
+with exit code 0.
+
+- `target/infy-seventh-session-fill-readback-55442/owner-handoff-01/launcher-start.json` has SHA-256 `E5E705F9DC9933BBA883A2412DFA68E99BCADDEEE1A8DE4BDEBAA84A2DEE04C4`.
+- `target/infy-seventh-session-fill-readback-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `34859EF9FA796FFBEEFA429F77B50DBC7555A9A7C68DFA32C44D059E9499C70B`.
+- `target/infy-seventh-session-fill-readback-owner-handoff-verification.json` has SHA-256 `D84A28BC3BAAF243738ECB74B4651F0B63D8CAD916D1049D042805652B0D5DBC`.
+
+The offline seal receipts, all 173 sealed artifacts, and 3,758
+indexed evidence files matched. Protected 5432 matched and 55442
+stayed stopped at the saved control-file hash. The handoff used zero
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled. The post-restart
+readback of revision 21, one open INFY unit, zero reservations, 13
+fills, and six unchanged EOD proofs remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
