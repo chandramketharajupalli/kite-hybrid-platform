@@ -9140,6 +9140,33 @@ protected 5432 matched its saved process and listeners. The run
 recorded zero retries, Kite calls, or ticket polls. Live trading stayed
 disabled.
 
+#### Eight-session INFY rollover readback sealed offline for 55442 (14 December 2026)
+
+The packet binds the verified rollover in
+`paper_infy_eight_session_20261214` to its saved launcher and recorder
+receipts. The offline preflight verified the archived revision 22 state,
+the `RECOVERY_REQUIRED` denial and rollback, seven dated EOD proofs,
+14 fills, 28 journal entries, and a flat ledger with zero reservations.
+The eighth session has no close proof.
+
+The readback requires a fresh postmaster, a read-only server default,
+one read-only JDBC transaction, and zero SQL writes. It checks the dated
+proofs and ledger against the committed rollover. Independent Java and
+PowerShell tests passed offline, including rejection of changed
+receipts and invalid startup settings.
+
+- `target/infy-eight-session-rollover-readback-55442/manifest.json` seals 220 artifacts with SHA-256 `924D8E046C4FE7BFD5DEBA9FFA77ABD60FFAD7870C43AA3D291BDF77A49697CB`.
+- `target/infy-eight-session-rollover-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `421F189A009CD14D4E0807C473C43F1EDEBF502AB449F095D4715EB2CF8B1768`.
+- `target/infy-eight-session-rollover-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `2F40D7E24BEF338E0C431428B94F3943D58EC8114EF9D457B5CA6BA612D233EC`.
+- `target/infy-eight-session-rollover-readback-offline-verification.json` has SHA-256 `0E5BE9D7DF863B24A1F7DECBE18208102EE786F02D540C01658911526EA9F734`.
+
+Both seal-only receipts verified. Protected 5432 matched, all 4,380
+indexed evidence files matched, and 55442 stayed stopped at its saved
+control-file hash. The offline checks used zero database starts,
+password reads, JDBC connections, SQL writes, retries, Kite calls, or
+ticket polls. Live trading stayed disabled. Owner handoff and fresh
+durable readback verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
