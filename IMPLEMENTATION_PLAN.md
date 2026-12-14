@@ -8533,6 +8533,29 @@ All 173 sealed artifacts and 3,758 indexed evidence files matched.
 The cycle recorded zero SQL writes, retries, Kite calls, or ticket
 polls. Live trading stayed disabled.
 
+#### Seventh-session synthetic INFY exit packet sealed offline for 55442 (14 December 2026)
+
+The saved fill readback and pasted owner transcript agree on risk
+revision 21, one open INFY unit, no reservations, 13 fills, and six
+dated EOD proofs. The offline exit rehearsal applied one reducing-only
+synthetic SELL for that unit at end of day. Risk advanced to 22 and
+the ledger was flat with 14 fills and 28 journal entries. All six
+dated EOD proof hashes and ledger revisions matched.
+
+- `target/infy-seventh-session-exit-55442/manifest.json` seals 187 artifacts with SHA-256 `7530885891334B02D874F1B015BC97FB8C32BBA62203B368D601FBDEA022D52D`.
+- `target/infy-seventh-session-exit-55442/offline-launch-01/launcher-start.json` has SHA-256 `B9E7DE29C28F1CC10E19D84304C6E656F1801B5977B844624EFAA242D4DE22EB`.
+- `target/infy-seventh-session-exit-55442/offline-launch-01/launcher-exit.json` has SHA-256 `B3134B6FCD3FB7B2FD33F99C922551E69E2C2A6918EE57432F6B703166D59773`.
+- `target/infy-seventh-session-exit-offline-verification.json` has SHA-256 `D49BF4C291DF3F3CBA27FC9BEEC9594CC0B55AB137E4BEDE9C0E73540C2F02EB`.
+
+Both seal-only receipts and the stopped-cluster preflight passed.
+All 3,814 indexed evidence files matched, including 48 files
+from the completed fill readback packet. Protected 5432 matched and
+55442 stayed stopped at the saved control-file hash. Offline work
+used zero database starts, password reads, JDBC connections, SQL
+writes, retries, Kite calls, or ticket polls. Live trading stayed
+disabled. The owner handoff and durable exit verification are pending
+for the synthetic paper validation work for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
