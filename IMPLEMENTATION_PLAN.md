@@ -8296,6 +8296,30 @@ control-file hash. The handoff used zero database starts, JDBC
 connections, SQL writes, retries, Kite calls, or polls. Live trading
 stayed disabled. Durable seventh-session recovery remains pending.
 
+#### Seventh-session INFY recovery verified on 55442 (14 December 2026)
+
+The owner ran the sealed recovery once. Both saved execution launcher
+receipts matched the manifest and recorder chain. The launcher
+completed with exit code 0.
+
+- `target/infy-seventh-session-recovery-55442/launch-01/launcher-start.json` has SHA-256 `688B76EC69C2886F29ED30E26E946757869CDA1C5B1513EF37CCE3DB5B0D50C9`.
+- `target/infy-seventh-session-recovery-55442/launch-01/launcher-exit.json` has SHA-256 `9400A00ADD773C33300785B008655216D84249619F31771476885B28FD4B50CB`.
+- `target/infy-seventh-session-recovery-run-verification.json` has SHA-256 `B8168903AF93E079F285E8577183F3A2C0378BF1867619518144F63EFD27A60B`.
+
+A fresh read-only JDBC connection verified durable risk revision 20,
+advanced from 19, and one synthetic INFY BUY reservation for one unit
+with 101.5 in reserved cash. The ledger stayed flat with zero open
+units. It recorded one admission journal entry, bringing the ledger
+revision and journal count to 25. All 12 fills and six date-keyed
+EOD proofs matched the prior evidence.
+
+The cycle recorded one startup, one workflow, and one verified clean
+shutdown. Three JDBC connections closed. The passive host check found
+55442 stopped and the protected 5432 service, process, and listeners
+matched. All 194 sealed artifacts and 3,560 indexed evidence files
+matched. The cycle recorded zero retries, Kite calls, or ticket polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
