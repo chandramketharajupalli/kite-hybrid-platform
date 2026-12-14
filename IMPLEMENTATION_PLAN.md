@@ -8499,6 +8499,19 @@ or ticket polls. Live trading stayed disabled. The post-restart
 readback of revision 21, one open INFY unit, zero reservations, 13
 fills, and six unchanged EOD proofs remains pending.
 
+#### Seventh-session INFY fill readback execution receipts pending (14 December 2026)
+
+The pasted owner handoff matched both saved handoff receipts. The
+one-time read-only restart command was issued. The execution receipt
+paths were empty at the metadata check. The restart and durable
+readback remain unverified.
+
+The passive check found 55442 stopped at the saved post-fill control
+hash, and protected 5432 matched. The offline audit matched all
+173 sealed artifacts and 3,758 indexed evidence files. The record
+`target/infy-seventh-session-fill-readback-execution-observation.json` has SHA-256
+`F14349AC75E828D374A3EC156541FC6B309385B2FC6D7FF30FD976D9ED0563CA`. The owner console result remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
