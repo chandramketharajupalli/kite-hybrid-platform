@@ -8374,6 +8374,26 @@ or ticket polls. Live trading stayed disabled. The post-restart
 readback of revision 20, one INFY paper reservation, 12 fills, and
 six unchanged EOD proofs remains pending.
 
+#### Seventh-session INFY recovery readback verified on 55442 (14 December 2026)
+
+One read-only owner restart verified durable risk revision 20 and
+one reserved synthetic INFY BUY for one unit with 101.5 in reserved
+cash. All 12 fills and six dated EOD proof hashes and ledger revisions
+matched the recovery evidence. The ledger remained flat.
+
+- `target/infy-seventh-session-recovery-readback-55442/launch-01/launcher-start.json` has SHA-256 `A69E3C7AF8659DB59CFB64F862963949D410A61DCA8CA84B1A9FB727F8AE6C2F`.
+- `target/infy-seventh-session-recovery-readback-55442/launch-01/launcher-exit.json` has SHA-256 `DF9CE9107086B2EA5CCADA0F841E10DBB14AD2212514220107C53406C45FEC8A`.
+- `target/infy-seventh-session-recovery-readback-run-verification.json` has SHA-256 `73A873A45F858DBFA31E0B379F626BBE6D2F6770203030DA1A2D78D7974581EB`.
+
+Both execution receipts matched the owner handoff, manifest, and
+recorder chain. The launcher exited with code 0. The server default
+and JDBC transaction were read-only, and the only JDBC connection
+closed. The cycle recorded one startup and one verified clean
+shutdown. A passive check confirmed 55442 was stopped and protected
+5432 matched. All 174 sealed artifacts and 3,636 indexed evidence
+files matched. The cycle recorded zero SQL writes, retries, Kite
+calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
