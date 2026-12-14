@@ -8899,6 +8899,25 @@ real JDBC connections, writes, retries, Kite calls, or ticket
 polls. Live trading stayed disabled. Owner handoff and durable
 readback remain pending.
 
+#### Seventh-session synthetic INFY EOD readback owner handoff verified (14 December 2026)
+
+One owner-console run verified the read-only packet seal. Both
+saved handoff receipts match the manifest and bind the same
+launcher and recorder processes. The launcher returned exit code 0.
+
+- `target/infy-seventh-session-eod-readback-55442/owner-handoff-01/launcher-start.json` has SHA-256 `DAACBDCA7EEC1E88971CDCFA8C4789A75B5D3CDE34213DBFE883B34297A8EF5F`.
+- `target/infy-seventh-session-eod-readback-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `BE39EE0A59CD8662074F937E4246F01044FCD9A35EB3313FA51DFA8B02DCE337`.
+- `target/infy-seventh-session-eod-readback-owner-handoff-verification.json` has SHA-256 `EE7A0A67FACD2C9BCD713EB6E3400923F4A4441610A9A9B132CCC751F0532F4A`.
+
+The 183 sealed artifacts, all 4,136 indexed evidence files, and
+both offline seal receipts matched. The corrected account binding,
+full offline reader regression, and prior R2 failure receipts
+matched. Protected 5432 matched and 55442 stayed stopped at the
+saved control-file hash. Execution paths remain unused. The handoff
+used zero database starts, password reads, retries, Kite calls, or
+ticket polls. Live trading stayed disabled. Durable readback
+verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
