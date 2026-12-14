@@ -8320,6 +8320,29 @@ matched. All 194 sealed artifacts and 3,560 indexed evidence files
 matched. The cycle recorded zero retries, Kite calls, or ticket polls.
 Live trading stayed disabled.
 
+#### Seventh-session INFY recovery readback sealed offline for 55442 (14 December 2026)
+
+The saved recovery receipts and owner transcript agree on durable risk
+revision 20, one synthetic INFY BUY reservation for one unit, and
+101.5 in reserved cash. The offline readback tests bind that state,
+12 fills, and all six dated EOD proof hashes and ledger revisions.
+The future readback requires one read-only JDBC connection and checks
+both the server default and transaction read-only settings.
+
+- `target/infy-seventh-session-recovery-readback-55442/manifest.json` seals 174 artifacts with SHA-256 `E25BC4DD4D8427B76195F2C36A28C8F52AA2560DC510F6C3DD7F8378838451AD`.
+- `target/infy-seventh-session-recovery-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `3B4013D7B39C344CBADE7CE84F0A9C117A2DC9B66624139917285CBBCA37F72F`.
+- `target/infy-seventh-session-recovery-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `FEF815959F02758A8B55D51F2787BFF06D48819E82496797414D1819D8E62FAB`.
+- `target/infy-seventh-session-recovery-readback-offline-verification.json` has SHA-256 `7B049329F87A4D7B58081BB1E9B7AF8D5ADAAB7A71A9040D6F082C409F573DC1`.
+
+Both seal-only receipts and the stopped-cluster preflight passed.
+The 3,636 indexed evidence files matched, including all 69 files in
+the completed recovery packet. Protected 5432 matched, and 55442
+stayed stopped with the same control-file hash. Offline work used
+zero database starts, password reads, JDBC connections, SQL writes,
+retries, Kite calls, or ticket polls. Live trading stayed disabled.
+Owner handoff and the post-restart readback remain pending as part of
+the synthetic paper durability work for the 1 January 2027 target.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
