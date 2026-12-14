@@ -8248,6 +8248,36 @@ process and listeners matched. All 3,507 indexed evidence files
 matched, including the original packet. R2 recorded zero SQL writes,
 retries, Kite calls, or polls. Live trading stayed disabled.
 
+#### Seventh-session INFY recovery packet sealed offline for 55442 (14 December 2026)
+
+The pasted R2 manifest, launcher, and recorder digests matched the
+saved revision 19 readback. The in-memory seventh-session recovery
+advanced risk to revision 20 and reserved one synthetic INFY BUY unit.
+The 12 fills and all six dated EOD proof hashes and ledger revisions
+matched the prior readback. The one new journal entry was the
+reservation. Open units remained zero.
+
+Java and PowerShell offline guards checked the exact archived recovery
+gate, proof identities, and stopped-cluster startup options. The
+rehearsal rejected an altered proof and a second application without
+changing the ledger, and an injected pre-commit failure rolled back the
+recovery and reservation together.
+
+- `target/infy-seventh-session-recovery-55442/manifest.json` seals 194 artifacts with SHA-256 `1FC45F4B68B17A8F634C9A937D3B659BFD1794E851D9F0BDE7AA532C9171C34E`.
+- `target/infy-seventh-session-recovery-55442/offline-launch-01/launcher-start.json` has SHA-256 `AB0F60C2752DE7C77D4193EFC9BADDEF078D27B8EA6D9798F766EBF670CF23E2`.
+- `target/infy-seventh-session-recovery-55442/offline-launch-01/launcher-exit.json` has SHA-256 `B24C123BC2575C505F86718236DB75FB3AF5F519A2411E533C90C8504AF9AAC7`.
+- `target/infy-seventh-session-recovery-offline-verification.json` has SHA-256 `3C9782A33E8D600E722FF20F115BA1396E6FA8615286C77699DB4EA729E2DA9D`.
+
+The first candidate preflight stopped at a missing PowerShell path
+resolver. The rejected manifest was archived and the resolver restored
+in the runner and recorder. The corrected stopped-cluster preflight
+and both seal-only receipts passed. Protected 5432 matched, all 3,560
+indexed evidence files matched, and 55442 stayed stopped with the
+same control-file hash. Offline work used zero password reads,
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+or polls. Live trading stayed disabled. Durable recovery remains
+pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
