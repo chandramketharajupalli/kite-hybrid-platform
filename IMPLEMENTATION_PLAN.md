@@ -8512,6 +8512,27 @@ hash, and protected 5432 matched. The offline audit matched all
 `target/infy-seventh-session-fill-readback-execution-observation.json` has SHA-256
 `F14349AC75E828D374A3EC156541FC6B309385B2FC6D7FF30FD976D9ED0563CA`. The owner console result remains pending.
 
+#### Seventh-session INFY fill readback verified on 55442 (14 December 2026)
+
+One read-only owner restart verified durable risk revision 21, one
+open INFY unit, zero reservations, and all 13 fills and 26 journal
+entries. All six dated EOD proof hashes and ledger revisions matched
+the saved fill execution. The readback also verified the 20 retained
+receipt digests.
+
+- `target/infy-seventh-session-fill-readback-55442/launch-01/launcher-start.json` has SHA-256 `DAE8DDF6AC5171C82A1B08B6D066488C43DDAC9A778CF0A0706103414B572F65`.
+- `target/infy-seventh-session-fill-readback-55442/launch-01/launcher-exit.json` has SHA-256 `77AFB638017B724AD255DC878C1B7BFEFBA62D6F651961AB3077599611392594`.
+- `target/infy-seventh-session-fill-readback-run-verification.json` has SHA-256 `F9698F928C5914951B56BF2CC9F065744F695CCC34360B1D4158515901B1A041`.
+
+Both execution receipts matched the manifest, handoff, and recorder
+chain. The launcher exited with code 0. The server default and
+transaction were read-only. One JDBC connection opened and closed.
+The cycle recorded one startup and one verified clean shutdown.
+The passive check found 55442 stopped and protected 5432 matched.
+All 173 sealed artifacts and 3,758 indexed evidence files matched.
+The cycle recorded zero SQL writes, retries, Kite calls, or ticket
+polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
