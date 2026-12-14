@@ -9199,6 +9199,36 @@ packet and stop before startup.
 
 - `target/infy-eight-session-rollover-readback-owner-handoff-history-observation.json` has SHA-256 `8334F6236B9346845D6E541B62E3CE0DF6EB1E6A64F52234BCA17A6EDFDD9BC7`.
 
+#### Eight-session INFY rollover readback R2 sealed offline for 55442 (14 December 2026)
+
+R2 binds the verified eight-session rollover and preserves the original
+unverified readback packet. The original handoff had no saved receipts.
+Both of the owner's history checks returned `NO_MATCH`.
+
+Offline verification matched risk revision 22, the `RECOVERY_REQUIRED`
+gate and rollback, seven dated EOD proofs, 14 fills, 28 journal entries,
+and a flat ledger with zero reservations. The eighth session has no
+close proof. The sealed startup settings require a read-only server
+default, and the readback verifies the setting inside its transaction.
+
+The R2 launcher emits `INFY_EIGHT_SESSION_ROLLOVER_READBACK_R2_ENTRY_BEGIN`
+before claiming a receipt path. The offline seal, owner handoff,
+execution, recorder, and runtime paths are distinct from the original.
+The offline tests verified the new run directory binding and rejected the
+original run directory.
+
+- `target/infy-eight-session-rollover-readback-55442-r2/manifest.json` seals 225 artifacts with SHA-256 `67D59BC221EDE9B4E13A64AEF4EDC1FD4D88E4CB9C7A9D9C70C3E4AA337281D9`.
+- `target/infy-eight-session-rollover-readback-55442-r2/offline-launch-01/launcher-start.json` has SHA-256 `4894301F786856C641203B2BA382F19FABDC76847FF8FCB2A7DA5BE9FB66A30E`.
+- `target/infy-eight-session-rollover-readback-55442-r2/offline-launch-01/launcher-exit.json` has SHA-256 `807CF7CD3ED21A095B50833305889658760B3E36ADD45AE2AAC2F425974CD60E`.
+- `target/infy-eight-session-rollover-readback-r2-offline-verification.json` has SHA-256 `E464B6C7138BB9EC87B56712783AD49015B50E5760E8DBD5C92CFEE587B41730`.
+
+Both R2 seal-only receipts verified. Protected 5432 matched, all 4,417
+indexed evidence files matched, and 55442 stayed stopped at its saved
+control-file hash. The offline checks used zero database starts,
+password reads, JDBC connections, SQL writes, retries, Kite calls, or
+ticket polls. Live trading stayed disabled. The R2 handoff and fresh
+durable readback remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
