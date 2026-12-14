@@ -9314,6 +9314,26 @@ password reads, JDBC connections, SQL writes, retries, Kite calls, or
 ticket polls. Live trading stayed disabled. Durable recovery remains
 unverified.
 
+#### Eighth-session INFY recovery verified on 55442 (14 December 2026)
+
+The single approved recovery advanced the retained synthetic INFY account
+from risk revision 22 to 23 and reserved one paper BUY unit. A fresh
+read-only transaction verified the reservation and preserved all 14 fills
+and seven dated EOD proof hashes and ledger revisions. The ledger’s
+position stayed flat. The reservation added one journal entry, for 29
+total, and there was no eighth-session close proof.
+
+- `target/infy-eighth-session-recovery-55442/launch-01/launcher-start.json` has SHA-256 `9538E175321FD3DC94AFD2A9D169CC7D9960F5E6675D9F2E304BFD12A87888F6`.
+- `target/infy-eighth-session-recovery-55442/launch-01/launcher-exit.json` has SHA-256 `B285FA4ECD82858DCC0D657601F8E0F565BA85B9318BE30887BB47A10F622D88`.
+- `target/infy-eighth-session-recovery-run-verification.json` has SHA-256 `251A0FA19BA3FBAA0F2D567DA28E124679DCA51B0738BE311E21290434A91BEB`.
+
+Both saved execution receipts matched the manifest and recorder chain.
+The cycle recorded one startup, one workflow, and a clean stop matching
+the PostgreSQL log. All JDBC connections closed. Protected 5432 and
+all 4,469 indexed evidence files matched, and the final passive check
+found 55442 stopped. The run recorded zero retries, Kite calls, or
+ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
