@@ -8343,6 +8343,18 @@ retries, Kite calls, or ticket polls. Live trading stayed disabled.
 Owner handoff and the post-restart readback remain pending as part of
 the synthetic paper durability work for the 1 January 2027 target.
 
+#### Seventh-session INFY recovery readback owner handoff receipts pending (14 December 2026)
+
+The one-time seal-only owner command was issued. The receipt directory
+was empty at the metadata check, so the owner handoff and post-restart
+readback remain unverified. The offline audit verified both seal
+receipts, 174 sealed artifacts, and 3,636 indexed evidence files.
+
+The passive check found 55442 stopped at the saved control-file hash
+and protected 5432 matched. The observation is saved in
+`target/infy-seventh-session-recovery-readback-owner-handoff-observation.json` with SHA-256 `1FBB233DAAC48BE03376779CFAC7B1C62B6D155668FC63FC19EF344C46900E7C`. The pending owner
+console result is the next input for receipt verification.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
