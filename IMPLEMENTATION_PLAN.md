@@ -9115,6 +9115,31 @@ hash. There were zero password reads, database starts, JDBC connections,
 SQL writes, retries, Kite calls, or ticket polls. Live trading stayed
 disabled. Durable rollover verification remains pending.
 
+#### Eight-session INFY rollover verified on 55442 (14 December 2026)
+
+The one approved synthetic rollover completed in the fresh
+`paper_infy_eight_session_20261214` database. The committed portfolio
+matched the offline rehearsal at risk revision 22. The 8 December entry
+was denied with `RECOVERY_REQUIRED`. The gate rolled back with no
+candidate receipts left behind, and emergency stop and risk halt stayed on.
+
+A fresh read-only transaction verified seven dated EOD proofs,
+14 fills, 28 journal entries, zero open units, and zero reservations.
+There was no eighth-session close proof. The seven proof ledger
+revisions were 4, 8, 12, 16, 20, 24, and 28.
+
+- `target/infy-eight-session-rollover-55442/launch-01/launcher-start.json` has SHA-256 `94C0BE7B46F518098155F02D965264DE3485500EC0DFC01E77BF9DBB528C8BC3`.
+- `target/infy-eight-session-rollover-55442/launch-01/launcher-exit.json` has SHA-256 `C52A2ED05B2080F61E9AE1ED49EB6479F29B90A23A4E33C6D44A64333F9B7179`.
+- `target/infy-eight-session-rollover-run-verification.json` has SHA-256 `834B6CBD83450C31BDC72095AE8D14B901966E3339BA07F71479F06C59E27100`.
+
+Both saved launcher receipts matched the manifest and recorder chain.
+The cycle recorded one startup, one workflow and one verified clean
+shutdown. Both earlier receipt pairs and all 4,307 indexed evidence
+files matched. The passive check confirmed 55442 was stopped and
+protected 5432 matched its saved process and listeners. The run
+recorded zero retries, Kite calls, or ticket polls. Live trading stayed
+disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
