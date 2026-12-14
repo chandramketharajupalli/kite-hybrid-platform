@@ -8223,6 +8223,31 @@ used zero database starts, JDBC connections, SQL writes, retries, Kite
 calls, or polls. Live trading stayed disabled. Durable R2 readback
 remains pending.
 
+#### Seven-session INFY rollover readback R2 verified on 55442 (14 December 2026)
+
+One read-only restart confirmed risk revision 19, 12 unchanged fills,
+24 journal entries, all six dated EOD proofs, and a flat ledger with
+zero open units and reservations. The archived `RECOVERY_REQUIRED`
+denial and rollback matched the saved rollover. The fresh snapshot
+confirmed that the recovery gate held and neither candidate receipt
+persisted.
+
+- `target/infy-seven-session-rollover-readback-55442-r2/launch-01/launcher-start.json` has SHA-256 `62296F149437EF29F6491AB3B4A953002D1879D0D4597933CC15573C32DB6BF3`.
+- `target/infy-seven-session-rollover-readback-55442-r2/launch-01/launcher-exit.json` has SHA-256 `60C19A8C49C3351F9ED7EBD350419170E23064961A23CEE625B9A8B30430BA57`.
+- `target/infy-seven-session-rollover-readback-r2-run-verification.json` has SHA-256 `362E4D9E492EDB8C7AC6B67649DFCFA85575DE35E88112E47669A394CA2C18B9`.
+
+Both saved execution receipts and the clean shutdown verified. Server
+and transaction read-only mode held and the single JDBC connection
+closed. The handoff ran in Windows session 2 and execution ran in
+session 3. The sealed launcher verified the same owner account in
+both. The corrected detached audit checks chronology across launches
+and session continuity within each launch.
+
+The passive check confirmed 55442 was stopped and protected 5432's
+process and listeners matched. All 3,507 indexed evidence files
+matched, including the original packet. R2 recorded zero SQL writes,
+retries, Kite calls, or polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
