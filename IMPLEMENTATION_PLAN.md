@@ -8574,6 +8574,29 @@ database starts, JDBC connections, SQL writes, retries, Kite calls,
 or ticket polls. Live trading stayed disabled. Durable exit
 verification remains pending.
 
+#### Seventh-session synthetic INFY exit stopped before startup (14 December 2026)
+
+Both saved execution launcher receipts and their recorder and cycle
+digests matched. The launcher exited with code 2. The readiness
+dialog had been accepted, and the Java child exited at the password
+gate. The cycle recorded zero password timer starts, database starts,
+workflows, or shutdowns. The last verified state remains risk
+revision 21 with one open INFY unit.
+
+The sealed Java argument file omitted `paper.fixture.runRoot`. The
+worker requires this property in Execute mode before reading the
+password. Artifact-only preflight skipped that gate. The consumed
+packet and its receipts remain preserved.
+
+Protected 5432 matched, and 55442 was stopped with the same
+control-file hash. All 187 sealed artifacts and 3,814 indexed evidence
+files matched. There were zero retries, Kite calls, or ticket polls.
+Live trading stayed disabled. The next step is to seal a fresh exit
+packet offline with the correct run path and test that binding before
+another owner attempt.
+
+- `target/infy-seventh-session-exit-failed-run-verification.json` has SHA-256 `A11B3254DBD75C5996D0A581C6B3A36F062C01E525E56473C07F56532BF61175`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
