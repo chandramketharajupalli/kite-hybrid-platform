@@ -8597,6 +8597,34 @@ another owner attempt.
 
 - `target/infy-seventh-session-exit-failed-run-verification.json` has SHA-256 `A11B3254DBD75C5996D0A581C6B3A36F062C01E525E56473C07F56532BF61175`.
 
+#### Seventh-session synthetic INFY exit R2 sealed offline for 55442 (14 December 2026)
+
+The original packet's saved failure receipts remain intact. The
+pasted `ALREADY_USED` marker shows the repeat command stopped at
+claim. The original failed before the password timer or database
+startup. The last verified database state is revision 21 with one
+open INFY unit.
+
+R2 binds the Java launch arguments to the fresh R2 run directory.
+Actual Java preflight rejects missing or incorrect run paths and
+accepts the corrected binding. The offline exit rehearsal still
+advances risk from 21 to 22 with a single reducing-only EOD sell,
+a flat ledger, 14 fills, 28 journal entries, and six unchanged dated
+EOD proofs.
+
+- `target/infy-seventh-session-exit-r2-55442/manifest.json` seals 189 artifacts with SHA-256 `306B41D269EB2B24BD8148E703593319BD95FC5BE713813CE4883602FE070459`.
+- `target/infy-seventh-session-exit-r2-55442/offline-launch-01/launcher-start.json` has SHA-256 `496F6EF70DD23F69A77B2E7A398112FD0C17523913D1EB07F71F70C56AC21532`.
+- `target/infy-seventh-session-exit-r2-55442/offline-launch-01/launcher-exit.json` has SHA-256 `7563EAE4005512EEF5DFF34A2D2CF0DAE3AE8DBABEF43626C27895318F3C6DC1`.
+- `target/infy-seventh-session-exit-r2-offline-verification.json` has SHA-256 `F69F6044157ECFFA0DC563A6B6AB8F4CF6759482A38874C5432CABBEEF85DDEF`.
+
+Both offline seal receipts and stopped-cluster preflight passed. All
+3,876 indexed evidence files matched, including 57 files from the
+original exit packet. Protected 5432 matched and 55442 stayed stopped
+at the saved control-file hash. Offline work used zero database starts,
+password reads, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled. R2 owner handoff and
+durable exit verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
