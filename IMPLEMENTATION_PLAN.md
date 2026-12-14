@@ -9334,6 +9334,36 @@ all 4,469 indexed evidence files matched, and the final passive check
 found 55442 stopped. The run recorded zero retries, Kite calls, or
 ticket polls. Live trading stayed disabled.
 
+#### Eighth-session INFY recovery readback sealed offline for 55442 (14 December 2026)
+
+The new read-only packet binds the saved recovery receipts to risk
+revision 23 and one reserved synthetic INFY BUY unit. The offline
+verification matched 14 fills, 29 journal entries, seven unchanged
+dated EOD proofs, and zero open units. The eighth session had no
+close proof.
+
+The saved recovery report rounded an older postmaster timestamp. The
+new packet records the exact value from the original R2 postmaster
+receipt and preserves the existing report. The current recovery
+postmaster timestamp and the rest of the saved audit matched.
+
+The readback requires one fresh PostgreSQL process, a read-only
+server default, and one read-only JDBC transaction. Java and
+PowerShell offline tests checked the receipt digests, proof identities,
+run-directory binding, and startup settings.
+
+- `target/infy-eighth-session-recovery-readback-55442/manifest.json` seals 245 artifacts with SHA-256 `37F900C21940D494F8F8D57AF510FB8F62B0064B30A57885D2417DD6D7EFB596`.
+- `target/infy-eighth-session-recovery-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `BBF8272044ABA28C0621DA2FCF05C0A0EF24088012B8788DB2AD6B4E20F52212`.
+- `target/infy-eighth-session-recovery-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `B2C487FED3193D2FE85BD0C330CE5B92E8B4EF61C8DA1DEFAF7A16CD6B1880B7`.
+- `target/infy-eighth-session-recovery-readback-offline-verification.json` has SHA-256 `FDEBD8035F1E604D2166F3A805DDC07FBBB6FE1320DF39191F354965956B4018`.
+
+Both seal-only receipts passed. Protected 5432 and all 4,541 indexed
+evidence files matched. 55442 stayed stopped with the same control-file
+hash. Offline verification used zero database starts, password reads,
+JDBC connections, SQL writes, retries, Kite calls, or ticket polls.
+Live trading stayed disabled. Owner handoff and fresh durable readback
+verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
