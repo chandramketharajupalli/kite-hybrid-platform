@@ -8355,6 +8355,25 @@ and protected 5432 matched. The observation is saved in
 `target/infy-seventh-session-recovery-readback-owner-handoff-observation.json` with SHA-256 `1FBB233DAAC48BE03376779CFAC7B1C62B6D155668FC63FC19EF344C46900E7C`. The pending owner
 console result is the next input for receipt verification.
 
+#### Seventh-session INFY recovery readback owner handoff verified (14 December 2026)
+
+One `VerifyOwnerHandoff` completed in the owner console. Both saved
+launcher receipts match the sealed manifest and bind the same
+launcher, session, and recorder exit. The exit recorded
+`OWNER_HANDOFF_VERIFIED` with code 0.
+
+- `target/infy-seventh-session-recovery-readback-55442/owner-handoff-01/launcher-start.json` has SHA-256 `91A853E89224C2278B86F8AABAF9576A5A6AB946A4D2561097619820EF743C4B`.
+- `target/infy-seventh-session-recovery-readback-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `E08F227064AE94B4E7824D405CABEECAF2F394FCAF6BF2E58D5EB78FCD9B77D0`.
+- `target/infy-seventh-session-recovery-readback-owner-handoff-verification.json` has SHA-256 `5BAFF7E73DF058FAB3723FC1646C9A4EDADA815793BB2703E9D78546301A4061`.
+
+The offline seal receipts, 174 sealed artifacts, and 3,636 indexed
+evidence files matched. Protected 5432 matched and 55442 stayed
+stopped at the same control-file hash. The handoff used zero
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled. The post-restart
+readback of revision 20, one INFY paper reservation, 12 fills, and
+six unchanged EOD proofs remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
