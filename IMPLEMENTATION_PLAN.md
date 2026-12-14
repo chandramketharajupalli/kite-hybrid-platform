@@ -8657,6 +8657,22 @@ artifacts and 3,876 indexed evidence files. The observation report
 `target/infy-seventh-session-exit-r2-execution-observation.json` has SHA-256
 `0B945F42CB99A3D9A6117B5FDC0A976866844F11D2D017862329D36CBC47BCD6`. The owner console result remains pending.
 
+#### Seventh-session INFY exit R2 timed out before startup (14 December 2026)
+
+The pasted R2 launcher and recorder digests matched the saved receipts
+and cycle. The corrected Java run-root binding verified. The readiness
+dialog reached its 60-second deadline, so the launcher exited with
+code 2. The password timer and PostgreSQL startup never began. The
+last verified state remains risk revision 21 with one open INFY unit,
+so the seventh-session EOD close remains pending.
+
+55442 was stopped at the saved control-file hash. Protected 5432,
+the original failed attempt, all 189 sealed R2 artifacts, and 3,876
+indexed evidence files matched. There were zero retries, Kite calls,
+or ticket polls. Live trading stayed disabled.
+
+- `target/infy-seventh-session-exit-r2-failed-run-verification.json` has SHA-256 `962DF4BC6D8E9376F6F9DEBDA4DB4AF0D660EDABC651AFFB1630D9C1EDB8623C`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
