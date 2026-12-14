@@ -9248,6 +9248,26 @@ handoff used zero password reads, database starts, JDBC connections,
 SQL writes, retries, Kite calls, or ticket polls. Live trading stayed
 disabled. The fresh readback remains pending.
 
+#### Eight-session INFY rollover readback R2 verified on 55442 (14 December 2026)
+
+A fresh PostgreSQL restart verified the committed INFY ledger in one
+read-only JDBC transaction. Risk revision 22, the `RECOVERY_REQUIRED`
+gate and rollback, seven dated EOD proofs, 14 fills, and 28 journal
+entries matched the saved rollover. The ledger was flat with zero open
+units and reservations. The attempted eighth-session entry left no
+receipts, and the eighth session had no close proof.
+
+- `target/infy-eight-session-rollover-readback-55442-r2/launch-01/launcher-start.json` has SHA-256 `235EFE44D15B32CA4C21DD57EB1E50223DA9190D68B8354386CC327B44396DBD`.
+- `target/infy-eight-session-rollover-readback-55442-r2/launch-01/launcher-exit.json` has SHA-256 `2EB2B502C1B1F6BF2ACC6696EC51519A8D6BD4C9ED9CD3D4DA76B072C734C09A`.
+- `target/infy-eight-session-rollover-readback-r2-run-verification.json` has SHA-256 `66BA78608CFB5A16352A6CB471DD9C4F3B88D04A702CEBB9DBA7BAC72FB49447`.
+
+Both saved launcher receipts matched the manifest and recorder chain.
+The cycle recorded one startup, one workflow, and one verified clean
+shutdown. The JDBC connection closed, and the run recorded zero SQL
+writes, retries, Kite calls, or ticket polls. Live trading stayed
+disabled. 55442 was stopped at the final check. The original readback
+packet, protected 5432, and all 4,417 indexed evidence files matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
