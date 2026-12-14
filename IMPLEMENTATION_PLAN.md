@@ -8556,6 +8556,24 @@ writes, retries, Kite calls, or ticket polls. Live trading stayed
 disabled. The owner handoff and durable exit verification are pending
 for the synthetic paper validation work for the 1 January 2027 target.
 
+#### Seventh-session synthetic INFY exit owner handoff verified (14 December 2026)
+
+The owner ran one seal-only handoff. Both saved launcher receipts
+matched the sealed manifest and tied the launcher and session to the
+recorder exit. The launcher reported `OWNER_HANDOFF_VERIFIED` with
+exit code 0.
+
+- `target/infy-seventh-session-exit-55442/owner-handoff-01/launcher-start.json` has SHA-256 `9F624C55F04AE3E3D0B5367D0578FC68597C4662A9E95F2E9CAAC75246D7FEE9`.
+- `target/infy-seventh-session-exit-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `BF7BF8B0F0914072352B379B5E3763E3BFF867C99FB130B9189570AEB11C1AAA`.
+- `target/infy-seventh-session-exit-owner-handoff-verification.json` has SHA-256 `F4D1E060477923374C8C9B4E15B7741E41071D8AADB6BE79DBB76A0FED571CAF`.
+
+The offline seal receipts, 187 sealed artifacts, and 3,814 indexed
+evidence files matched. Protected 5432 matched and 55442 stayed
+stopped at the saved control-file hash. The handoff used zero
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled. Durable exit
+verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
