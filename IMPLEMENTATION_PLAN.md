@@ -8768,6 +8768,23 @@ database starts, password reads, JDBC connections, SQL writes,
 retries, Kite calls, or ticket polls. Live trading stayed disabled.
 Owner handoff and durable EOD verification remain pending.
 
+#### Seventh-session synthetic INFY EOD close owner handoff verified (14 December 2026)
+
+One owner-console run verified the EOD packet seal. Both saved
+handoff receipts match the sealed manifest and bind the same
+launcher and recorder processes. The launcher returned code 0.
+
+- `target/infy-seventh-session-eod-55442/owner-handoff-01/launcher-start.json` has SHA-256 `C2CCEE97392DE68196E4F987C8D44B6C8247BCE90E65831AE317DEF86C492DDB`.
+- `target/infy-seventh-session-eod-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `6A12B9520D7DBAA3A59BC345F088A7A2473E99EC108BF0EC3A2DF48CC875AE6F`.
+- `target/infy-seventh-session-eod-owner-handoff-verification.json` has SHA-256 `8584E90851086DDD1A37F87A0F7ABA1215FE3D9B0E5EECD32CF58CB0217F7F65`.
+
+The 184 sealed artifacts, 4,012 indexed evidence files, and both
+offline seal receipts matched. Protected 5432 matched and 55442
+stayed stopped at the saved control-file hash. Execution receipt
+paths remain unused. This run recorded zero database starts,
+password reads, retries, Kite calls, or ticket polls. Live trading
+stayed disabled. The durable EOD close remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
