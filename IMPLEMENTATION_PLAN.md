@@ -8721,6 +8721,27 @@ The handoff used zero database starts, JDBC connections, SQL writes,
 retries, Kite calls, or ticket polls. Live trading stayed disabled.
 Durable exit verification remains pending.
 
+#### Seventh-session synthetic INFY exit R3 verified on 55442 (14 December 2026)
+
+One owner run verified the corrected R3 Java run path and the
+reducing-only synthetic EOD exit. A fresh read-only JDBC connection
+verified risk revision 22 and a flat ledger with zero reservations,
+14 fills, and 28 journal entries. All six dated EOD proof hashes and
+ledger revisions matched the pre-exit readback.
+
+- `target/infy-seventh-session-exit-r3-55442/launch-01/launcher-start.json` has SHA-256 `2FB5ABD3907B24E685AE1C003A5E5FC3869FEA2DD7DC18DD56DB4EA6AF948A6A`.
+- `target/infy-seventh-session-exit-r3-55442/launch-01/launcher-exit.json` has SHA-256 `2D09C1EDB9F53B025B5A77DDBEB432BE00EBEFFE15500F45EA6DCDD9410E7787`.
+- `target/infy-seventh-session-exit-r3-run-verification.json` has SHA-256 `0E01C6D5A771B20F41CCEE3C3EF61142724CF4C910067337B5E17295748D9D50`.
+
+Both execution receipts matched the R3 manifest, owner handoff, and
+recorder chain, and the launcher exited with code 0. The cycle
+recorded one startup and one verified clean shutdown. All three
+JDBC connections closed, and the passive check confirmed 55442 was
+stopped. Protected 5432, both previous failed attempts, 189 sealed R3
+artifacts, and 3,943 indexed evidence files matched. The cycle
+recorded zero retries, Kite calls, or ticket polls. Live trading
+stayed disabled. The seventh-session EOD close remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
