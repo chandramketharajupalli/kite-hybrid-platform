@@ -8965,6 +8965,25 @@ starts, password reads, JDBC connections, writes, retries, Kite
 calls, or ticket polls. Live trading stayed disabled. Owner
 handoff and the read-only restart remain pending.
 
+#### Seventh-session synthetic INFY exit and EOD replay owner handoff verified (14 December 2026)
+
+One owner-console run verified the read-only replay packet seal.
+Both saved handoff receipts match the supplied console lines and the manifest. They bind the same
+launcher and recorder processes. The launcher returned exit code 0.
+
+- `target/infy-seventh-exit-eod-replay-55442/owner-handoff-01/launcher-start.json` has SHA-256 `F93B050A667A5923542BDCFB82BB4012D7C77000BF061C0D1D2AB3B75311B1BA`.
+- `target/infy-seventh-exit-eod-replay-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `F5401178BC21F55D436CCA35F4550A0F67FD046A7CB21AB01050805F64C61CEC`.
+- `target/infy-seventh-exit-eod-replay-owner-handoff-verification.json` has SHA-256 `DB1BF6ABA2007E9126C98A614619FE9296E102EB3F67A3090B6B4024AA029922`.
+
+The 180 sealed artifacts, all 4,199 indexed evidence files, both
+offline seal receipts, and the original readback receipts matched.
+The offline replay witness still shows zero duplicate fills,
+journal entries, or proofs. Protected 5432 matched and 55442
+stayed stopped at the saved control-file hash. The execution paths
+remain unused. The handoff used zero database starts, password
+reads, retries, Kite calls, or ticket polls. Live trading stayed
+disabled. The read-only restart remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
