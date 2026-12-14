@@ -8742,6 +8742,32 @@ artifacts, and 3,943 indexed evidence files matched. The cycle
 recorded zero retries, Kite calls, or ticket polls. Live trading
 stayed disabled. The seventh-session EOD close remains pending.
 
+#### Seventh-session synthetic INFY EOD close packet sealed offline for 55442 (14 December 2026)
+
+The saved R3 exit receipts still verify risk revision 22, a flat
+ledger with 14 fills and 28 journal entries, and all six dated EOD
+proofs. The reported repeat command stopped at launch claim. The
+successful R3 exit receipts remained byte-for-byte intact.
+
+The offline EOD close advanced risk to revision 23 and wrote one
+seventh-session proof in the rehearsal. The 14 fills and 28 journal
+entries matched the pre-close ledger, which stayed flat. All six old
+proof hashes and revisions matched. Java preflight verified the
+fresh EOD run path and rejected missing or incorrect paths.
+
+- `target/infy-seventh-session-eod-55442/manifest.json` seals 184 artifacts with SHA-256 `CC872DAE6C3544A8880C5F5476BA6B189210ECAE5120B7DB20B030E804FFDE56`.
+- `target/infy-seventh-session-eod-55442/offline-launch-01/launcher-start.json` has SHA-256 `A8C4535B7BB5E3B59421F204DE39AEBD98A7D583BF8C473F0D5FC31FF6D47AE8`.
+- `target/infy-seventh-session-eod-55442/offline-launch-01/launcher-exit.json` has SHA-256 `07D72D9370545B5C427DD31CE4886CEE75FE34367CC81C062E366E8058C15F93`.
+- `target/infy-seventh-session-eod-offline-verification.json` has SHA-256 `54AB83D4668B662E36BFA1CA0928CA8C1CB50F917FED7A03AC1BB0C28078E5D4`.
+
+Both seal-only receipts and stopped-cluster preflight passed. All
+4,012 indexed evidence files matched, including 64 files in the
+completed R3 exit packet. Protected 5432 matched and 55442 stayed
+stopped at the saved control-file hash. Offline work used zero
+database starts, password reads, JDBC connections, SQL writes,
+retries, Kite calls, or ticket polls. Live trading stayed disabled.
+Owner handoff and durable EOD verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
