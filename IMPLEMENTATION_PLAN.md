@@ -9066,6 +9066,37 @@ stopped and protected 5432 matched. All 168 sealed artifacts and
 replay receipts. The run recorded zero SQL writes, retries, Kite
 calls, or ticket polls. Live trading stayed disabled.
 
+#### Eight-session INFY rollover sealed offline for 55442 (14 December 2026)
+
+The pasted seventh-session post-replay transcript matched both launcher
+receipts and the recorder exit. The new synthetic fixture reproduced
+the seven closes and advanced risk from revision 21 to 22 at the
+8 December rollover. The INFY entry candidate returned
+`RECOVERY_REQUIRED`. The gate rolled back with neither candidate
+receipt retained. Emergency stop and risk halt stayed on.
+
+The offline ledger was flat with 14 fills, 28 journal entries, zero
+open units, and zero reservations. Seven date-filtered EOD proofs for
+27 and 30 November and 1–4 and 7 December matched ledger revisions 4, 8,
+12, 16, 20, 24, and 28. There was no eighth-session close proof.
+
+The packet binds all 13 migrations. A future approved rollover uses
+`paper_infy_eight_session_20261214` with its own account and restricted
+role. The independent Java reader and PowerShell guards passed offline.
+Both seal-only receipts matched the launcher and recorder. The owner
+handoff and durable rollover verification remain pending.
+
+- `target/infy-eight-session-rollover-55442/manifest.json` seals 244 artifacts with SHA-256 `173D3134332C0A94E85019427262DBBA5ECEE503A63626222D86324C30B7D498`.
+- `target/infy-eight-session-rollover-55442/offline-launch-01/launcher-start.json` has SHA-256 `B894CE29E8632EF2A9A3577B8E077E9FCE00ACA109B2E1A3062EB739942728A9`.
+- `target/infy-eight-session-rollover-55442/offline-launch-01/launcher-exit.json` has SHA-256 `EA636517A0F0DA77E00DF61B064D360B2D759C8EF34B2DED0DC5461FD2B8E5F9`.
+- `target/infy-eight-session-rollover-offline-verification.json` has SHA-256 `35AA639CFD11B8C963D64629C68BD65CB8F612D7FE2C25AA94D2F5C73A33E4FE`.
+
+All 4,307 indexed evidence files matched. Protected 5432 matched its
+saved process and listeners. The 55442 cluster stayed stopped with its
+control-file hash preserved. The verification used zero database starts,
+password reads, JDBC connections, SQL writes, retries, Kite calls, or
+ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
