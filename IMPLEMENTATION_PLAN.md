@@ -8984,6 +8984,26 @@ remain unused. The handoff used zero database starts, password
 reads, retries, Kite calls, or ticket polls. Live trading stayed
 disabled. The read-only restart remains pending.
 
+#### Seventh-session synthetic INFY exit and EOD replay verified on 55442 (14 December 2026)
+
+Both Execute receipts matched the replay manifest and recorder
+chain. A fresh read-only PostgreSQL transaction matched the
+verified seventh-session ledger at risk revision 23 with 14
+fills, 28 journal entries, seven dated EOD proofs, and zero
+open units or reservations. The saved offline replay witness
+showed zero duplicate fills, journal entries, or proofs.
+
+- `target/infy-seventh-exit-eod-replay-55442/launch-01/launcher-start.json` has SHA-256 `911CED8A05F3A28ADE81CE384779C2F1DF2B4CBE0EDFF414DD06F679E9183C1B`.
+- `target/infy-seventh-exit-eod-replay-55442/launch-01/launcher-exit.json` has SHA-256 `7A58BAA775BFA5051D2EED7EDA5B53E0AC32A31D4C6B8A49FDC0727670EBB854`.
+- `target/infy-seventh-exit-eod-replay-run-verification.json` has SHA-256 `978B2C9C4BA4003AB463285BA35E73C8C19999F8DF1A32D5B6DE84D1C95E6819`.
+
+The cycle recorded one startup, one JDBC connection that closed,
+and a verified clean shutdown. The passive check confirmed 55442
+was stopped and protected 5432 matched. All 180 sealed artifacts and
+4,199 indexed evidence files matched, including the previous
+readback receipts. The run recorded zero SQL writes, retries, Kite
+calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
