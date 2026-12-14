@@ -8785,6 +8785,27 @@ paths remain unused. This run recorded zero database starts,
 password reads, retries, Kite calls, or ticket polls. Live trading
 stayed disabled. The durable EOD close remains pending.
 
+#### Seventh-session synthetic INFY EOD close stopped before startup (14 December 2026)
+
+The owner run passed readiness and reached the masked password
+prompt. The prompt timed out with `LOCAL_PASSWORD_TIMEOUT`.
+The launcher returned exit code 2. Both saved execution receipts
+match the sealed manifest and the recorder’s failed cycle.
+
+- `target/infy-seventh-session-eod-55442/launch-01/launcher-start.json` has SHA-256 `706ED168F5D978DCB59257EC94334B9B84A640F1820034D5242A379BB8E381DA`.
+- `target/infy-seventh-session-eod-55442/launch-01/launcher-exit.json` has SHA-256 `0AA43C31D2150FE82B8DC539E2552749D44ADF3CF7CA7C8B269AD41BEDA76DA3`.
+- `target/infy-seventh-session-eod-failure-verification.json` has SHA-256 `9AFE3115F9508BD8FCCAA3AF6905567A5D2BEF95076CA05D0B9716601C2F299F`.
+
+The cycle recorded zero database starts, JDBC connections, SQL
+writes, retries, Kite calls, or ticket polls. Live trading stayed
+disabled. The passive check confirmed that 55442 stayed stopped
+with the same control-file hash. Protected 5432, the 184 sealed
+artifacts, and 4,012 indexed evidence files matched.
+
+The last verified durable state remains risk revision 22, with six
+EOD proofs, 14 fills, and a flat ledger. Revision 23 and the
+seventh proof remain pending. The execution claim is consumed.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
