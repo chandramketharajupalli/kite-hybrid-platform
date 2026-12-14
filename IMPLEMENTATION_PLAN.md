@@ -8850,6 +8850,30 @@ This handoff used zero database starts, password reads, retries,
 Kite calls, or ticket polls. Live trading stayed disabled.
 Durable EOD verification remains pending.
 
+#### Seventh-session synthetic INFY EOD close R2 stopped after readback rejection (14 December 2026)
+
+Both saved R2 execution receipts matched the console transcript.
+The close transaction returned after PostgreSQL commit and its
+projection matched the sealed expectation of revision 23, seven
+EOD proofs, 14 unchanged fills, 28 unchanged journal entries, and
+a flat ledger. The separate read-only verification failed with
+`N40_READONLY_STORAGE_REJECTED`. The sealed R2 classpath selected
+a reader whose account guard was bound to the sixth-session
+fixture. The launcher returned exit code 2. The durable ledger
+and proof checks remain unverified.
+
+- `target/infy-seventh-session-eod-r2-55442/launch-01/launcher-start.json` has SHA-256 `CBE1D6B1FAC56FD51B20BB5765E0C9BA0D9AFA363D795F2B460FF52EC5C95AB1`.
+- `target/infy-seventh-session-eod-r2-55442/launch-01/launcher-exit.json` has SHA-256 `8F083A68C9FDC56D8A4987D7485E61EEDDC3CE2C025CD34FC355F3D0E7ACC154`.
+- `target/infy-seventh-session-eod-r2-failure-verification.json` has SHA-256 `FE3AB10A9A70A4B001D349AC79BF469906B02DB5E50F847C794819DC5D93C691`.
+
+The cycle recorded one startup and one verified clean shutdown.
+All three JDBC connections closed. The passive check confirmed
+that 55442 stopped and protected 5432 matched. All 184 sealed
+artifacts and 4,072 indexed evidence files matched, including the
+original timeout evidence. The cycle recorded zero retries, Kite
+calls, or ticket polls. Live trading stayed disabled. The R2
+execution claim is consumed.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
