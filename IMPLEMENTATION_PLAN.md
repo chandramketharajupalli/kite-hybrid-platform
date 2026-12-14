@@ -9268,6 +9268,33 @@ writes, retries, Kite calls, or ticket polls. Live trading stayed
 disabled. 55442 was stopped at the final check. The original readback
 packet, protected 5432, and all 4,417 indexed evidence files matched.
 
+#### Eighth-session INFY recovery packet sealed offline for 55442 (14 December 2026)
+
+The pasted R2 rollover readback matched both saved launcher receipts and
+the recorder exit. In the in-memory rehearsal, explicit recovery took the
+retained synthetic INFY account from risk revision 22 to 23 and reserved
+one paper BUY unit. The 14 fills and seven dated EOD proofs were unchanged.
+The reservation added one journal entry, for 29 total. The position stayed
+flat, and there was no eighth-session close proof.
+
+The offline tests verified the recovery and reservation together,
+including rollback after an injected pre-commit failure. They also
+rejected a changed proof and a duplicate application without altering the
+ledger. The new packet binds the archived R2 readback and has its own
+entry marker and receipt paths.
+
+- `target/infy-eighth-session-recovery-55442/manifest.json` seals 247 artifacts with SHA-256 `20110B264B882AC63AD58573B6485BBD9A2B2440348EA5F005A1F5B680A60591`.
+- `target/infy-eighth-session-recovery-55442/offline-launch-01/launcher-start.json` has SHA-256 `7310A4566881B01CB8738CD8FB26A0DA121B027BB907C37B75D6F09ADD8A34A4`.
+- `target/infy-eighth-session-recovery-55442/offline-launch-01/launcher-exit.json` has SHA-256 `EF0FE502C74206922AD44C138186C7FB358A3186B65661D8F61BE1B1C458A27E`.
+- `target/infy-eighth-session-recovery-offline-verification.json` has SHA-256 `48C6C87F9FC554F4D1C2A8BC50DA2846DF520C3A74D53CBDF94F5776A07EE98F`.
+
+The stopped-cluster preflight and both seal-only receipts passed.
+Protected 5432 matched, all 4,469 indexed evidence files matched, and
+55442 stayed stopped with the same control-file hash. The offline checks
+used zero database starts, password reads, JDBC connections, SQL writes,
+retries, Kite calls, or ticket polls. Live trading stayed disabled.
+Owner handoff and durable recovery verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
