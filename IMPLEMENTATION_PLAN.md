@@ -8702,6 +8702,25 @@ password reads, JDBC connections, SQL writes, retries, Kite calls,
 or ticket polls. Live trading stayed disabled. R3 owner handoff
 and durable exit verification remain pending.
 
+#### Seventh-session synthetic INFY exit R3 owner handoff verified (14 December 2026)
+
+One seal-only owner handoff completed. Both saved launcher receipts
+matched the R3 manifest and bound the same launcher and session to
+the recorder exit. The launcher reported `OWNER_HANDOFF_VERIFIED`
+with exit code 0. The sealed R3 run path and readiness deadline
+checks matched.
+
+- `target/infy-seventh-session-exit-r3-55442/owner-handoff-01/launcher-start.json` has SHA-256 `AFEC4E8DA545B0B4844BC57EEE340F907D60A0DC4434DE548C63C56E80DC306C`.
+- `target/infy-seventh-session-exit-r3-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `3839A6221461D80352181F5691C8A57CEE2ADF345FC388AC99DBD16E4D26E4AE`.
+- `target/infy-seventh-session-exit-r3-owner-handoff-verification.json` has SHA-256 `0859E2577DB4E47FF89505E8557EF2A3843A66A96942B83A3EDBB034AC4A1B7F`.
+
+Both earlier failed attempts, the R3 offline receipts, 189 sealed
+artifacts, and 3,943 indexed evidence files matched. Protected 5432
+matched and 55442 stayed stopped at the saved control-file hash.
+The handoff used zero database starts, JDBC connections, SQL writes,
+retries, Kite calls, or ticket polls. Live trading stayed disabled.
+Durable exit verification remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
