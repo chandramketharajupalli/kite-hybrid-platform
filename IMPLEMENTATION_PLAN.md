@@ -8644,6 +8644,19 @@ The handoff used zero database starts, JDBC connections, SQL writes,
 retries, Kite calls, or ticket polls. Live trading stayed disabled.
 Durable exit verification remains pending.
 
+#### Seventh-session INFY exit R2 execution receipts pending (14 December 2026)
+
+The saved R2 owner handoff, corrected Java run path, and original
+failed archive verified. The one-time R2 synthetic exit command was
+issued. The execution receipt paths were empty at the metadata
+check, so the durable exit remains unverified.
+
+The passive check found 55442 stopped at the saved control hash and
+protected 5432 matched. The offline audit matched 189 sealed
+artifacts and 3,876 indexed evidence files. The observation report
+`target/infy-seventh-session-exit-r2-execution-observation.json` has SHA-256
+`0B945F42CB99A3D9A6117B5FDC0A976866844F11D2D017862329D36CBC47BCD6`. The owner console result remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
