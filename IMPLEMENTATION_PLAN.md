@@ -9167,6 +9167,21 @@ password reads, JDBC connections, SQL writes, retries, Kite calls, or
 ticket polls. Live trading stayed disabled. Owner handoff and fresh
 durable readback verification remain pending.
 
+#### Eight-session INFY rollover readback handoff remains unverified (14 December 2026)
+
+The owner reported one `VerifyOwnerHandoff` invocation. The expected
+handoff directory contained neither launcher receipt. The saved offline
+seal pair still matched. The execution, recorder, and runtime directories
+were empty. Both the owner handoff and the fresh durable readback remain
+unverified.
+
+The passive check found 55442 stopped with the same control-file hash.
+Protected 5432 matched its saved process and listeners. Existing evidence
+was preserved. The next evidence is the original console's launcher BEGIN
+and RECEIPT lines or its fixed error.
+
+- `target/infy-eight-session-rollover-readback-owner-handoff-observation.json` has SHA-256 `1C79F8D660574FCA1E986B7CDBF3F301FE04530CEA69E740BFD4B62D69235680`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
