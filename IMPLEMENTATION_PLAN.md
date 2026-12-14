@@ -9229,6 +9229,25 @@ password reads, JDBC connections, SQL writes, retries, Kite calls, or
 ticket polls. Live trading stayed disabled. The R2 handoff and fresh
 durable readback remain pending.
 
+#### Eight-session INFY rollover readback R2 owner handoff verified (14 December 2026)
+
+One owner-console handoff verified the R2 readback seal. The two saved
+receipts bind the manifest, launcher, recorder, and owner console
+session. The launcher recorded `OWNER_HANDOFF_VERIFIED` and exited
+with code 0.
+
+- `target/infy-eight-session-rollover-readback-55442-r2/owner-handoff-01/launcher-start.json` has SHA-256 `3D220BCD6AA25E1CED6E884EA78A6A561A6B3826BF6BF0D062E3093595E838D8`.
+- `target/infy-eight-session-rollover-readback-55442-r2/owner-handoff-01/launcher-exit.json` has SHA-256 `39C099578736B17AE7B314C4BB5E25A398CC98EB4142633038AC60CA3DCE202E`.
+- `target/infy-eight-session-rollover-readback-r2-owner-handoff-verification.json` has SHA-256 `32E83A2B995B2B8710F88EBE1A47BDEE1EDEA4121789D25100AC7E3B8ADAB226`.
+
+Both offline seal receipts, all 225 sealed artifacts, and 4,417
+indexed evidence files matched. The original packet and history
+observations were preserved. The protected 5432 process and listeners
+matched, and 55442 stayed stopped with the same control-file hash. The
+handoff used zero password reads, database starts, JDBC connections,
+SQL writes, retries, Kite calls, or ticket polls. Live trading stayed
+disabled. The fresh readback remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
