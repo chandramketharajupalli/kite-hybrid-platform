@@ -8874,6 +8874,31 @@ original timeout evidence. The cycle recorded zero retries, Kite
 calls, or ticket polls. Live trading stayed disabled. The R2
 execution claim is consumed.
 
+#### Seventh-session synthetic INFY EOD readback packet sealed offline for 55442 (14 December 2026)
+
+The readback binds the seventh-session account to its read-only
+repository. The full reader ran against mock JDBC rows on the
+sealed classpath. The old sixth-session binding rejected the
+seventh-session account, and the corrected binding verified risk
+revision 23, seven dated EOD proofs, 14 unchanged fills, 28
+unchanged journal entries, and a flat ledger. The first six proof
+hashes and ledger revisions matched.
+
+- `target/infy-seventh-session-eod-readback-55442/manifest.json` seals 183 artifacts with SHA-256 `175472EC5264C9D7CD297911B37BA7BD6CC391A79C5C728A2480965DB65D95D2`.
+- `target/infy-seventh-session-eod-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `49B4656BDD637CEA62ED074D5BC13BAFC2A7323AD8487D10B841AEF49EA207E5`.
+- `target/infy-seventh-session-eod-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `C6E7C339E6B7D959DE5E8A5FA52F2E9E07B1EC34B237F3EF6B1D807531658AA0`.
+- `target/infy-seventh-session-eod-readback-offline-verification.json` has SHA-256 `EACFC72BD14B87CD7ACF2FD435E53E135E27639BCEC2047549EFE218023CE614`.
+
+Both seal-only receipts matched. The R2 failure receipts,
+including the clean shutdown, still match. The cumulative index
+preserves all 4,136 evidence files, including all 59 R2 packet
+files. Read-only startup and Java run-path checks passed. 55442
+stayed stopped at the R2 control-file hash and protected 5432
+matched. Offline work used zero database starts, password reads,
+real JDBC connections, writes, retries, Kite calls, or ticket
+polls. Live trading stayed disabled. Owner handoff and durable
+readback remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
