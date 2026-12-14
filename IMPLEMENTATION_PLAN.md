@@ -8278,6 +8278,24 @@ database starts, JDBC connections, SQL writes, retries, Kite calls,
 or polls. Live trading stayed disabled. Durable recovery remains
 pending.
 
+#### Seventh-session INFY recovery owner handoff verified (14 December 2026)
+
+One `VerifyOwnerHandoff` completed in the owner console. The saved
+launcher start and exit receipts agree on the manifest, launcher
+identity, session, and recorder exit. The exit recorded
+`OWNER_HANDOFF_VERIFIED` with code 0. Both earlier seal-only receipts
+matched.
+
+- `target/infy-seventh-session-recovery-55442/owner-handoff-01/launcher-start.json` has SHA-256 `C9E2FDD7AE2769F2CAEFED087CABB60C0BCF7E0F40E6C7E1E331C00F6801D76A`.
+- `target/infy-seventh-session-recovery-55442/owner-handoff-01/launcher-exit.json` has SHA-256 `107C6C767B9EF438352DA8D029A8E9AA434E3C65455EFC97C4654BC186ECAF27`.
+- `target/infy-seventh-session-recovery-owner-handoff-verification.json` has SHA-256 `2F26DFC7C7DC428E541C4ECBFF3AEC859D728F53EA0411322D45DD4C2EB75C07`.
+
+All 194 sealed artifacts and 3,560 indexed evidence files matched.
+Protected 5432 matched, and 55442 remained stopped with the same
+control-file hash. The handoff used zero database starts, JDBC
+connections, SQL writes, retries, Kite calls, or polls. Live trading
+stayed disabled. Durable seventh-session recovery remains pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
