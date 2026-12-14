@@ -9182,6 +9182,23 @@ and RECEIPT lines or its fixed error.
 
 - `target/infy-eight-session-rollover-readback-owner-handoff-observation.json` has SHA-256 `1C79F8D660574FCA1E986B7CDBF3F301FE04530CEA69E740BFD4B62D69235680`.
 
+#### Eight-session INFY rollover readback handoff history had no match (14 December 2026)
+
+The owner returned to the PowerShell prompt. Both the in-session and
+saved history checks returned `NO_MATCH` for the sealed readback handoff.
+Both offline seal receipts matched, and the handoff, launch, recorder,
+and runtime directories were empty. The cause of the missing receipts
+remains undetermined. The handoff and fresh durable readback remain
+unverified.
+
+The passive check confirmed 55442 was stopped at the same control-file
+hash, and protected 5432 matched its saved process and listeners.
+The next safe step is to seal a separate R2 read-only packet offline
+with fresh receipt paths and an entry marker. Preserve the original
+packet and stop before startup.
+
+- `target/infy-eight-session-rollover-readback-owner-handoff-history-observation.json` has SHA-256 `8334F6236B9346845D6E541B62E3CE0DF6EB1E6A64F52234BCA17A6EDFDD9BC7`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
