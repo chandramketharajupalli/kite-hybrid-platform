@@ -8673,6 +8673,35 @@ or ticket polls. Live trading stayed disabled.
 
 - `target/infy-seventh-session-exit-r2-failed-run-verification.json` has SHA-256 `962DF4BC6D8E9376F6F9DEBDA4DB4AF0D660EDABC651AFFB1630D9C1EDB8623C`.
 
+#### Seventh-session synthetic INFY exit R3 sealed offline for 55442 (14 December 2026)
+
+The pasted R2 timeout matched the saved launcher, recorder, and
+cycle receipts. R2 stopped before the password timer and PostgreSQL
+startup. The last verified state is risk revision 21 with one open
+INFY unit. The original exit and R2 archives remain preserved.
+
+R3 has a fresh run directory and separate receipt paths. Java
+preflight verified the exact R3 path and rejected missing, old, and
+relative paths. The readiness dialog retains its 60-second window
+and the masked password prompt retains its separate 150-second
+window. The offline exit rehearsal again advanced risk to revision
+22 with one reducing-only EOD sell, a flat ledger with 14 fills and
+28 journal entries, and all six dated EOD proof hashes and ledger
+revisions preserved.
+
+- `target/infy-seventh-session-exit-r3-55442/manifest.json` seals 189 artifacts with SHA-256 `31BF2E3448672E391B5BA6331D7CC140A175808057D973868004EE8F7AB99878`.
+- `target/infy-seventh-session-exit-r3-55442/offline-launch-01/launcher-start.json` has SHA-256 `00A83814F7062C5D7F850D3061BB13B34647236930CB075887E24E9618E9593C`.
+- `target/infy-seventh-session-exit-r3-55442/offline-launch-01/launcher-exit.json` has SHA-256 `C6EEFC34B59A559A7837D78939CA26A13EF3E6B8067BC08316098432AC662341`.
+- `target/infy-seventh-session-exit-r3-offline-verification.json` has SHA-256 `9F60FEC27B7F040B352E377127241CA58EF37FBA342AD6D490D3E757A9710F21`.
+
+Both seal-only receipts and stopped-cluster preflight passed. All
+3,943 indexed evidence files matched, including 59 files from the
+R2 packet. Protected 5432 matched and 55442 stayed stopped at the
+saved control-file hash. Offline work used zero database starts,
+password reads, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled. R3 owner handoff
+and durable exit verification remain pending.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
