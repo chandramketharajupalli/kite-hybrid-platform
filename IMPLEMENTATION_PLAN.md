@@ -8436,6 +8436,27 @@ database starts, JDBC connections, SQL writes, retries, Kite calls,
 or ticket polls. Live trading stayed disabled. Durable fill
 verification remains pending.
 
+#### Seventh-session synthetic INFY fill verified on 55442 (14 December 2026)
+
+The owner ran the sealed synthetic fill once. The fresh read-only
+JDBC verification matched risk revision 21, one open INFY unit, and a
+consumed reservation. There were 13 fills and 26 journal entries.
+All six dated EOD proof hashes and ledger revisions matched the
+verified pre-fill readback.
+
+- `target/infy-seventh-session-fill-55442/launch-01/launcher-start.json` has SHA-256 `AF61A05D8CA42F878A5A196FBA265DD97ED9C079C3923A7A7900D874108F2971`.
+- `target/infy-seventh-session-fill-55442/launch-01/launcher-exit.json` has SHA-256 `6DC1649F9C89BC016C224F0BC7D374DB98963A161253E41272BADD2DB514DB0E`.
+- `target/infy-seventh-session-fill-run-verification.json` has SHA-256 `69CEDF4AA53AE8F607E4977A6B983217C83D7FD35AB94DB2635924DE0248E17B`.
+
+Both saved execution receipts matched the manifest, owner handoff,
+and recorder chain. The launcher exited with code 0. The cycle
+recorded one startup and one verified clean shutdown. All three JDBC
+connections closed. The passive check found 55442 stopped, and
+protected 5432 matched. All 183 sealed artifacts and 3,693 indexed
+evidence files matched. The cycle recorded zero retries, Kite calls,
+or ticket polls. Live trading stayed disabled. The synthetic paper
+fill is ready for a separate post-restart readback.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
