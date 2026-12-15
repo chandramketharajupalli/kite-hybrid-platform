@@ -9403,6 +9403,24 @@ handoff used zero database starts, password reads, JDBC connections,
 SQL writes, retries, Kite calls, or ticket polls. Live trading stayed
 disabled.
 
+#### Eighth-session INFY recovery readback verified on the rebound runtime (15 December 2026)
+
+One read-only restart of 55442 verified risk revision 23 and one reserved
+synthetic INFY BUY unit. All 14 fills and seven dated EOD proofs matched
+the saved recovery. The ledger had 29 journal entries and zero open
+units. There was no eighth-session close proof.
+
+- `target/infy-eighth-session-recovery-readback-55442-rebound/launch-01/launcher-start.json` has SHA-256 `49AD35D75D54A70B578A7087279DD8E086BA3DC3A7D2095ED390F259CD005152`.
+- `target/infy-eighth-session-recovery-readback-55442-rebound/launch-01/launcher-exit.json` has SHA-256 `26E37559499F37E18723CA9B3CBD02F09CEF4B47EBC1EB67E5D4A577B321E19B`.
+- `target/infy-eighth-session-recovery-readback-rebound-run-verification.json` has SHA-256 `905E99AFEEDA80EF845E8E30519DA1217B54A2B4450657CC8251BB7D212125E9`.
+
+Both saved execution receipts matched the manifest and recorder chain.
+The server default and the single JDBC transaction were read-only. The
+connection closed, and the saved shutdown log matched the one clean
+stop. Protected 5432, the original packet, and all 4,578 indexed
+evidence files matched. The cycle recorded zero SQL writes, retries,
+Kite calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
