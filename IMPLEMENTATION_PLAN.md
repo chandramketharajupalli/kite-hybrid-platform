@@ -9493,6 +9493,25 @@ The owner handoff and durable fill remain unverified. The next
 step in synthetic paper validation for the 1 January 2027 target
 is the rebound owner handoff.
 
+#### Rebound eighth-session INFY fill handoff receipts missing (15 December 2026)
+
+The owner reported one `VerifyOwnerHandoff` attempt. The rebound
+`owner-handoff-01` directory contained neither required launcher
+receipt. The handoff and durable fill remain unverified. The sealed
+PowerShell path was present and its executable hash matched. The
+execution receipt paths were empty.
+
+The offline audit matched both seal-only receipts, 249 sealed
+artifacts, all 4,634 indexed evidence entries, and the original
+packet snapshot. 55442 remained stopped at the same control-file
+hash, and the protected 5432 service, postmaster, and listeners
+matched. The checks started no database or launcher.
+
+- `target/infy-eighth-session-fill-rebound-owner-handoff-receipt-check.json` has SHA-256 `FF1F291B189CE19FEED8CFB1DC7802FB9686949B760926E10FE6FAC9A7D6FB98`.
+
+The original console markers or fixed error are needed to identify
+where the reported handoff stopped.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
