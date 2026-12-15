@@ -9749,6 +9749,28 @@ matched. The handoff had zero database starts, password reads,
 JDBC connections, SQL writes, retries, Kite calls, or ticket polls.
 Live trading stayed disabled.
 
+#### Eighth-session synthetic INFY fill R3 verified on 55442 (16 December 2026)
+
+One owner-approved R3 fill completed in the retained disposable
+55442 cluster. Both saved execute launcher receipts and the recorder
+exit matched the pasted console hashes. The saved cycle and
+PostgreSQL log confirmed a clean shutdown.
+
+The fresh read-only JDBC verification confirmed risk revision 24,
+one open INFY unit, zero reservations, 15 fills, 30 journal entries,
+and seven unchanged dated EOD proofs. The fill consumed one
+reservation and added one fill.
+
+- `target/infy-fill-r3/launch-01/launcher-start.json` has SHA-256 `12A8F07E9A536D108B007556D8D95360F104F7ADD083B409E9571645978A59E7`.
+- `target/infy-fill-r3/launch-01/launcher-exit.json` has SHA-256 `7EFAE81F4ADE630085CAD70E822DF890C660332DCF1A63F712FBD086D11F8FD8`.
+- `target/infy-eighth-session-fill-r3-execute-verification.json` has SHA-256 `5DB84F74ECA75BF00FFBDE371657F226FC0A43BE53CA15643F0EEC22811E3D82`.
+
+The original, rebound, and R2 packets, the R3 handoff receipts, and
+all 4,634 indexed evidence entries matched. 55442 ended stopped under
+the same system identifier with the updated control-file hash. The
+protected 5432 process and listener identities matched. The run used
+zero retries, Kite calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
