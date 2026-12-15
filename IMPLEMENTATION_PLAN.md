@@ -9364,6 +9364,27 @@ JDBC connections, SQL writes, retries, Kite calls, or ticket polls.
 Live trading stayed disabled. Owner handoff and fresh durable readback
 verification remain pending.
 
+#### Eighth-session INFY recovery readback rebound to the installed runtime (15 December 2026)
+
+A runtime update removed the PowerShell path pinned by the original
+readback packet. The installed PowerShell executable and all three
+sealed dependencies matched their original SHA-256 hashes. A new packet
+binds the installed path and has independent receipt paths. The
+original packet, its seal receipts, and its execution paths were preserved.
+
+The offline preflight verified read-only startup options and the saved
+recovery state at revision 23 with one INFY reservation, 14 fills, and
+seven unchanged EOD proofs. Both rebound seal-only receipts matched.
+Protected 5432 and all 4,578 indexed evidence files verified. 55442
+stayed stopped with the same control-file hash.
+
+- `target/infy-eighth-session-recovery-readback-55442-rebound/manifest.json` seals 250 artifacts with SHA-256 `3BB622714BB2C8CA194DA3AF0D6E0E76FB44FC8462BEA9429AF9D5B0DE6CD84C`.
+- `target/infy-eighth-session-recovery-readback-55442-rebound/offline-launch-01/launcher-start.json` has SHA-256 `5D3A82FECBED70DAEDE54F1CDCBACC554E88C725B95C84C27CDDCF8D9971869D`.
+- `target/infy-eighth-session-recovery-readback-55442-rebound/offline-launch-01/launcher-exit.json` has SHA-256 `0C33E4F00FF116995C5E4B0C472FE112949E509A951D27E5B4D3E3DCB92C7C0E`.
+- `target/infy-eighth-session-recovery-readback-rebound-offline-verification.json` has SHA-256 `3DA913E4B066348184C332C3175AA6C5F95B37B1515BD11B182754427F6E4E1D`.
+
+The rebound seal left the durable readback unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
