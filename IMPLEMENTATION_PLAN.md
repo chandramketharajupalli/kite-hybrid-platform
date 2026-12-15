@@ -9446,6 +9446,23 @@ used zero database starts, password reads, JDBC connections, SQL writes,
 retries, Kite calls, or ticket polls. Live trading stayed disabled.
 Owner handoff and durable fill verification remain pending.
 
+#### Eighth-session INFY fill handoff receipts missing (15 December 2026)
+
+The owner reported one `VerifyOwnerHandoff` attempt. The sealed
+`owner-handoff-01` directory had neither `launcher-start.json` nor
+`launcher-exit.json`. The handoff and durable fill remain unverified.
+The execution receipt directories were empty at the metadata check.
+
+The packet's PowerShell package path was missing. The installed
+`v26-1214-906-0` package matched all four sealed PowerShell
+dependency hashes. The hash check matched all 243 manifest entries
+and 4,634 indexed evidence entries using those installed copies.
+55442 was stopped with the same cluster control-file hash, and the
+protected 5432 service, postmaster, and listeners matched. The check
+used no launcher or database connection.
+
+- `target/infy-eighth-session-fill-owner-handoff-receipt-check.json` has SHA-256 `C425228E464A42380156C6215D3768EE87707FFE44C367402DAB924DC3B8BE37`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
