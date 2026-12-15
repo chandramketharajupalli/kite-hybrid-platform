@@ -9572,6 +9572,26 @@ The next diagnostic is a version check of the pinned PowerShell
 executable from the original console. It invokes no probe or fill
 script and uses no receipt path.
 
+#### Eighth-session INFY owner console returned the pinned PowerShell version (15 December 2026)
+
+The owner supplied `PowerShell 7.7.0` from the version-only command.
+That matches the pinned executable's version. The probe receipt and
+the rebound handoff and execution receipts were still absent. The
+probe, rebound handoff, and durable fill remain unverified.
+
+Both offline seal receipts, 249 sealed artifacts, all 4,634 indexed
+evidence entries, and the original packet snapshot matched. 55442
+was stopped with the baseline control-file hash, and protected 5432
+process and listener identities matched.
+
+A separate read-only `-File` check passed under the pinned binary in
+automation. It prints an entry marker and fixed console metadata.
+The owner-console check is pending. The check writes no receipts,
+opens no database connections, and invokes no probe or fill launcher.
+
+- `target/infy-s8-file-check.ps1` has SHA-256 `DC70FFB11DD08705F4A38FD5151CEE84A3496FFBEC62E7155489929E17D88C2F`.
+- `target/infy-eighth-session-fill-console-version-verification.json` has SHA-256 `CB07CD256B31BFF3F7ED119E104F4A57F49773E01BCB5F5C6D3E7E5D3C6AE1EB`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
