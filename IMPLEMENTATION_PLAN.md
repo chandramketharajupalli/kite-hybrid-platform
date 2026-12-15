@@ -9512,6 +9512,27 @@ matched. The checks started no database or launcher.
 The original console markers or fixed error are needed to identify
 where the reported handoff stopped.
 
+#### Rebound eighth-session INFY fill handoff history had no match (15 December 2026)
+
+The owner reported `Session=NO_MATCH` and `Saved=NO_MATCH` for
+`INFY_EIGHTH_SESSION_FILL_REBOUND_HANDOFF_HISTORY`. The rebound
+handoff receipt directory was empty. The owner handoff and durable
+fill remain unverified.
+
+Both offline seal receipts, all 249 manifest entries, all 4,634
+indexed evidence entries, and the original packet snapshot matched.
+55442 remained stopped with its baseline control-file hash, and
+protected 5432 process and listener identities matched.
+
+A standalone console probe passed preflight under the current sealed
+PowerShell binary. It has its own one-use receipt path outside both
+fill packets. The next step is to run the probe once from the owner
+console and match its printed digest to its receipt. No fill launcher,
+database startup, or owner probe execution occurred during this check.
+
+- `target/infy-s8-console-probe-01/Probe.ps1` has SHA-256 `4113AD1F063BA8C88B35EAC87A284A56F141BAC299D2C4D83A964215E17AA251`.
+- `target/infy-eighth-session-fill-rebound-handoff-history-verification.json` has SHA-256 `7A12A64340F58A7532D562F8983F3F1DBAD85C0380EBF2F2F435E5581F9F1CB4`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
