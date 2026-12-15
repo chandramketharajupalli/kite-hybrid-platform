@@ -9552,6 +9552,26 @@ nor the fill launcher and started no database.
 The next step is to inspect the original probe entry and receipt
 markers or its fixed error.
 
+#### Eighth-session INFY console probe history had no match (15 December 2026)
+
+The owner reported `Session=NO_MATCH` for
+`INFY_EIGHTH_SESSION_FILL_CONSOLE_PROBE_HISTORY`. The earlier search
+of the standard saved ConsoleHost history also returned `NO_MATCH`.
+The probe receipt was still absent. The probe, rebound owner handoff,
+and durable fill remain unverified.
+
+The probe script and pinned PowerShell executable matched their
+hashes. Both offline seal receipts, 249 sealed artifacts, all 4,634
+indexed evidence entries, and the original packet snapshot matched.
+55442 was stopped with its baseline control-file hash, and protected
+5432 process and listener identities matched.
+
+- `target/infy-eighth-session-fill-console-probe-history-verification.json` has SHA-256 `A7DB3DE56D8F55B5D16685DEBD88A39784FF3F5E994BE3DA3084B7163A3FE0AF`.
+
+The next diagnostic is a version check of the pinned PowerShell
+executable from the original console. It invokes no probe or fill
+script and uses no receipt path.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
