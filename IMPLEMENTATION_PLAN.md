@@ -9533,6 +9533,25 @@ database startup, or owner probe execution occurred during this check.
 - `target/infy-s8-console-probe-01/Probe.ps1` has SHA-256 `4113AD1F063BA8C88B35EAC87A284A56F141BAC299D2C4D83A964215E17AA251`.
 - `target/infy-eighth-session-fill-rebound-handoff-history-verification.json` has SHA-256 `7A12A64340F58A7532D562F8983F3F1DBAD85C0380EBF2F2F435E5581F9F1CB4`.
 
+#### Eighth-session INFY owner console probe receipt missing (15 December 2026)
+
+The owner reported one standalone `OwnerProbe` run. Its
+`owner-probe-receipt.json` was absent at the check. The pinned probe
+script and PowerShell executable matched. The console probe, rebound
+handoff, and durable fill remain unverified. Only the offline seal
+receipts were present in the rebound fill packet.
+
+The read-only audit matched 249 sealed artifacts, all 4,634 indexed
+evidence entries, and the original packet snapshot. 55442 was stopped
+with its baseline control-file hash. The protected 5432 process and
+listener identities matched. The checks invoked neither the probe
+nor the fill launcher and started no database.
+
+- `target/infy-eighth-session-fill-console-probe-receipt-check.json` has SHA-256 `162A24B6FC00A98811F88E9100E3E9FB7990A9F37B430E6CF65E99DFF429AA2B`.
+
+The next step is to inspect the original probe entry and receipt
+markers or its fixed error.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
