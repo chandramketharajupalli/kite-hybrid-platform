@@ -9679,6 +9679,26 @@ argument and runtime metadata and writes no receipts.
 - `target/infy-s8-args-check.ps1` has SHA-256 `CD31B9CE7FCA00EDCEB60C6C85E6CD74A66085199515CF1C3735ED0DC9C4C98E`.
 - `target/infy-eighth-session-fill-r2-handoff-history-verification.json` has SHA-256 `13E1E133473A16E2ADD7E4A4896E268A68210422A1054C88147BB6D8D61E7BBD`.
 
+#### Eighth-session INFY fill R2 owner console argument check verified (15 December 2026)
+
+The owner supplied `INFY_EIGHTH_SESSION_FILL_R2_ARGUMENT_CHECK_ENTRY`
+and a `PASS` result. The diagnostic received the requested mode and R2
+manifest SHA-256 and verified the pinned PowerShell executable. The
+local diagnostic script and executable hashes matched the offline
+test pins. The R2 handoff receipt directory was empty. The R2 handoff
+and durable fill remain unverified.
+
+Both R2 seal-only receipts, 255 sealed artifacts, all 4,634 indexed
+evidence entries, and both predecessor packet snapshots matched.
+55442 stayed stopped with the same control-file hash. The protected
+5432 process and listener identities matched.
+
+- `target/infy-eighth-session-fill-r2-console-argument-verification.json` has SHA-256 `ABEBC6ED5179E5585B9A5B6CA31FA1D2EDE131E297E7FEBB193425FEE7FB6D98`.
+
+The next safe step is to seal a fresh R3 packet offline with a
+dedicated handoff entry and new receipt paths, then verify and stop
+at its seal-only receipts.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
