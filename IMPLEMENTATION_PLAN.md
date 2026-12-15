@@ -9613,6 +9613,34 @@ The next safe step is a fresh packet sealed offline with a short
 handoff entry path and independent receipt paths. Verify its
 seal-only receipts and stop before any owner handoff or startup.
 
+#### Eighth-session INFY fill R2 sealed offline for 55442 (15 December 2026)
+
+The fresh packet uses the shorter `target/infy-fill-r2/Launch.ps1` entry and
+separate receipt directories. Each mode retains its own receipt path.
+R2 binds the verified owner-console file check and the rebound seal.
+The original and rebound packet snapshots matched.
+
+The offline rehearsal reproduced the retained witness byte for byte.
+It confirmed revision 24, one open INFY unit, a consumed reservation,
+15 fills, 30 journal entries, and seven unchanged EOD proofs. Java
+preflight, predecessor receipt checks, PowerShell routing, simulated
+readiness, and receipt guards passed.
+
+One R2 `VerifySealOnly` run returned exit code 0. Both saved receipts
+matched the console hashes and bound the same manifest and launcher
+identity. The owner handoff and durable fill remain unverified.
+
+- `target/infy-fill-r2/manifest.json` seals 255 artifacts with SHA-256 `EC7F17279B5556CDE80D33065C30529DA57636F99F38CE526AC6C77B57FD2D55`.
+- `target/infy-fill-r2/offline-launch-01/launcher-start.json` has SHA-256 `2EAFBD55CEFE2A51C59596BBAED1A2D211ABA6851E3D78C6A88DCC79C4FF9477`.
+- `target/infy-fill-r2/offline-launch-01/launcher-exit.json` has SHA-256 `38BF9A83229348757C8CC3B025BA7F7C2975D5170C0C1070BDD197A7BBB8CA33`.
+- `target/infy-eighth-session-fill-r2-offline-verification.json` has SHA-256 `C7471A6C26F120A49BF24A0551FA641A78CD0D59A719D31EE4F4B96BED4C72A3`.
+
+Both earlier packets and all 4,634 indexed evidence entries matched.
+55442 stayed stopped with the same control-file hash. The protected
+5432 process and listener identities matched. The checks used zero
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
