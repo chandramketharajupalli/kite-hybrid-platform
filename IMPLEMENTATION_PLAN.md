@@ -9592,6 +9592,27 @@ opens no database connections, and invokes no probe or fill launcher.
 - `target/infy-s8-file-check.ps1` has SHA-256 `DC70FFB11DD08705F4A38FD5151CEE84A3496FFBEC62E7155489929E17D88C2F`.
 - `target/infy-eighth-session-fill-console-version-verification.json` has SHA-256 `CB07CD256B31BFF3F7ED119E104F4A57F49773E01BCB5F5C6D3E7E5D3C6AE1EB`.
 
+#### Eighth-session INFY standalone owner console file check verified (15 December 2026)
+
+The owner supplied the entry marker and matching result for one
+read-only `-File` run. The result reported PowerShell 7.7.0, the
+pinned executable path and SHA-256, an interactive non-elevated
+session, unredirected console streams, and `RemoteSigned`. The local
+script and executable hashes matched the preflight pins. The check
+prints the result in the console. The prior probe, rebound owner
+handoff, and durable fill remain unverified.
+
+Both offline seal receipts, all 249 sealed artifacts, all 4,634
+indexed evidence entries, and the original packet snapshot matched.
+55442 was stopped with its baseline control-file hash, and protected
+5432 process and listener identities matched.
+
+- `target/infy-eighth-session-fill-console-file-verification.json` has SHA-256 `173B5543DEB29B4887388FA33035060BEC8B775A5ED443C46B328D467D7D858C`.
+
+The next safe step is a fresh packet sealed offline with a short
+handoff entry path and independent receipt paths. Verify its
+seal-only receipts and stop before any owner handoff or startup.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
