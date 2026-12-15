@@ -9699,6 +9699,36 @@ The next safe step is to seal a fresh R3 packet offline with a
 dedicated handoff entry and new receipt paths, then verify and stop
 at its seal-only receipts.
 
+#### Eighth-session INFY fill R3 sealed offline for 55442 (16 December 2026)
+
+The fresh packet has separate receipt paths. Its dedicated
+`target/infy-fill-r3/Handoff.ps1` entry accepts the manifest hash and pins
+itself and the launcher before dispatching only `VerifyOwnerHandoff`
+in the same PowerShell process. The launcher checks the dedicated
+caller before a handoff claim. Offline routing tests rejected direct
+handoff calls and altered artifact pins.
+
+The offline rehearsal reproduced the retained witness byte for byte.
+It confirmed revision 24, one open INFY unit, a consumed reservation,
+15 fills, 30 journal entries, and seven unchanged EOD proofs. Prior
+receipt checks, simulated readiness, and receipt guards passed.
+
+One R3 `VerifySealOnly` run returned exit code 0. Both saved receipts
+matched the console hashes and bound the same manifest and launcher
+identity. The owner handoff and durable fill remain unverified.
+
+- `target/infy-fill-r3/manifest.json` seals 256 artifacts with SHA-256 `8F901233B2563574F24EA39DC9313617AB0D46955352A70F3C0727F76A8BA368`.
+- `target/infy-fill-r3/Handoff.ps1` has SHA-256 `5AAFE11B7D52D862FDDE4BD8204BC2ED536E7C16F456C3FD39871539D022C121`.
+- `target/infy-fill-r3/offline-launch-01/launcher-start.json` has SHA-256 `F797F6E6502E3B8BD7D1311C507BB58BA592C332ED3996C2C9DA84B9C4AA7DFD`.
+- `target/infy-fill-r3/offline-launch-01/launcher-exit.json` has SHA-256 `61977A8522B465BFF8E024E3974E9F8B274BBB75E9CA2849FEE2D21563D986FF`.
+- `target/infy-eighth-session-fill-r3-offline-verification.json` has SHA-256 `4916DB624FCBB583D3ACF859278E81B6173C88E6AEBBCD7FD5784881DF5D9EAE`.
+
+The original, rebound, and R2 packet snapshots and all 4,634 indexed
+evidence entries matched. 55442 stayed stopped with the same
+control-file hash, and protected 5432 process and listener identities
+matched. The checks used zero database starts, JDBC connections, SQL
+writes, retries, Kite calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
