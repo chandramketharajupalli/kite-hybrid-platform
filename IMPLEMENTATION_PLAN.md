@@ -9658,6 +9658,27 @@ hash, and protected 5432 process and listener identities matched.
 The original console entry and receipt markers or the fixed error
 are needed to diagnose the reported attempt.
 
+#### Eighth-session INFY fill R2 handoff history had no match (15 December 2026)
+
+The owner reported `Session=NO_MATCH` for
+`INFY_EIGHTH_SESSION_FILL_R2_HANDOFF_HISTORY`. The earlier saved
+ConsoleHost history check also returned `NO_MATCH`. The R2 handoff
+receipt directory was empty. The handoff and durable fill remain
+unverified.
+
+Both R2 seal-only receipts, all 255 manifest entries, all 4,634
+indexed evidence entries, and both predecessor packet snapshots
+matched. 55442 stayed stopped with its baseline control-file hash.
+Protected 5432 process and listener identities matched.
+
+The standalone PowerShell argument check verified the expected mode
+and seal in automation and flagged mismatched values. The next step
+is to run that check in the original console. It returns only
+argument and runtime metadata and writes no receipts.
+
+- `target/infy-s8-args-check.ps1` has SHA-256 `CD31B9CE7FCA00EDCEB60C6C85E6CD74A66085199515CF1C3735ED0DC9C4C98E`.
+- `target/infy-eighth-session-fill-r2-handoff-history-verification.json` has SHA-256 `13E1E133473A16E2ADD7E4A4896E268A68210422A1054C88147BB6D8D61E7BBD`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
