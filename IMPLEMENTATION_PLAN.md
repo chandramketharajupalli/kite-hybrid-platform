@@ -9385,6 +9385,24 @@ stayed stopped with the same control-file hash.
 
 The rebound seal left the durable readback unverified.
 
+#### Eighth-session INFY recovery readback rebound owner handoff verified (15 December 2026)
+
+The one owner-console handoff verified the rebound packet seal. Both
+saved launcher receipts bind the manifest, launcher, recorder, and
+console session. The launcher recorded `OWNER_HANDOFF_VERIFIED` and
+exited with code 0. The fresh durable readback remains unverified.
+
+- `target/infy-eighth-session-recovery-readback-55442-rebound/owner-handoff-01/launcher-start.json` has SHA-256 `7BA52E551615B896B1696DAA12D6364F8B9A9878D29CD0AD33C3867BD1DB7867`.
+- `target/infy-eighth-session-recovery-readback-55442-rebound/owner-handoff-01/launcher-exit.json` has SHA-256 `5D1AA2FE8E17544D9612C6F12BA551AAD24871CF591487382695DC0EB80D16EA`.
+- `target/infy-eighth-session-recovery-readback-rebound-owner-handoff-verification.json` has SHA-256 `9EE4E28B28B16B7E739B4B6BE08758AFB5762287D1752A92B83E2C3C26E256A3`.
+
+The original packet, both offline seal receipts, and all 4,578 indexed
+evidence files matched. Protected 5432 matched its saved process and
+listeners. 55442 stayed stopped with the same control-file hash. The
+handoff used zero database starts, password reads, JDBC connections,
+SQL writes, retries, Kite calls, or ticket polls. Live trading stayed
+disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
