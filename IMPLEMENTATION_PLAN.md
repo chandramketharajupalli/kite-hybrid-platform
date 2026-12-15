@@ -9463,6 +9463,36 @@ used no launcher or database connection.
 
 - `target/infy-eighth-session-fill-owner-handoff-receipt-check.json` has SHA-256 `C425228E464A42380156C6215D3768EE87707FFE44C367402DAB924DC3B8BE37`.
 
+#### Eighth-session INFY fill rebound and sealed offline for 55442 (15 December 2026)
+
+The installed PowerShell package matched all four original dependency
+hashes. The fresh packet binds its path and has independent seal,
+owner handoff, and execution receipt paths. The original packet and
+receipts match their saved hashes, including the earlier missing
+handoff record.
+
+The offline Java rehearsal reproduced the sealed witness byte for
+byte. It verified revision 24, one open INFY unit, a consumed
+reservation, 15 fills, 30 journal entries, and seven unchanged EOD
+proofs. PowerShell routing, simulated readiness, and receipt guard
+checks passed. One `VerifySealOnly` run exited successfully, and
+both saved receipts matched the console hashes.
+
+- `target/infy-eighth-session-fill-55442-rebound/manifest.json` seals 249 artifacts with SHA-256 `39945F2AD71681C9A07034FB7348AC6D9C2AC6A30D614DAD92B6413E15D043F1`.
+- `target/infy-eighth-session-fill-55442-rebound/offline-launch-01/launcher-start.json` has SHA-256 `8C645DF8743A9C0985E41B16FDC0951E3B81157D61AC85147F8D9F684CD89C7F`.
+- `target/infy-eighth-session-fill-55442-rebound/offline-launch-01/launcher-exit.json` has SHA-256 `07A2967B9CC28520273DE1D2A8799F8665A7002E65C57B38F761B7B984129B6A`.
+- `target/infy-eighth-session-fill-rebound-offline-verification.json` has SHA-256 `541526D881561B50247D7F5BAEFAF208D9F1BE0D499E3A6039C05562B597E731`.
+
+The seal matched all 4,634 indexed evidence entries. 55442 stayed
+stopped with the same control-file hash, and the protected 5432
+service and listener identities matched. The checks used zero
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled.
+
+The owner handoff and durable fill remain unverified. The next
+step in synthetic paper validation for the 1 January 2027 target
+is the rebound owner handoff.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
