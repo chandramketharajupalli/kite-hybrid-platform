@@ -9641,6 +9641,23 @@ Both earlier packets and all 4,634 indexed evidence entries matched.
 database starts, JDBC connections, SQL writes, retries, Kite calls,
 or ticket polls. Live trading stayed disabled.
 
+#### Eighth-session INFY fill R2 owner handoff receipts missing (15 December 2026)
+
+The owner reported one R2 `VerifyOwnerHandoff` attempt. The R2
+handoff directory contained neither launcher receipt. The standard
+saved ConsoleHost history returned `NO_MATCH` for the R2 handoff
+command. The handoff and durable fill remain unverified.
+
+Both seal-only receipts, all 255 manifest entries, and all 4,634
+indexed evidence entries matched. The original and rebound packet
+snapshots matched. 55442 stayed stopped with its baseline control-file
+hash, and protected 5432 process and listener identities matched.
+
+- `target/infy-eighth-session-fill-r2-owner-handoff-receipt-check.json` has SHA-256 `28ECA6F4A5B674AB33DD1169DBEFAD717FEE8CBE6F163B548B51139215E77FCB`.
+
+The original console entry and receipt markers or the fixed error
+are needed to diagnose the reported attempt.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
