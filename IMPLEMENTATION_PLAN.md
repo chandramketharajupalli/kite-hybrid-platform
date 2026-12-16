@@ -10512,6 +10512,24 @@ The R4 handoff and durable exit remain unverified. 55442 stayed
 stopped with the same control-file hash. Protected 5432 identities,
 the original, R2, R3, and R4 seals, and checked evidence matched.
 
+#### Eighth-session synthetic INFY exit owner console identity guard reported mismatch (16 December 2026)
+
+The owner reported `OWNER_CONSOLE_MISMATCH` from the guarded
+process-identity check, with `PID` and `StartUtcTicks` blank. The
+prompt that evaluated the check failed the `Core` edition or
+`RemoteSigned` policy requirement. The reported open Core window's
+process identity remains pending.
+
+The next safe step is one read-only snapshot from the intended
+owner prompt that reports process name, PID, UTC process start ticks,
+edition, and effective policy together. Use that prompt for any
+later authorized action only after those values identify the
+compatible console.
+
+The R4 handoff and durable exit remain unverified. 55442 stayed
+stopped with the same control-file hash. Protected 5432 identities,
+the original, R2, R3, and R4 seals, and checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
