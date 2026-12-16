@@ -10730,6 +10730,34 @@ seal-only receipts.
 identities, the original and R2 through R5 packet seals, the R5 seal-only
 receipts, and checked prior evidence matched.
 
+#### Eighth-session synthetic INFY exit R6 sealed offline for 55442 (16 December 2026)
+
+Sealed a separate R6 packet under `target/infy-x6`. It has new paths for
+seal-only, handoff, execution, recorder, and run evidence. The sealed
+`owner-handoff-command.txt` template checks the saved console binding
+inline before loading `O.ps1`. `O.ps1` checks the binding again, then prints
+PowerShell start and return markers. Offline tests verified the guard
+and marker order without dispatching an owner handoff. If the child
+stalls, the return marker waits for it to exit.
+
+The offline rehearsal and independent reader matched the revision 24
+baseline and verified the reducing-only projection at revision 25,
+with 16 fills, 32 journal entries, and a flat, reconciled ledger with
+zero reserve. All seven dated EOD proof hashes and ledger revisions
+matched.
+
+- Manifest SHA-256 is `979E11D00DA94CFB1CBD676D2BCFE6CA0C373BE733570BBC0CFE3A8610FE829C`. It pins 248 artifacts.
+- `offline-launch-06/launcher-start.json` SHA-256 is `97F8E929233389F7A3337344248319EBE92BA2A060354A00FD5666E56C8384C5`.
+- `offline-launch-06/launcher-exit.json` SHA-256 is `DE175CAB38AB966B91EEEA6F7D2106D2834B5E73A10E9CC676B7297F847BF65A`.
+- `target/infy-eighth-session-exit-r6-offline-verification.json` SHA-256 is `0BECC19164777A86F673D3F713DF599E31CCC2494846E7751A9A8A181216AB3C`.
+
+Both R6 seal-only receipts matched the launcher output and each other.
+Preflight verified the startup options and new run root. The audit
+matched all 5,160 evidence pins and thirteen preserved packet snapshots,
+including the original and R2 through R5 exit packets. 55442 stayed stopped with
+the same control-file hash. The protected 5432 processes and listeners
+matched. R6 owner handoff and durable exit remain unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
