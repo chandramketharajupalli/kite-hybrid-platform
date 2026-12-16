@@ -10844,6 +10844,35 @@ both seal-only receipts.
 the original and R2 through R6 seals, R6 seal-only receipts, and
 checked evidence matched.
 
+#### Eighth-session synthetic INFY exit R7 sealed offline for 55442 (16 December 2026)
+
+Sealed a separate R7 packet under `target/infy-x7`. It has new paths for
+seal-only, handoff, execution, recorder, and run evidence. The sealed
+`owner-handoff-command.txt` template checks the saved console binding
+and prints image, edition, policy, and binding status before loading
+`O.ps1`. `O.ps1` checks the binding again and prints PowerShell start and
+return markers. Offline tests verified status ordering and fixed
+output on acceptance and rejection. If the child stalls, the return
+marker waits for it to exit.
+
+The offline rehearsal and independent reader matched the revision 24
+baseline and verified the reducing-only projection at revision 25,
+with 16 fills, 32 journal entries, and a flat, reconciled ledger with
+zero reserve. All seven dated EOD proof hashes and ledger revisions
+matched.
+
+- Manifest SHA-256 is `7FF640FAEBCB6AB0329696D46D06073BFE914D51D50DE204ED3A27B7F29FFAB4`. It pins 248 artifacts.
+- `offline-launch-07/launcher-start.json` SHA-256 is `08D436037EB4457B177060C4B7D08449657ADFEF73CB64CFEE9ED92CA8FDF6E7`.
+- `offline-launch-07/launcher-exit.json` SHA-256 is `C616A214E58694F43E8253EFAFF9ABF10812C03EF269340EFA30C0608600D276`.
+- `target/infy-eighth-session-exit-r7-offline-verification.json` SHA-256 is `70DA90FE9B481DF7F000610E271F05599E16ED78849B7EC8C9549727CB87BD61`.
+
+Both R7 seal-only receipts matched the launcher output and each other.
+Preflight verified the startup options and new run root. The audit
+matched all 5,217 evidence pins and fourteen preserved packet snapshots,
+including the original and R2 through R6 exit packets. 55442 stayed stopped with
+the same control-file hash. The protected 5432 processes and listeners
+matched. R7 owner handoff and durable exit remain unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
