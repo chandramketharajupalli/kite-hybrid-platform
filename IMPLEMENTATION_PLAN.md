@@ -9925,6 +9925,22 @@ The next step is one detached check of native `-File` and
 `-ManifestSHA256` argument delivery from the owner console.
 `target/infy-rb-args.ps1` has SHA-256 `DFA61B4CAE59F32CD9E87816ECE417F6A8628FB79B35E49A449BDDA71C193D15`.
 
+#### Eighth-session INFY fill readback R2 owner file probe passed (16 December 2026)
+
+The owner reported `PASS` from the detached `-File` probe. The
+manifest argument and pinned PowerShell matched. The probe file hash
+matched the recorded value. The handoff and execution receipt
+directories were empty. The handoff and fresh readback remain
+unverified.
+
+Both R2 seal-only receipts, the original and R2 manifests, and prior
+evidence pins matched. 55442 was stopped with its baseline control-file
+hash, and protected 5432 process and listener identities matched.
+
+The next step is to seal a fresh read-only R3 packet offline with a
+short dedicated handoff entry and new receipt paths. Stop after the
+seal-only verification.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
