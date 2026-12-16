@@ -10810,6 +10810,22 @@ paths were empty. 55442 stayed stopped with the same control-file hash.
 Protected 5432, the original and R2 through R6 seals, and the evidence
 checked for this update matched.
 
+#### Eighth-session synthetic INFY exit R6 compatible console diagnostic reported (16 December 2026)
+
+The owner reported `pwsh.exe`, `Core`, `RemoteSigned`, and `MATCH`
+from the R6 diagnostic and said that the same owner console remains
+open. This is a reported console match. Both R6 handoff receipts
+remain absent, and the handoff and durable exit remain unverified.
+
+The next safe step is to retain the complete diagnostic JSON from
+that exact Core prompt and keep the window open. Use the JSON already
+printed to capture the compatible binding before considering any
+fresh packet or future owner command.
+
+55442 stayed stopped with the same control-file hash. Protected 5432,
+the original and R2 through R6 seals, the R6 seal-only receipts, and
+the checked prior evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
