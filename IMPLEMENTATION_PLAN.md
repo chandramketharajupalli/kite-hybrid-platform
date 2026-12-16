@@ -10496,6 +10496,22 @@ The original, R2, R3, and R4 seals, R4 offline receipts, and checked
 evidence matched. 55442 stayed stopped with the same control-file
 hash, and protected 5432 identities matched.
 
+#### Eighth-session synthetic INFY exit Core console reported open with blank identity fields (16 December 2026)
+
+The owner reported that the `Core` and `RemoteSigned` console remains
+open. The supplied `PID` and `StartUtcTicks` fields were blank, so
+that process identity remains pending. The prior Desktop PID `22472`
+is tracked separately.
+
+The next safe step is the inline read-only check in the intended Core
+window. It checks edition and policy and prints the current process
+ID and UTC start ticks as two plain-text lines. Keep that window open
+and capture the two values.
+
+The R4 handoff and durable exit remain unverified. 55442 stayed
+stopped with the same control-file hash. Protected 5432 identities,
+the original, R2, R3, and R4 seals, and checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
