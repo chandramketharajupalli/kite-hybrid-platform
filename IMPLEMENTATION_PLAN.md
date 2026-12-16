@@ -10362,6 +10362,22 @@ The original, R2, and R3 seals, R3 seal-only receipts, and prior
 evidence pins checked for this update matched. 55442 stayed stopped
 with the same control-file hash and protected 5432 identities matched.
 
+#### Eighth-session synthetic INFY exit owner Core console confirmed (16 December 2026)
+
+The owner reported edition `Core` and effective policy `RemoteSigned`
+from the candidate owner console. Those values match the edition and
+policy requirements in the sealed R3 outer entry. The previous
+Desktop console rejection and the new console check are both recorded.
+
+R3 still has no saved owner handoff receipts. The handoff and durable
+exit remain unverified. The original, R2, and R3 seals, R3 seal-only
+receipts, and checked prior evidence matched. 55442 stayed stopped
+with the same control-file hash and protected 5432 identities matched.
+
+The next safe step is to prepare a fresh R4 offline with separate
+receipt paths and keep the PowerShell start and return markers. Verify
+both R4 seal-only receipts and stop before owner handoff.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
