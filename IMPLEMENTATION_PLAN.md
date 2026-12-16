@@ -9771,6 +9771,37 @@ the same system identifier with the updated control-file hash. The
 protected 5432 process and listener identities matched. The run used
 zero retries, Kite calls, or ticket polls. Live trading stayed disabled.
 
+#### Eighth-session INFY fill readback sealed offline for 55442 (16 December 2026)
+
+Sealed `target/infy-fill-readback-55442` for the retained synthetic
+paper database. The packet has a dedicated `Handoff.ps1` entry and
+separate receipt directories for the seal check, the owner handoff,
+and execution. The current PowerShell package matched the four pinned
+component hashes from R3. A detached offline re-audit verified the saved
+R3 execution receipts and clean shutdown.
+
+The Java and PowerShell offline checks matched the expected durable
+state to the saved R3 evidence. Risk revision 24 has one open INFY
+unit, zero reservations, zero reserved cash, 15 fills, 30 journal
+entries, and seven unchanged dated EOD proofs. The fill consumed the
+paper reservation. Preflight verified the read-only startup options.
+A future authorized restart will check the server and transaction
+read-only settings and compare the retained database to these values.
+
+- `target/infy-fill-readback-55442/manifest.json` has SHA-256 `00221989DCD60346A4E816C235E23070995818198E5698545FE6B1791879E46F` and pins 227 artifacts.
+- `target/infy-fill-readback-55442/offline-launch-01/launcher-start.json` has SHA-256 `280F1BF47314A2334A47D9BC4C3A36C9E4BF5D023931C2CD96B29A09CE647BCD`.
+- `target/infy-fill-readback-55442/offline-launch-01/launcher-exit.json` has SHA-256 `6D424BBB1FB09B520CE7FA6327A1DFC8ABE42EB6275344D4C3E70E748026E1C6`.
+- `target/infy-eighth-session-fill-readback-offline-verification.json` has SHA-256 `EC475DD9BE819B3BB3EB88B0257ED21EAAB5C1D0504DBA63EDE337FB808BE6EC`.
+
+The two seal-only receipts matched the console digests and bound the
+same manifest and launcher process. The original, rebound, R2, and R3
+packet snapshots and 4,718 indexed evidence files matched. Passive
+checks confirmed 55442 stayed stopped with the same control-file hash
+and the protected 5432 process and listener identities matched.
+Owner handoff and durable restart verification are pending. This
+offline step used zero database starts, JDBC connections, SQL writes,
+retries, Kite calls, or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
