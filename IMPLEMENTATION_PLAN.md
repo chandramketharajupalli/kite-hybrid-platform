@@ -10184,6 +10184,35 @@ The next step is to seal a fresh R2 exit packet offline with a short
 owner entry and new receipt paths. Preserve the original packet and
 stop after verifying both seal-only receipts.
 
+#### Eighth-session synthetic INFY exit R2 sealed offline for 55442 (16 December 2026)
+
+Sealed R2 under `target/infy-x2`. The short owner handoff entry is
+`H.ps1`. R2 has separate paths for seal-only, handoff, execution,
+recorder, and run evidence. The original packet and its receipts
+remain available.
+
+The offline rehearsal and independent reader matched the revision
+24 baseline and verified a reducing-only synthetic exit at revision
+25. The result had 16 fills, 32 journal entries, and a flat,
+reconciled ledger with zero open units and zero reserve. All seven
+dated EOD proof hashes and ledger revisions matched.
+
+- Manifest SHA-256 is `C5DB1D702F46AAC3C5D73E73A9E7A9A0F901327A89B1079275B3ED8196AC6685`. It pins 242 artifacts.
+- `offline-launch-02/launcher-start.json` SHA-256 is `B58AF0638BF2F1C9387CDF16F12C99D838B34113434B7FEE91340A8DC371C787`.
+- `offline-launch-02/launcher-exit.json` SHA-256 is `412C85A6A6C3DF572C171F7FA69CF72B23564036E56A97AE2D68E3E10148130D`.
+- `target/infy-eighth-session-exit-r2-offline-verification.json` SHA-256 is `D3617AAFE303E9E6CAD8D7393F439AA2E3472C745B1394824E969162AD9E5727`.
+
+Preflight verified the startup options and fresh run root. The
+two seal-only receipts matched the launcher output and each other.
+The evidence audit matched all 4,943 pins and nine packet snapshots,
+including the original exit packet. The audit matched 13 historical
+PowerShell pins against byte-identical files in the pinned runtime.
+55442 stayed stopped with the same control-file hash. Protected
+5432 processes and listeners
+matched before and after sealing. Owner handoff and durable exit
+remain unverified. The checks used zero database starts, JDBC
+connections, SQL writes, retries, Kite calls, or ticket polls.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
