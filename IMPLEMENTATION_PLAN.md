@@ -10548,6 +10548,23 @@ exit remain unverified. 55442 stayed stopped with the same control
 file hash. Protected 5432 and the original, R2, R3, R4, and prior
 evidence checked for this update matched.
 
+#### Eighth-session synthetic INFY exit separate PowerShell Core snapshot reported (16 December 2026)
+
+The owner reported a read-only snapshot with process name `pwsh`,
+edition `Core`, effective policy `RemoteSigned`, and a PID different
+from Desktop PID `22472`. The report matches the R4 edition and policy
+requirements. The numeric `Id` and `StartUtcTicks` from the snapshot
+remain pending.
+
+The next safe step is to capture `Id` and `StartUtcTicks` from the
+already printed snapshot and keep the Core window open. These values
+can bind a later authorized command to that same process.
+
+The R4 handoff and durable exit remain unverified. The handoff and
+execution directories were empty. 55442 stayed stopped with the same
+control-file hash, and protected 5432, the original, R2, R3, R4, and
+the checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
