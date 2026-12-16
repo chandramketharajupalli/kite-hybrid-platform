@@ -10279,6 +10279,33 @@ print markers before invoking pinned PowerShell and after it returns.
 Keep separate markers for script entry, dispatch, and the two saved
 receipts. Stop after offline preflight and seal-only verification.
 
+#### Eighth-session synthetic INFY exit R3 sealed offline for 55442 (16 December 2026)
+
+Sealed a separate R3 packet under `target/infy-x3`. It has new paths for
+seal-only, handoff, execution, recorder, and run evidence. The outer
+owner entry `O.ps1` prints a marker immediately before spawning pinned
+PowerShell and a return marker with the result. Offline checks
+verified the marker order and the fixed handoff route. If the child
+stalls, the return marker waits for it to exit.
+
+The offline rehearsal and independent reader matched the revision 24
+baseline and verified the reducing-only projection at revision 25,
+with 16 fills, 32 journal entries, and a flat, reconciled ledger with
+zero reserve. All seven dated EOD proof hashes and ledger revisions
+matched.
+
+- Manifest SHA-256 is `9D10CE4936C36BCC533F01378E8FF8E48154ED5AB36CE6E4F43AF835C34D665F`. It pins 245 artifacts.
+- `offline-launch-03/launcher-start.json` SHA-256 is `B50A6FE9DCD32F489DFF16098027C2463FB2E6ABBA7342486E053302E14E64E4`.
+- `offline-launch-03/launcher-exit.json` SHA-256 is `563F171CC697987194B7D19BF6AB43B1FF90F6C2121817C39418E4355FC45A4C`.
+- `target/infy-eighth-session-exit-r3-offline-verification.json` SHA-256 is `BC7953584AC2EA49199E05FB1CF071D7F2308C3F06FE4E4F7A2A43FBEDA8C497`.
+
+Both R3 seal-only receipts matched the launcher output and each other.
+Preflight verified the startup options and new run root. The audit
+matched all 4,995 evidence pins and ten preserved packet snapshots,
+including the original and R2 exit packets. 55442 stayed stopped with
+the same control-file hash. The protected 5432 processes and listeners
+matched. R3 owner handoff and durable exit remain unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
