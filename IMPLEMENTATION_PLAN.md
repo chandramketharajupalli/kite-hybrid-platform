@@ -9966,6 +9966,26 @@ inherited evidence pins matched. The new evidence index covers 4,791
 files. 55442 stayed stopped with the same control-file hash, and
 protected 5432 process and listener identities matched.
 
+#### Eighth-session INFY fill readback R3 owner handoff verified (16 December 2026)
+
+The owner entry and dispatch markers matched the sealed R3 handoff.
+Both saved launcher receipts matched the console hashes and bound
+the same manifest and process identities. The launcher recorded
+`OWNER_HANDOFF_VERIFIED` and exit code 0. The recorder ran once in
+`VerifySealOnly` mode. The execution receipt directories were empty
+and fresh database readback remains unverified.
+
+- `target/infy-rb3/owner-handoff-03/launcher-start.json` has SHA-256 `1627624D5FE67E6643E8E31251B4D221D3BB3DF35AFBA8A30F53A1302F9FC905`.
+- `target/infy-rb3/owner-handoff-03/launcher-exit.json` has SHA-256 `FBE19CB4A2E951FC93E253CC6A3793275B7348F1DEC04E8511F137EB61D76200`.
+- `target/infy-eighth-session-fill-readback-r3-owner-handoff-verification.json` has SHA-256 `1987D742C35387774DAB6F26527C2B847B55E5393DEFE654E7BC99FD4357C8B5`.
+
+Both offline seal receipts, 227 manifest artifacts, 4,791 indexed
+files, and the original, R2, and predecessor packet snapshots matched.
+55442 stayed stopped with the same control-file hash, and protected
+5432 process and listener identities matched. The handoff had zero
+database starts, JDBC connections, SQL writes, retries, Kite calls,
+or ticket polls. Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
