@@ -10873,6 +10873,24 @@ including the original and R2 through R6 exit packets. 55442 stayed stopped with
 the same control-file hash. The protected 5432 processes and listeners
 matched. R7 owner handoff and durable exit remain unverified.
 
+#### Eighth-session synthetic INFY exit R7 owner handoff rejected in `Desktop` console (16 December 2026)
+
+The owner reported `INFY_EIGHTH_SESSION_EXIT_R7_INLINE_STATUS` with
+`powershell.exe`, `Desktop`, and `Restricted`. `BindingPresent`, `PidMatched`,
+and `StartTicksMatched` were all false. The verdict was `REJECTED` and
+the inline console rejection marker followed. The sealed inline gate
+returns there before loading `O.ps1`.
+
+Both expected handoff receipts were absent from `owner-handoff-07`.
+The execution, recorder, and run paths were empty. The R7 owner
+handoff and durable exit remain unverified.
+
+The R7 seal-only receipts, original and R2 through R6 packets, and all
+5,217 evidence pins matched. 55442 stayed stopped with the same
+control-file hash, and protected 5432 identities matched.
+
+`target/infy-eighth-session-exit-r7-owner-handoff-verification.json` has SHA-256 `0AF2882554AA2D30C0C2DCF860EFF7C36837828D1BB7BD993E000534288E1A5B`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
