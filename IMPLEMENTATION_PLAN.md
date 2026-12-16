@@ -9802,6 +9802,24 @@ Owner handoff and durable restart verification are pending. This
 offline step used zero database starts, JDBC connections, SQL writes,
 retries, Kite calls, or ticket polls. Live trading stayed disabled.
 
+#### Eighth-session INFY fill readback owner handoff receipts missing (16 December 2026)
+
+The owner reported one `VerifyOwnerHandoff` attempt. The
+`owner-handoff-01` directory was empty, and the launch, recorder, and
+run directories were empty. A passive process snapshot found no
+active process for the packet. Owner handoff and fresh readback both
+remain unverified.
+
+The offline seal receipts, all 227 sealed artifacts, all 4,718 indexed
+evidence files, and the original, rebound, R2, and R3 packet snapshots
+matched. Passive host metadata confirmed 55442 was stopped with its
+baseline control-file hash and the protected 5432 process and listener
+identities matched.
+
+`target/infy-eighth-session-fill-readback-owner-handoff-observation.json`
+has SHA-256 `0A261496D19227CC35E5BB459BC7ABD398AD09F6AA6B6644637CF6234FF00502`. The next check uses the entry and launcher lines
+or the fixed error from the original owner console.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
