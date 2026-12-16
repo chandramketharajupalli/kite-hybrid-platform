@@ -10001,6 +10001,27 @@ indexed evidence files, and the predecessor snapshots matched.
 5432 process and listener identities matched. The next execution step
 requires specific approval for one read-only restart of 55442.
 
+#### Eighth-session INFY fill readback R3 readiness timed out before startup (16 December 2026)
+
+Both saved execution launcher receipts and the recorder exit receipt
+matched the owner’s console hashes. The launcher returned exit code
+2. The saved cycle and readiness receipt recorded one readiness
+attempt ending in `PASSWORD_READINESS_TIMEOUT`. The password prompt
+never started. The cycle recorded zero startup, workflow, and
+shutdown attempts with status `NO_START`. The fresh readback remains
+unverified.
+
+- `target/infy-rb3/launch-03/launcher-start.json` has SHA-256 `32CC1937B76D3FCEBEECCB76BA51F67F2E3E672F80FECD985EC86BE2F500E55C`.
+- `target/infy-rb3/launch-03/launcher-exit.json` has SHA-256 `3DB2D4915B3138C898A9E6E14ADC7DD20898341176152DB00A152EB7F364B838`.
+- `target/infy-eighth-session-fill-readback-r3-execute-attempt-audit.json` has SHA-256 `537EC9B63ED5C58077E028BB42C98C28786EDB2F280020B06734F7DC8728511C`.
+
+The original and predecessor packets, both seal-only and handoff
+receipt pairs, and all 4,791 indexed files matched. 55442 remained
+stopped with the same control-file hash and protected 5432 process
+and listener identities matched. The next diagnostic is a standalone
+readiness-dialog check in the owner console that uses no password or
+database startup.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
