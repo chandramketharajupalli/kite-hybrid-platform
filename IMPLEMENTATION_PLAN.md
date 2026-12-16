@@ -10168,6 +10168,22 @@ and protected 5432 process and listener identities matched.
 has SHA-256 `433BB797951873C6D9EAA0FB20242B3C935B915D919AE7E89364E6679F8C4EF8`. The next check uses the entry and launcher
 lines or the fixed error from the original owner console.
 
+#### Eighth-session synthetic INFY exit handoff absent from both histories (16 December 2026)
+
+The owner returned `INFY_EIGHTH_SESSION_EXIT_HANDOFF_HISTORY` with
+`Session=NO_MATCH` and `Saved=NO_MATCH`. Both seal-match fields were
+null. The handoff and execution receipt directories were empty.
+Owner handoff and durable exit remain unverified.
+
+The manifest, all 242 sealed artifacts, both offline receipts, and
+the prior evidence index matched. Passive metadata confirmed 55442
+was stopped with its baseline control-file hash. Protected 5432
+process and listener identities matched.
+
+The next step is to seal a fresh R2 exit packet offline with a short
+owner entry and new receipt paths. Preserve the original packet and
+stop after verifying both seal-only receipts.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
