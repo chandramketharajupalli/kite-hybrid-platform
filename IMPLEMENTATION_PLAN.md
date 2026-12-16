@@ -10227,6 +10227,22 @@ lines or fixed error are the next evidence to check.
 
 `target/infy-eighth-session-exit-r2-owner-handoff-verification.json` has SHA-256 `04884550B2385DAD3508284681300DB5C291D36FF31756FA3E4F515C4325E00F`.
 
+#### Eighth-session synthetic INFY exit R2 handoff absent from both histories (16 December 2026)
+
+The owner's `INFY_EIGHTH_SESSION_EXIT_R2_HANDOFF_HISTORY` check returned
+`Session=NO_MATCH` and `Saved=NO_MATCH` for the exact published command.
+Both saved handoff receipts were absent, and the execution, recorder,
+and run paths were empty. The handoff and durable exit remain unverified.
+
+The original and R2 manifest hashes and the saved receipt audit
+matched. 55442 stayed stopped with the same control-file hash.
+The protected 5432 process and listener identities matched.
+
+The next step is a standalone console probe that invokes the pinned
+PowerShell and prints a fixed marker. It checks command delivery in the
+owner console without dispatching the R2 handoff or opening a database
+connection.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
