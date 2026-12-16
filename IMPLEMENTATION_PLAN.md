@@ -10713,6 +10713,23 @@ and execution directories were empty. 55442 stayed stopped with the same
 control-file hash. Protected 5432, the original and R2 through R5 seals,
 and the evidence checked for this update matched.
 
+#### Eighth-session synthetic INFY exit R5 compatible console diagnostic reported (16 December 2026)
+
+The owner reported `pwsh.exe`, `Core`, `RemoteSigned`, and `MATCH` from
+the R5 console diagnostic in the separate owner window and said that
+the same window remains open. This records the reported diagnostic.
+Both R5 handoff receipts were absent, and the durable exit remains
+unverified.
+
+The next safe step is a fresh R6 offline seal with separate receipt
+paths. Retain the inline process binding check before script loading
+and the PowerShell start and return markers. Stop after verifying both
+seal-only receipts.
+
+55442 stayed stopped with the same control-file hash. Protected 5432
+identities, the original and R2 through R5 packet seals, the R5 seal-only
+receipts, and checked prior evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
