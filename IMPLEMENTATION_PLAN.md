@@ -10678,6 +10678,22 @@ control-file hash, and protected 5432 identities matched.
 
 `target/infy-eighth-session-exit-r5-owner-handoff-verification.json` has SHA-256 `8061CF5CD3A483EA18F766E820D682E8D8BCE0859B0F2132D75C319F5A28CDED`.
 
+#### Eighth-session synthetic INFY exit R5 inline console diagnostic requested (16 December 2026)
+
+Requested one read-only `INFY_EIGHTH_SESSION_EXIT_R5_INLINE_CONSOLE_DIAGNOSTIC`
+result from the exact PowerShell window that printed the R5 rejection.
+The check reads the current PowerShell image, edition, effective policy,
+and saved local binding. It reports whether the stored PID and start
+time match the current process without printing their raw values.
+
+The next safe step is to classify the rejection from that JSON before
+choosing any further action. The result is pending. The R5 handoff and
+durable exit remain unverified.
+
+55442 stayed stopped with the same control-file hash. Protected 5432
+identities, the original and R2 through R5 seals, and the evidence
+digests checked for this update matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
