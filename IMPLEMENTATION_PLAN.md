@@ -10340,6 +10340,28 @@ and R3 seals and the prior evidence pins checked for this update
 matched. 55442 stayed stopped with the same control-file hash and
 protected 5432 identities matched.
 
+#### Eighth-session synthetic INFY exit R3 owner-console policy mismatch confirmed (16 December 2026)
+
+The owner returned `INFY_EIGHTH_SESSION_EXIT_R3_OWNER_CONSOLE_POLICY`
+from the console that refused to load `O.ps1`. It reported edition
+`Desktop`, version `5.1.26100.10248`, and effective policy `Restricted`.
+The five displayed scopes `MachinePolicy`, `UserPolicy`, `Process`,
+`CurrentUser`, and `LocalMachine` each reported `Undefined`.
+
+The observed edition and policy differ from the sealed R3 entry's
+`Core` and `RemoteSigned` requirements. The R3 owner handoff and
+durable exit remain unverified. The handoff, execution, recorder,
+and run paths were empty.
+
+The next safe step is to run only the read-only policy check in an
+already available non-elevated PowerShell Core console. Confirm it
+already reports `Core` and `RemoteSigned` before considering any
+future handoff.
+
+The original, R2, and R3 seals, R3 seal-only receipts, and prior
+evidence pins checked for this update matched. 55442 stayed stopped
+with the same control-file hash and protected 5432 identities matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
