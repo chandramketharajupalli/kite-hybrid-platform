@@ -10565,6 +10565,22 @@ execution directories were empty. 55442 stayed stopped with the same
 control-file hash, and protected 5432, the original, R2, R3, R4, and
 the checked evidence matched.
 
+#### Eighth-session synthetic INFY exit Core console identity remains local (16 December 2026)
+
+The owner reported that the same Core window remains open and supplied
+`[PID]` and `[ticks]` as placeholders. The numeric process identity
+remains pending. The R4 handoff and durable exit remain unverified.
+
+The next safe step is to capture PID and UTC start ticks in the
+process-local `InfyEighthExitExpectedConsole` PowerShell variable in
+the intended `pwsh` window. The inline check requires `Core` and
+`RemoteSigned` before storing the identity and prints a fixed readiness
+marker. Any later authorized command can compare that stored identity
+with the current process before loading a handoff script.
+
+55442 stayed stopped with the same control-file hash. Protected 5432,
+the original, R2, R3, and R4 seals, and checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
