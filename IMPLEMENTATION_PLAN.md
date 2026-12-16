@@ -10422,6 +10422,22 @@ hash and protected 5432 identities matched.
 
 `target/infy-eighth-session-exit-r4-owner-handoff-verification.json` has SHA-256 `B08C8BF8DF26209014093F13FD2FFA052A9FACDACC5DDC53E9F9C15186EBE8D9`.
 
+#### Eighth-session synthetic INFY exit R4 owner-console policy check requested (16 December 2026)
+
+Requested `INFY_EIGHTH_SESSION_EXIT_R4_OWNER_CONSOLE_POLICY` from the
+exact console window that refused to load R4's `O.ps1`. The inline
+check reads edition, version, effective execution policy, and scope
+values. The result for the blocked console is pending.
+
+Compare that console's values with the sealed entry requirements
+`Core` and `RemoteSigned`. If both match, inspect the script-loading
+metadata read-only before considering any later handoff.
+
+The R4 handoff and durable exit remain unverified. The original, R2,
+R3, and R4 seals and the checked receipt and evidence digests matched.
+55442 stayed stopped with the same control-file hash and protected
+5432 identities matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
