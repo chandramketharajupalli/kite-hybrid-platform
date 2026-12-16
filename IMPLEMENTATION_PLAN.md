@@ -98,8 +98,10 @@ The only main-source caller of `OrderApplicationService.place` is
 It has no production invocation and builds `MARKET`/`DELIVERY`/`DAY` orders
 for the reference strategy path. The controlled console starts from an
 existing candidate and its documented creation invocation is fixture-only.
-Review the candidate source and its order parameters after genuine
-qualification and account clearance. The path also needs fresh same-JVM
+The mock-tested intraday proposal boundary below accepts an explicitly
+versioned signal and a Java-owned eligibility result. It retains the
+production gates. Review the actual candidate source and order parameters
+after genuine qualification and account clearance. The path also needs fresh same-JVM
 session and market data, operational schema and recovery/reconciliation
 evidence, reviewed limits and a separately authorized one-use arm.
 Application JDBC readiness and isolated account authentication
@@ -10984,6 +10986,32 @@ six-month window from 1 June 2026. Retain the existing authorization gate
 while preparing and testing the production strategy-to-order boundary with
 mocks. Any supplier communication or agreement requires the owner's
 authorization.
+
+#### Intraday signal to Java risk proposal verified offline (16 December 2026)
+
+`IntradaySignalOrderCoordinator` connects a versioned domain signal to
+the existing order application and Java risk services. It checks the
+strategy ID and version, instrument, signal age and emergency stop against
+the Java-owned eligibility boundary. The profile provides the authorized
+side, quantity cap, notional cap and explicit limit price. The resulting
+proposal is a regular intraday LIMIT order with DAY validity. This order
+shape is exercised with mock terms pending actual broker/account clearance.
+The existing order service retains one order per signal key and rejects
+changed order terms. The coordinator checks scope before proposing and
+rechecks halt and freshness before requesting risk evaluation.
+
+Offline Maven on the existing Windows JDK ran 46 unit tests across the
+coordinator, strategy replay and architecture, signal contract, intraday
+candidate sizing, historical continuity and data-use policy. All passed,
+including the verified no-dispatch path and the fail-closed historical
+acquisition checks. The tests used in-memory data and mocks without DB
+startup or broker calls.
+
+Production still requires a schema-validated ingress with immutable
+strategy-version provenance, durable linkage among the signal,
+qualification and order, genuine eligibility and risk review, and an
+explicitly reviewed candidate source. The coordinator has no production
+registration. Keep PAPER, live disabled and the emergency stop set.
 
 ## Session update format
 
