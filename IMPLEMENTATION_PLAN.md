@@ -10926,6 +10926,22 @@ The handoff and durable exit remain unverified. 55442 stayed stopped
 with the same control-file hash. Protected 5432, the original and
 R2 through R7 seals, seal-only receipts, and checked evidence matched.
 
+#### Eighth-session synthetic INFY exit R7 Core fingerprint reported (16 December 2026)
+
+The owner reported `pwsh.exe`, `Core`, `RemoteSigned`, `MATCH`, and
+a non-null fingerprint from the intended console, and said that
+window remains open. The fingerprint value is pending.
+
+The next safe step is to retain the complete matching JSON already
+printed in the Core window and keep that window open. Its fingerprint
+can identify the intended process before a later authorized owner
+command loads any script.
+
+Both R7 handoff receipts remain absent. The handoff and durable exit
+remain unverified. 55442 stayed stopped with the same control-file
+hash. Protected 5432, the original and R2 through R7 seals, R7 offline
+receipts, and checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
