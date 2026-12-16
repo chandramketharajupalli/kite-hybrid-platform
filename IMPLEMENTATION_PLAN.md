@@ -9851,6 +9851,30 @@ The next packet can be sealed offline with a short dedicated owner
 entry and new receipt paths. Keep the original packet and evidence
 intact and stop at the offline seal.
 
+#### Eighth-session INFY fill readback R2 sealed offline for 55442 (16 December 2026)
+
+Sealed `target/infy-fill-rb-r2` with a short dedicated `H.ps1` owner
+entry, an R2 entry marker, and separate R2 paths for seal-only, owner
+handoff, launcher, recorder, and run receipts.
+
+The offline checks matched the saved R3 fill evidence for risk
+revision 24, one open INFY unit, zero reservations and reserved cash,
+15 fills, 30 journal entries, and seven unchanged dated EOD proofs.
+Preflight verified the read-only startup options. Owner handoff and
+fresh durable readback remain unverified.
+
+- `target/infy-fill-rb-r2/manifest.json` has SHA-256 `80E9465D5598B37D016DD37E391323F55A8A21C88ED54AF8F9DB82836E091D2D` and pins 227 artifacts.
+- `target/infy-fill-rb-r2/offline-launch-02/launcher-start.json` has SHA-256 `DF9C550F94BD86E798807889AFA355E2DDBDD1C8604C8EABB32693A47BB7C689`.
+- `target/infy-fill-rb-r2/offline-launch-02/launcher-exit.json` has SHA-256 `ACDB0FA70FD6F13EA6CA68BF5DC8F0DE303165EC6A7B45BC3D8C5D6C1C0555CB`.
+- `target/infy-eighth-session-fill-readback-r2-offline-verification.json` has SHA-256 `EC6D1409676FAEE874B120DB2AC06F88B0EE1B0E03704420A9FC787C5F35BAC9`.
+
+Both seal-only receipts matched the launcher output. The original
+readback packet, the four earlier fill packets, and all 4,718
+inherited evidence pins matched. The R2 index covers 4,754 files,
+including the original readback packet and its two detached reports.
+55442 stayed stopped with the same control-file hash. Protected 5432
+process and listener identities matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
