@@ -9820,6 +9820,20 @@ identities matched.
 has SHA-256 `0A261496D19227CC35E5BB459BC7ABD398AD09F6AA6B6644637CF6234FF00502`. The next check uses the entry and launcher lines
 or the fixed error from the original owner console.
 
+#### Eighth-session INFY fill readback handoff absent from session history (16 December 2026)
+
+The owner returned `INFY_EIGHTH_SESSION_FILL_READBACK_HANDOFF_HISTORY`
+with `Status=NO_MATCH` and `SealMatch=null`. The handoff and execution
+receipt directories were empty. The handoff and fresh readback remain
+unverified.
+
+The manifest, offline seal receipts, prior observation, and evidence
+index matched. A passive metadata check confirmed 55442 was stopped
+with its baseline control-file hash and the protected 5432 process and
+listener identities matched. The next check is a single search of the
+original PowerShell console’s saved PSReadLine history for the sealed
+handoff command. It returns only match status and seal agreement.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
