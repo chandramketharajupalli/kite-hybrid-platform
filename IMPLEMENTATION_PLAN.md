@@ -9893,6 +9893,22 @@ matched.
 has SHA-256 `D1950F28BC409082FF6FF79E9A0459D213274AF8CDBA84FC177BAB9EB35D7543`. Check the R2 entry and launcher lines or the
 fixed error from the original console.
 
+#### Eighth-session INFY fill readback R2 handoff absent from both histories (16 December 2026)
+
+The owner returned `INFY_EIGHTH_SESSION_FILL_READBACK_R2_HANDOFF_HISTORY`
+with `Session=NO_MATCH` and `Saved=NO_MATCH`. The R2 handoff and
+execution receipt directories were empty. The handoff and fresh
+readback remain unverified.
+
+The original manifest, R2 manifest, both offline seal receipts, prior
+observation, and evidence index matched. Passive metadata confirmed
+55442 was stopped with its baseline control-file hash and protected
+5432 process and listener identities matched.
+
+The next check is a standalone marker from the pinned PowerShell
+runtime in the original owner console. This tests console launch
+without touching either readback packet.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
