@@ -10438,6 +10438,28 @@ R3, and R4 seals and the checked receipt and evidence digests matched.
 55442 stayed stopped with the same control-file hash and protected
 5432 identities matched.
 
+#### Eighth-session synthetic INFY exit R4 owner-console policy mismatch confirmed (16 December 2026)
+
+The exact console window that rejected R4's `O.ps1` reported `Desktop`,
+PowerShell `5.1.26100.10248`, and effective policy `Restricted` under
+`INFY_EIGHTH_SESSION_EXIT_R4_OWNER_CONSOLE_POLICY`. The five displayed
+scopes `MachinePolicy`, `UserPolicy`, `Process`, `CurrentUser`, and
+`LocalMachine` each reported `Undefined`.
+
+Those values differ from the sealed entry's `Core` and `RemoteSigned`
+requirements. Both R4 handoff receipts were absent and the execution
+paths were empty. The owner handoff and durable exit remain unverified.
+
+The next safe step is `INFY_EIGHTH_SESSION_EXIT_OWNER_CONSOLE_IDENTITY`,
+a read-only check in the intended non-elevated owner console. Record its
+PID, process start time, edition, and effective policy, and keep that
+console open. Any later authorized owner command can verify those
+values in the same PowerShell process before loading a script.
+
+The original, R2, R3, and R4 seals, R4 seal-only receipts, and the
+checked evidence matched. 55442 stayed stopped with the same control
+file hash and protected 5432 identities matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
