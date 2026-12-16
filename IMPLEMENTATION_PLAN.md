@@ -10530,6 +10530,24 @@ The R4 handoff and durable exit remain unverified. 55442 stayed
 stopped with the same control-file hash. Protected 5432 identities,
 the original, R2, R3, and R4 seals, and checked evidence matched.
 
+#### Eighth-session synthetic INFY exit console snapshot confirms Windows PowerShell (16 December 2026)
+
+The read-only owner snapshot reported process `powershell`, PID
+`22472`, UTC start ticks `639329871693170390`, edition `Desktop`,
+and effective policy `Restricted`. The process ID and start time
+match the earlier Desktop identity reported by the owner.
+
+Select a separate already-open, non-elevated PowerShell 7 console
+for the next read-only check. Its snapshot should report a distinct
+process ID, process name `pwsh`, edition `Core`, and effective policy
+`RemoteSigned`. If a separate Core console is unavailable, pause at
+this checkpoint.
+
+Both R4 handoff receipts remain absent, and the handoff and durable
+exit remain unverified. 55442 stayed stopped with the same control
+file hash. Protected 5432 and the original, R2, R3, R4, and prior
+evidence checked for this update matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
