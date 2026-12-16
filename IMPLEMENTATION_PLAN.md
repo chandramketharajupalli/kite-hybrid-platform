@@ -10460,6 +10460,23 @@ The original, R2, R3, and R4 seals, R4 seal-only receipts, and the
 checked evidence matched. 55442 stayed stopped with the same control
 file hash and protected 5432 identities matched.
 
+#### Eighth-session synthetic INFY exit owner console identity result pending process details (16 December 2026)
+
+The owner reported `Core` and `RemoteSigned` from the console identity
+check and said the same window remains open. Both values match the
+sealed entry's console requirements. The `PID` and `StartUtcTicks`
+fields from that output are pending.
+
+The next safe step is to capture those two fields from the existing
+`INFY_EIGHTH_SESSION_EXIT_OWNER_CONSOLE_IDENTITY` output. They can bind
+any later authorized owner command to the same process before a script
+loads.
+
+Both R4 handoff receipts were absent. The handoff and durable exit
+remain unverified. The original, R2, R3, and R4 seals, R4 offline
+receipts, and checked evidence matched. 55442 stayed stopped with the
+same control-file hash, and protected 5432 identities matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
