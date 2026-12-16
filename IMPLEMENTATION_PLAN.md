@@ -10306,6 +10306,23 @@ including the original and R2 exit packets. 55442 stayed stopped with
 the same control-file hash. The protected 5432 processes and listeners
 matched. R3 owner handoff and durable exit remain unverified.
 
+#### Eighth-session synthetic INFY exit R3 owner handoff blocked before entry (16 December 2026)
+
+PowerShell refused to load the R3 owner entry `O.ps1` and reported
+`PSSecurityException` with error ID `UnauthorizedAccess`. This was a
+shell-level rejection before the script's first marker. The console
+edition and effective policy scope remain unverified.
+
+Both expected saved handoff receipts were absent from `owner-handoff-03`.
+The execution, recorder, and run paths were empty. The R3 owner
+handoff and durable exit remain unverified.
+
+The R3 seal-only receipts, original and R2 packets, and all 4,995
+prior evidence pins matched. 55442 stayed stopped with the same
+control-file hash and protected 5432 identities matched.
+
+`target/infy-eighth-session-exit-r3-owner-handoff-verification.json` has SHA-256 `E43A3E9D7BECDEEE457900B782CD95CA2C2B0C31E34686ABD14750EAC7343E13`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
