@@ -10908,6 +10908,24 @@ remain unverified. 55442 stayed stopped with the same control-file hash.
 Protected 5432, the original and R2 through R7 seals, and the checked
 evidence matched.
 
+#### Eighth-session synthetic INFY exit R7 console JSON reports Desktop mismatch (16 December 2026)
+
+The owner described a Core match with a fingerprint. The supplied
+`INFY_EIGHTH_SESSION_EXIT_R7_OWNER_CONSOLE_CHECK` JSON reports
+`powershell.exe`, `Desktop`, `Restricted`, and `Outcome=MISMATCH`.
+`BindingPresent`, `PidMatched`, and `StartTicksMatched` are false.
+`ConsoleFingerprint` is null. A compatible console identity remains
+unverified.
+
+Pause handoff preparation. The next evidence is the complete check
+JSON already printed by the intended separate Core window, with
+`pwsh.exe`, `Core`, `RemoteSigned`, `MATCH`, and a fingerprint.
+Keep R7 and its evidence sealed while that result is pending.
+
+The handoff and durable exit remain unverified. 55442 stayed stopped
+with the same control-file hash. Protected 5432, the original and
+R2 through R7 seals, seal-only receipts, and checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
