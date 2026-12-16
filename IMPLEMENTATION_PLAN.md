@@ -9986,6 +9986,21 @@ files, and the original, R2, and predecessor packet snapshots matched.
 database starts, JDBC connections, SQL writes, retries, Kite calls,
 or ticket polls. Live trading stayed disabled.
 
+#### Eighth-session INFY fill readback R3 duplicate handoff rejected (16 December 2026)
+
+The owner reported `EIGHTH_SESSION_FILL_READBACK_LAUNCHER_ALREADY_USED`
+at stage `CLAIM` in `VerifyOwnerHandoff` mode. The one-time check
+rejected the duplicate before writing a receipt. Both original handoff
+receipts still matched their verified hashes. The separate execution,
+recorder, and run receipt directories were empty. Fresh readback
+remains unverified.
+
+The R3 offline seal receipts, 227 manifest artifacts, all 4,791
+indexed evidence files, and the predecessor snapshots matched.
+55442 was stopped with the same control-file hash, and protected
+5432 process and listener identities matched. The next execution step
+requires specific approval for one read-only restart of 55442.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
