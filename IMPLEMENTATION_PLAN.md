@@ -10775,6 +10775,22 @@ control-file hash, and protected 5432 identities matched.
 
 `target/infy-eighth-session-exit-r6-owner-handoff-verification.json` has SHA-256 `1C69241C207E884DFD758A0A75AF3D803F26A71ABF27409EFA1CCF6521E1E6DA`.
 
+#### Eighth-session synthetic INFY exit R6 inline console diagnostic requested (16 December 2026)
+
+Requested one read-only `INFY_EIGHTH_SESSION_EXIT_R6_INLINE_CONSOLE_DIAGNOSTIC`
+result from the exact PowerShell window that printed the R6 rejection.
+The check reports the current image, edition, effective policy, and
+whether the stored console identity matches the current process ID
+and start time. The raw identity values stay local.
+
+Classify the rejection from the JSON before choosing any further
+action. The owner-console result is pending. The R6 handoff and
+durable exit remain unverified.
+
+55442 stayed stopped with the same control-file hash. Protected 5432,
+the original and R2 through R6 seals, and the evidence checked for this
+update matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
