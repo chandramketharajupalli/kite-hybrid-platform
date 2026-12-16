@@ -10260,6 +10260,25 @@ The probe only reports the argument, image, and console metadata.
 5432 process and listener identities matched. The original packet,
 R2 seal, and prior evidence were preserved.
 
+#### Eighth-session synthetic INFY exit R2 owner `-File` probe passed (16 December 2026)
+
+The owner saw `INFY_EIGHTH_SESSION_EXIT_R2_FILE_CHECK_ENTRY` and the
+result reported `PASS`. The manifest argument and pinned PowerShell
+image matched. The owner session was interactive, console streams
+were unredirected, and execution policy was `RemoteSigned`.
+
+The probe passed in the owner console. The R2 handoff and durable
+exit remain unverified. Both handoff receipts were absent and the
+execution paths were empty. The original packet, R2 seal and offline
+receipts, and prior audit evidence matched. 55442 remained stopped
+with the same control-file hash and protected 5432 identities matched.
+
+The next safe step is to seal a fresh R3 packet offline with separate
+receipt paths. For a future owner handoff, the console command should
+print markers before invoking pinned PowerShell and after it returns.
+Keep separate markers for script entry, dispatch, and the two saved
+receipts. Stop after offline preflight and seal-only verification.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
