@@ -10096,6 +10096,33 @@ stopped with its baseline control-file hash. Protected 5432 process
 and listener identities matched. The next execution step requires
 approval for one read-only restart on 55442.
 
+#### Eighth-session INFY fill readback R4 verified on 55442 (16 December 2026)
+
+Both saved execution launcher receipts and both recorder receipts
+verified. The pasted console output supplied the launcher start and
+recorder exit hashes. The saved launcher exit linked both recorder
+receipts and recorded `COMPLETE` with exit code 0.
+
+One restart verified read-only server defaults and a read-only
+transaction. The single JDBC connection closed with zero open
+connections. Revision 24, one open INFY unit, zero reservations and
+reserved cash, 15 fills, 30 journal entries, and seven unchanged
+dated EOD proofs matched the sealed expectations. The INFY fill
+reservation was consumed.
+
+- `target/infy-rb4/launch-04/launcher-start.json` has SHA-256 `983E9290487455708FFF7B1910507DD6E9F3A61EC4C7709A6B5877FE8134F270`.
+- `target/infy-rb4/launch-04/launcher-exit.json` has SHA-256 `C37320839354F657BA64E9F8D57B2BDE3ADD8BCD9501702C93AB4B724E94D595`.
+- `target/infy-eighth-session-fill-readback-r4-execute-verification.json` has SHA-256 `9993B97371B24B8E458AA21C5B70AADEC9D7C14719389ADE5317119368AE108D`.
+
+The recorded postmaster log confirmed a clean shutdown after one
+startup, workflow, and shutdown attempt. Passive metadata confirmed
+55442 was stopped under the same system identifier with control-file
+SHA-256 `3120158091911AE8EA6F77DAACD3F52C621A78083734BC7E3078B03BCD0FD188`.
+Protected 5432 process and listener identities, original packet
+snapshots, and all 4,841 indexed evidence files matched. The run
+recorded zero SQL writes, retries, Kite calls, or ticket polls.
+Live trading stayed disabled.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
