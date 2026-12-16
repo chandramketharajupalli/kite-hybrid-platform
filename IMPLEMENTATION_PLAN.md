@@ -10758,6 +10758,23 @@ including the original and R2 through R5 exit packets. 55442 stayed stopped with
 the same control-file hash. The protected 5432 processes and listeners
 matched. R6 owner handoff and durable exit remain unverified.
 
+#### Eighth-session synthetic INFY exit R6 owner handoff rejected by inline console check (16 December 2026)
+
+The owner reported `INFY_EIGHTH_SESSION_EXIT_R6_INLINE_ENTRY_BEGIN`
+followed by `INFY_EIGHTH_SESSION_EXIT_R6_INLINE_CONSOLE_REJECTED`.
+The sealed inline block returns at that marker before loading `O.ps1`.
+The marker leaves the specific failed console check unresolved.
+
+Both expected handoff receipts were absent from `owner-handoff-06`.
+The execution, recorder, and run paths were empty. The R6 owner
+handoff and durable exit remain unverified.
+
+The R6 seal-only receipts, original and R2 through R5 packets, and all
+5,160 evidence pins matched. 55442 stayed stopped with the same
+control-file hash, and protected 5432 identities matched.
+
+`target/infy-eighth-session-exit-r6-owner-handoff-verification.json` has SHA-256 `1C69241C207E884DFD758A0A75AF3D803F26A71ABF27409EFA1CCF6521E1E6DA`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
