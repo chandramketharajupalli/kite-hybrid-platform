@@ -10323,6 +10323,23 @@ control-file hash and protected 5432 identities matched.
 
 `target/infy-eighth-session-exit-r3-owner-handoff-verification.json` has SHA-256 `E43A3E9D7BECDEEE457900B782CD95CA2C2B0C31E34686ABD14750EAC7343E13`.
 
+#### Eighth-session synthetic INFY exit R3 owner-console policy check requested (16 December 2026)
+
+Requested `INFY_EIGHTH_SESSION_EXIT_R3_OWNER_CONSOLE_POLICY` from the
+same idle console that refused to load `O.ps1`. The inline check reads
+PowerShell edition and version, the effective execution policy, and
+the policy at each scope. The owner-console result is pending.
+
+Compare the reported edition and effective policy with the R3 outer
+entry's `Core` and `RemoteSigned` requirements. Use the scope output
+to document the source of any mismatch before choosing a future
+owner entry.
+
+The R3 handoff and durable exit remain unverified. The original, R2,
+and R3 seals and the prior evidence pins checked for this update
+matched. 55442 stayed stopped with the same control-file hash and
+protected 5432 identities matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
