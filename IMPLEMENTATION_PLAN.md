@@ -10054,6 +10054,29 @@ The R3 timeout evidence and the original and R3 seals matched.
 unverified. A fresh read-only R4 packet can be sealed offline as the
 next step.
 
+#### Eighth-session INFY fill readback R4 sealed offline for 55442 (16 December 2026)
+
+Sealed `target/infy-rb4` with a short `H.ps1` owner entry and fresh
+receipt paths. The R4 index includes the R3 timeout receipts and
+the standalone readiness check that returned `YES_SELECTED`.
+
+Offline checks matched the saved eighth-session fill for risk
+revision 24, one open INFY unit, zero reservations and reserved
+cash, 15 fills, 30 journal entries, and seven unchanged dated EOD
+proofs. Preflight verified the read-only startup options. Owner
+handoff and fresh database readback remain unverified.
+
+- `target/infy-rb4/manifest.json` has SHA-256 `DAA39FE339ABCF1DEFD2B48A78C93953080146DBC6FEF227F26C1404D6E0EAAA` and pins 227 artifacts.
+- `target/infy-rb4/offline-launch-04/launcher-start.json` has SHA-256 `992670115DD9830FCA70E9D29117C0034CA99555832119245160FFBF3FF090BA`.
+- `target/infy-rb4/offline-launch-04/launcher-exit.json` has SHA-256 `C9B2133B973B1AC6054AF677A66FE2F4686894DB8C37458DB54E67A828539B21`.
+- `target/infy-eighth-session-fill-readback-r4-offline-verification.json` has SHA-256 `519473AE832F90CF23FAEEF8B4FE99E68657C1E7F8D502D28ABA44177771E043`.
+
+Both seal-only receipts matched the launcher output. The original
+and predecessor packet snapshots and all 4,791 inherited evidence
+pins matched. The R4 evidence index covers 4,841 files. 55442 stayed
+stopped with the same control-file hash, and protected 5432 process
+and listener identities matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
