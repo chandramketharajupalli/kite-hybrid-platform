@@ -10632,6 +10632,34 @@ The R4 handoff and execution paths were empty. 55442 stayed stopped
 with the same control-file hash. Protected 5432, the original, R2,
 R3, R4, and prior evidence checked for this update matched.
 
+#### Eighth-session synthetic INFY exit R5 sealed offline for 55442 (16 December 2026)
+
+Sealed a separate R5 packet under `target/infy-x5`. It has new paths for
+seal-only, handoff, execution, recorder, and run evidence. The sealed
+`owner-handoff-command.txt` template checks the saved console binding
+inline before loading `O.ps1`. `O.ps1` checks the binding again, then prints
+PowerShell start and return markers. Offline tests verified the guard
+and marker order without dispatching an owner handoff. If the child
+stalls, the return marker waits for it to exit.
+
+The offline rehearsal and independent reader matched the revision 24
+baseline and verified the reducing-only projection at revision 25,
+with 16 fills, 32 journal entries, and a flat, reconciled ledger with
+zero reserve. All seven dated EOD proof hashes and ledger revisions
+matched.
+
+- Manifest SHA-256 is `FD38C3255B944C3373BDC622CC7E813CDB8CFB2F88DB6DE0A10CD6384B3BEE15`. It pins 248 artifacts.
+- `offline-launch-05/launcher-start.json` SHA-256 is `340FF0854DCC9AD4C3AEE2308B45088268ECB00699A0029F8458E60F3F83F32B`.
+- `offline-launch-05/launcher-exit.json` SHA-256 is `B66A1BF795060D6303150D4E300A365F4DEA884526B47D3E7CFCCFFCFB2E97E1`.
+- `target/infy-eighth-session-exit-r5-offline-verification.json` SHA-256 is `26474F33BB0CF2E9DC2238EE67FCFE5D1ECECD9992A3A7ABED20292E8B3F5335`.
+
+Both R5 seal-only receipts matched the launcher output and each other.
+Preflight verified the startup options and new run root. The audit
+matched all 5,103 evidence pins and twelve preserved packet snapshots,
+including the original, R2, R3, and R4 exit packets. 55442 stayed stopped with
+the same control-file hash. The protected 5432 processes and listeners
+matched. R5 owner handoff and durable exit remain unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
