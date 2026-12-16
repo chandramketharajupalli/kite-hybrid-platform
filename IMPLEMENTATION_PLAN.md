@@ -10826,6 +10826,24 @@ fresh packet or future owner command.
 the original and R2 through R6 seals, the R6 seal-only receipts, and
 the checked prior evidence matched.
 
+#### Eighth-session synthetic INFY exit R6 matching Core console checks confirmed by owner (16 December 2026)
+
+The owner confirmed that the R6 diagnostic JSON reports `pwsh.exe`,
+`Core`, `RemoteSigned`, and `MATCH`, with both the PID and UTC
+process start-time checks passing. The owner reported the same Core
+window remains open. This records a console check only. The R6
+handoff receipts remain absent and the durable exit is unverified.
+
+The next safe step is to seal a fresh R7 packet offline with separate
+receipt paths. Keep the inline process binding check and report the
+image, edition, policy, and binding status before script loading.
+Retain the PowerShell start and return markers. Stop after verifying
+both seal-only receipts.
+
+55442 stayed stopped with the same control-file hash. Protected 5432,
+the original and R2 through R6 seals, R6 seal-only receipts, and
+checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
