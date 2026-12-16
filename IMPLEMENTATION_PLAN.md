@@ -9834,6 +9834,23 @@ listener identities matched. The next check is a single search of the
 original PowerShell console’s saved PSReadLine history for the sealed
 handoff command. It returns only match status and seal agreement.
 
+#### Eighth-session INFY fill readback handoff absent from saved history (16 December 2026)
+
+The owner returned `INFY_EIGHTH_SESSION_FILL_READBACK_HANDOFF_SAVED_HISTORY`
+with `Status=NO_MATCH` and `SealMatch=null`. Both the session and
+saved history checks found no matching handoff command. The handoff
+and execution receipt directories were empty. The handoff and fresh
+readback remain unverified.
+
+All 227 sealed artifacts, both offline seal receipts, the observation
+report, and the prior evidence index matched. Passive checks confirmed
+55442 was stopped with its baseline control-file hash and protected
+5432 process and listener identities matched.
+
+The next packet can be sealed offline with a short dedicated owner
+entry and new receipt paths. Keep the original packet and evidence
+intact and stop at the offline seal.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
