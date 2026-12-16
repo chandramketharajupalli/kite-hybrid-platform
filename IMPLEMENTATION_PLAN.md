@@ -9909,6 +9909,22 @@ The next check is a standalone marker from the pinned PowerShell
 runtime in the original owner console. This tests console launch
 without touching either readback packet.
 
+#### Eighth-session INFY fill readback R2 owner console marker observed (16 December 2026)
+
+The owner reported `INFY_EIGHTH_SESSION_FILL_READBACK_R2_CONSOLE_PROBE`
+from the standalone pinned PowerShell command. The R2 handoff and
+execution receipt paths were empty. Handoff and fresh readback remain
+unverified.
+
+The original and R2 manifests, both R2 seal-only receipts, and the
+evidence index matched. 55442 was stopped with its baseline
+control-file hash and protected 5432 process and listener identities
+matched.
+
+The next step is one detached check of native `-File` and
+`-ManifestSHA256` argument delivery from the owner console.
+`target/infy-rb-args.ps1` has SHA-256 `DFA61B4CAE59F32CD9E87816ECE417F6A8628FB79B35E49A449BDDA71C193D15`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
