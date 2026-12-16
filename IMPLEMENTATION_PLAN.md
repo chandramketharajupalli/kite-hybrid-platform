@@ -10077,6 +10077,25 @@ pins matched. The R4 evidence index covers 4,841 files. 55442 stayed
 stopped with the same control-file hash, and protected 5432 process
 and listener identities matched.
 
+#### Eighth-session INFY fill readback R4 owner handoff verified (16 December 2026)
+
+The R4 entry and dispatch markers matched. Both saved launcher
+receipts matched the owner’s console hashes and bound the manifest
+and recorder process. The launcher recorded `OWNER_HANDOFF_VERIFIED`
+and exit code 0 after one `VerifySealOnly` recorder run. The execution
+receipt directories were empty. Fresh database readback remains
+unverified.
+
+- `target/infy-rb4/owner-handoff-04/launcher-start.json` has SHA-256 `A3CB76876124819E1A3F3ADA05463595FC51ADD8E09EA41C83E3B730213BC5D1`.
+- `target/infy-rb4/owner-handoff-04/launcher-exit.json` has SHA-256 `2FFB25CCC0F02CD5C9D09181E0941CE2E061EEECFF0720A911AE320D9DB4ACF1`.
+- `target/infy-eighth-session-fill-readback-r4-owner-handoff-verification.json` has SHA-256 `9EF1AB27CBFACB7678B860549F66BC233FE9565D8D83117E4E18AA9F3B26CD76`.
+
+Both offline seal receipts, 227 manifest artifacts, all 4,841 indexed
+files, and the predecessor packet snapshots matched. 55442 stayed
+stopped with its baseline control-file hash. Protected 5432 process
+and listener identities matched. The next execution step requires
+approval for one read-only restart on 55442.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
