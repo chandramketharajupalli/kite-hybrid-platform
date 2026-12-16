@@ -10022,6 +10022,21 @@ and listener identities matched. The next diagnostic is a standalone
 readiness-dialog check in the owner console that uses no password or
 database startup.
 
+#### Standalone eighth-session INFY readback readiness check prepared (16 December 2026)
+
+Prepared `target/infy-ready-check/Check.ps1` with SHA-256
+`D29168A4F2B413AAC01D97F68798936C7BBAD33417074A544376F72C8AB4942B`.
+The check uses the pinned R3 dialog helper and the same 60-second
+timeout in the owner console. It uses a diagnostic seal and writes
+its receipt pair outside the original and R3 packets. The check
+ends after the dialog decision, with zero password prompts and
+database starts.
+
+The saved R3 timeout and 55442 control-file hash matched, and
+protected 5432 process and listener identities matched. The owner
+dialog result is pending and fresh database readback remains
+unverified.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
