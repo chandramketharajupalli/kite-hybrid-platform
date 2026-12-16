@@ -10037,6 +10037,23 @@ protected 5432 process and listener identities matched. The owner
 dialog result is pending and fresh database readback remains
 unverified.
 
+#### Standalone eighth-session INFY readback readiness check passed (16 December 2026)
+
+The saved start and result receipts bound the same diagnostic seal,
+process, and console session. The pinned helper returned
+`YES_SELECTED` in 3,916 ms with verified exit. The diagnostic used
+zero password prompts, database starts, or retries.
+
+- `target/infy-ready-check/start.json` has SHA-256 `C8D0214C9BBC25D5CF9F357280190B88C7FD81C309096373FA479CF20D278E83`.
+- `target/infy-ready-check/result.json` has SHA-256 `76BC322F5A7F4C87A1095ED5C0B47DF7FB81988A4DEDE144977E193EF886E559`.
+- `target/infy-eighth-session-fill-readback-ready-check-verification.json` has SHA-256 `980DD81132018B9F6ACA9A164AB345C8E08CD9353363EA51F277E6E37D9EA7E3`.
+
+The R3 timeout evidence and the original and R3 seals matched.
+55442 stayed stopped with the same control-file hash. Protected
+5432 process and listener identities matched. Fresh readback remains
+unverified. A fresh read-only R4 packet can be sealed offline as the
+next step.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
