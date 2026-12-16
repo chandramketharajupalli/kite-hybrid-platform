@@ -10891,6 +10891,23 @@ control-file hash, and protected 5432 identities matched.
 
 `target/infy-eighth-session-exit-r7-owner-handoff-verification.json` has SHA-256 `0AF2882554AA2D30C0C2DCF860EFF7C36837828D1BB7BD993E000534288E1A5B`.
 
+#### Eighth-session synthetic INFY exit R7 read-only Core console check requested (16 December 2026)
+
+The R7 inline status already recorded the rejected prompt as
+`powershell.exe`, `Desktop`, and `Restricted`, with no matching
+binding. The next safe step is `INFY_EIGHTH_SESSION_EXIT_R7_OWNER_CONSOLE_CHECK`
+in the intended, already-open non-elevated Core console.
+
+The check reads the image, edition, policy, and both local binding
+matches. For a match, it returns a fingerprint of the console process
+ID and start time. The raw values stay local. Keep handoff preparation
+paused while the Core result is pending.
+
+Both R7 handoff receipts remain absent. The handoff and durable exit
+remain unverified. 55442 stayed stopped with the same control-file hash.
+Protected 5432, the original and R2 through R7 seals, and the checked
+evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
