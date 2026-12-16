@@ -10213,6 +10213,20 @@ matched before and after sealing. Owner handoff and durable exit
 remain unverified. The checks used zero database starts, JDBC
 connections, SQL writes, retries, Kite calls, or ticket polls.
 
+#### Eighth-session synthetic INFY exit R2 owner handoff unverified (16 December 2026)
+
+The owner reported one R2 handoff attempt. Both expected saved
+receipts were absent from `owner-handoff-02`. The handoff and
+durable exit remain unverified.
+
+The R2 seal-only receipts, the original packet, and prior evidence
+matched. 55442 stayed stopped with the same control-file hash and
+protected 5432 process and listener identities matched. The R2
+execution paths remain empty. The original console's entry and launcher
+lines or fixed error are the next evidence to check.
+
+`target/infy-eighth-session-exit-r2-owner-handoff-verification.json` has SHA-256 `04884550B2385DAD3508284681300DB5C291D36FF31756FA3E4F515C4325E00F`.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
