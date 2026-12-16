@@ -14,34 +14,32 @@ milestone; involve the owner for private password entry, broker login or a
 genuinely missing decision. Timebox a concrete blocker to two hours, then report
 the cause and simplest same-machine alternative without repeatedly retrying.
 
-## Launch-critical status, 10 December 2026
+## Launch-critical status, 16 December 2026
 
-**Genuine historical qualification is blocked on written data-use permission.**
-One consolidated reply covering tickets `599364` and `600882` was sent in
-the existing `600882` thread after checking both threads and Sent for a prior
-follow-up. Gmail recorded message `1a25e1a9134a7d19` on thread `1a24e89eafee9e1d`.
-It asks whether the existing evaluator's hypothetical entries, exits and
-costs count as prohibited simulated trading, what transient transport or
-indicator buffers are allowed, and whether non-reconstructable summary rows
-may be retained for both scopes, including after expiry. It also asks for date
-boundary semantics and an approved source if Kite cannot support the method.
-Wait for a reply notification and reuse this thread.
+**Genuine historical qualification is blocked on a licence that covers the
+required data handling.** Zerodha replied in ticket `600882` on 10 December
+2026 at 10:24 IST (Gmail message `1a25e4de55c128bc`). It reiterated that
+raw Kite market data cannot be stored, including in RAM, and could not
+confirm an exemption for rolling or session buffers or incremental parsing. It
+suggested a suitably licensed exchange-authorized historical data vendor.
+It permits retention of non-reconstructable derived indicators and aggregate
+metrics subject to exchange data-use rules. Obtain explicit coverage for the
+frozen study and retention after expiry. The current Java transport and
+Python evaluator require raw input buffers, so keep genuine Kite acquisition
+closed for both the INFY sample and the full universe.
 
-The current Java transport materializes responses and the Python evaluator
-works on candle series. Streaming JSON alone still uses raw transport/parser
-buffers and does not make the current evaluator's rolling input compliant.
-If Zerodha allows the required bounded buffers, adapt only the ingestion and
-verify exact strategy parity before the genuine INFY smoke test. If it permits
-less, the shortest engineering fallback is a licensed five-minute archive or
-custom backfill that can feed the existing evaluator. TrueData and Global
-Datafeeds advertise six and 4.5 months of intraday history respectively for the
-relevant products, short of the frozen twelve months. NSE Data & Analytics
-offers historical cash-market trade data under a subscriber agreement. That
-option would also need trade-to-candle conversion. No alternative licence or
-complete dated venue coverage has been verified. Require written coverage of
-the exact evaluation, local processing and private aggregate retention before
-acquisition. Verify symbol and venue mappings for both windows, including the
-previously unresolved `NSDL BSE` label, and preserve the frozen denominator.
+Prioritize licensed five-minute NSE cash-equity OHLCV with the full frozen
+twelve-month coverage. The earlier TrueData and Global Datafeeds products
+advertised six and 4.5 months respectively. Ask for custom historical coverage
+within the existing two-hour blocker timebox when owner authorization to
+contact a provider is available. The fallback is NSE Data & Analytics
+historical Capital Market trade data under a subscriber agreement and
+licensed trade-to-candle conversion on the existing Windows host. Compare
+written scope for local acquisition and processing, time and symbol
+coverage, calendar and corporate actions, derived-summary retention and
+deletion conditions. Verify the frozen mappings, including the `NSDL BSE`
+label, without reducing the denominator. No eligible archive, signed licence
+or complete dated coverage has been verified.
 [TrueData history](https://feedback.truedata.in/knowledge-base/article/historical-data-availability-through-rest-api)
 · [Global Datafeeds history](https://globaldatafeeds.in/global-datafeeds-apis/global-datafeeds-apis/introduction/type-of-data-available/)
 · [NSE historical products](https://betanseapi.nseindia.com/static/market-data/eod-historical-data-subscription)
@@ -62,9 +60,15 @@ when Windows Application Control denied loading Python's `_overlapped`
 extension. The direct CLI check used the existing permitted interpreter.
 S01–S06, both frozen windows, all 13,380 evaluations and the 70%
 stock-wise threshold with the existing sample, profitability, out-of-sample
-and risk criteria remain in force. The genuine runner stays closed. On
-written clearance, verify the permitted acquisition path with one INFY request
-first, then run the full universe only within its own documented permission.
+and risk criteria remain in force. After written clearance, validate the
+provider path on a bounded INFY sample before a full-universe run under its
+documented permission. Verify both frozen windows, date and instrument
+coverage, and immutable provenance before counting any genuine result.
+
+Continue mock-based strategy-to-order work while acquisition is blocked.
+Use retained synthetic evidence and add synthetic session work only for a
+named mandatory acceptance gap. The eighth-session INFY exit remains
+unverified. Its owner handoff and the disposable 55442 cluster stay paused.
 
 **Third-session synthetic EOD readback is complete.** After the owner authorized
 one restart and attended the masked prompt, the 10 December rebound seal ran
@@ -112,7 +116,7 @@ unverified. Keep PAPER, live disabled and the emergency stop set.
 | --- | --- | --- |
 | Application startup | **Baseline verified, currently stopped.** The existing 55434 cluster matched system ID 7703302551191064340. At 13:47:22 IST, the development application returned loopback readiness UP with ten established JDBC connections. The foreground console stop used to release 8080 also cleanly stopped 55434. | Start the development application and 55434 again under their own startup scope when needed. |
 | Genuine Kite authentication | **Owner-assisted token and read-only access verified.** One real token exchange matched the expected Zerodha account and app. Encrypted 55439 readback passed. The stored token passed one profile check and one NSE instrument check for `INFY`. Trading authority remained false. | Keep the existing callback state and cookie checks mandatory and the verified owner token in its isolated scope. |
-| Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | Zerodha replied on tickets `599364` and `600882` on 9 December. The bounded INFY evaluator needs clarification under the simulated-trading restriction. The proposed full-universe runner holds candles in RAM, which the reply disallows. See the dated decisions below. Genuine acquisition remains blocked. |
+| Existing strategies and historical backtesting | The causal pipeline published 13,380 synthetic qualification rows in 147.125 seconds, with zero genuine qualifications. The bounded INFY sample passed from a mocked Kite response through the existing Java adapter and in-memory S01–S06 runner. The registered app shows active historical-data entitlement with a 5 January 2027 expiry. | The 10 December reply in ticket `600882` provides no confirmed Kite buffer exemption. Establish a written exchange-authorized source, verify the bounded INFY sample, then qualify the full frozen universe under its documented scope. |
 | Paper validation | **Durable synthetic EOD and protective exits passed.** Disposable `55442` verified EOD risk denials, cancellation and close-proof replay. A separate loopback HTTPS run verified stop-loss and target fills with fresh read-only PostgreSQL reconciliation. The fixture shut down cleanly and `5432` was preserved. The durable S01–S06 INFY replay verified six risk denials, 12 fills and an EOD close proof. A read-only restart confirmed all fills and the same EOD proof. A fresh multi-session fixture passed HTTPS rollover and a read-only restart verified the durable rollover, preserved EOD proof and closed recovery gate. | Carry forward the verified synthetic paper evidence. Genuine strategy qualification and applicable compliance clearance still gate live trading. |
 
 N46's retained result is **FAILED** at INITDB readiness. Its coordinator sent
@@ -10955,6 +10959,31 @@ output or share that complete JSON line.
 The R7 handoff and durable exit remain unverified. 55442 stayed stopped
 with the same control-file hash. Protected 5432, the original and R2
 through R7 seals, R7 seal-only receipts, and checked evidence matched.
+
+#### January readiness resumed and eighth-session INFY exit paused (16 December 2026)
+
+Fetched `origin/develop` and verified `e4e60d2` is an ancestor of local
+`develop`. The worktree was clean at `26537b7` and contained 182 local
+commits beyond the remote, with zero remote-only commits. The history
+required no merge. The local commits remain on `develop`.
+
+The owner reported the Core window still open. The latest ConsoleFingerprint
+field contains the literal placeholder `<paste actual 64-character value>`.
+The console identity, R7 handoff and durable exit remain unverified.
+Preserve the existing console output and retain the printed fingerprint
+locally. Revisit it only if the exit addresses a named acceptance gap.
+The original and R2–R7 manifest hashes and saved R7 handoff verification
+report matched. Local metadata confirmed 55442 was shut down with no
+listener, its pinned control-file hash matched, and the protected 5432
+service and listener identities matched. No launch or policy change occurred.
+
+The verified 10 December Zerodha response makes the licensed-data path the
+next acquisition decision. Both frozen windows end 30 November 2026 IST.
+Confirm coverage from 1 December 2025 across all 1,115 labels, including the
+six-month window from 1 June 2026. Retain the existing authorization gate
+while preparing and testing the production strategy-to-order boundary with
+mocks. Any supplier communication or agreement requires the owner's
+authorization.
 
 ## Session update format
 
