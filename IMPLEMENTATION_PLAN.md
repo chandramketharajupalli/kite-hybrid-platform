@@ -10477,6 +10477,25 @@ remain unverified. The original, R2, R3, and R4 seals, R4 offline
 receipts, and checked evidence matched. 55442 stayed stopped with the
 same control-file hash, and protected 5432 identities matched.
 
+#### Eighth-session synthetic INFY exit owner identity result identifies Desktop console (16 December 2026)
+
+The owner's `INFY_EIGHTH_SESSION_EXIT_OWNER_CONSOLE_IDENTITY` JSON
+identified PID `22472`, UTC start ticks `639329871693170390`, edition
+`Desktop`, and effective policy `Restricted`. The owner reported the
+window remained open. The workspace process lookup returned
+`UNAVAILABLE`, so the identity values come from the owner output.
+
+The supplied PID and start time belong to the reported Desktop
+console. The earlier `Core` and `RemoteSigned` report remains a
+separate observation. The next safe step is to capture the complete
+read-only identity JSON from the intended, already-open Core owner
+console and keep that window open for any later authorization.
+
+The R4 handoff receipts were absent and the exit remains unverified.
+The original, R2, R3, and R4 seals, R4 offline receipts, and checked
+evidence matched. 55442 stayed stopped with the same control-file
+hash, and protected 5432 identities matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
