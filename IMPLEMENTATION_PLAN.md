@@ -10151,6 +10151,23 @@ listener identities matched. Owner handoff and durable exit remain
 unverified. The checks used zero database starts, JDBC connections,
 SQL writes, retries, Kite calls, or ticket polls.
 
+#### Eighth-session synthetic INFY exit owner handoff receipts missing (16 December 2026)
+
+The owner reported one `VerifyOwnerHandoff` attempt. Both saved
+handoff receipts were absent from `owner-handoff-01`, and the launch,
+recorder, and run directories were empty. A passive process snapshot
+found no active process for the exit packet. Handoff and durable
+exit remain unverified.
+
+The seal-only receipts, 242 manifest artifacts, all 4,892 indexed
+evidence files, and the original and predecessor packet snapshots
+matched. 55442 stayed stopped with the post-R4 control-file hash
+and protected 5432 process and listener identities matched.
+
+`target/infy-eighth-session-exit-owner-handoff-observation.json`
+has SHA-256 `433BB797951873C6D9EAA0FB20242B3C935B915D919AE7E89364E6679F8C4EF8`. The next check uses the entry and launcher
+lines or the fixed error from the original owner console.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
