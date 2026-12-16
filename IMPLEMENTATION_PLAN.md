@@ -10123,6 +10123,34 @@ snapshots, and all 4,841 indexed evidence files matched. The run
 recorded zero SQL writes, retries, Kite calls, or ticket polls.
 Live trading stayed disabled.
 
+#### Eighth-session synthetic INFY exit packet sealed offline for 55442 (16 December 2026)
+
+Sealed `target/infy-s8-exit` with a dedicated `H.ps1` owner entry
+and fresh receipt paths. The packet pins the verified R4 readback
+of risk revision 24 and one open INFY unit.
+
+The offline rehearsal matched the saved ledger before applying a
+reducing-only synthetic sell of one unit at 100 with a charge of 1.
+The EOD observation was at `2026-12-08T09:40:00Z` and the fill was
+one second later. The rehearsal reached revision 25, 16 fills,
+32 journal entries, and a flat reconciled ledger with zero reserve.
+All seven dated EOD proofs and their ledger revisions matched.
+The independent reader verified the projected result. Offline tests
+also verified rollback and duplicate rejection.
+
+- `target/infy-s8-exit/manifest.json` has SHA-256 `9D90060CB126347A255D180151FAB619BE01A8366045339DBE383B9E252B70A5` and pins 242 artifacts.
+- `target/infy-s8-exit/offline-launch-01/launcher-start.json` has SHA-256 `BEBC70790171C652426179768EC5A80A895B759DDFEF8DBD76CDE75E2BD05BF7`.
+- `target/infy-s8-exit/offline-launch-01/launcher-exit.json` has SHA-256 `09136FAD36D894193962CA72CFCD29969EB172EC78D866D21874CF5C55B7BF3B`.
+- `target/infy-eighth-session-exit-offline-verification.json` has SHA-256 `758851657E3E5B73E4B98479D955074B9D7A040E5EB984CDE65F34FE748D6645`.
+
+Both seal-only receipts matched the launcher output. Preflight
+verified the startup options and fresh run path. All 4,892 indexed
+files and original packet snapshots matched. 55442 stayed stopped
+with its post-R4 control-file hash, and protected 5432 process and
+listener identities matched. Owner handoff and durable exit remain
+unverified. The checks used zero database starts, JDBC connections,
+SQL writes, retries, Kite calls, or ticket polls.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
