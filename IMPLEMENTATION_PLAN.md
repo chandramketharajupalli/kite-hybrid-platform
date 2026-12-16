@@ -9875,6 +9875,24 @@ including the original readback packet and its two detached reports.
 55442 stayed stopped with the same control-file hash. Protected 5432
 process and listener identities matched.
 
+#### Eighth-session INFY fill readback R2 owner handoff receipts missing (16 December 2026)
+
+The owner reported one R2 `VerifyOwnerHandoff` attempt. Both saved
+launcher receipts were absent from `owner-handoff-02`, and the launch,
+recorder, and run directories were empty. A passive process snapshot
+found no active R2 launcher or recorder. The handoff and fresh
+readback remain unverified.
+
+Both offline seal receipts, all 227 manifest artifacts, all 4,754
+indexed evidence files, and the original readback and four earlier
+fill packet snapshots matched. 55442 was stopped with its baseline
+control-file hash, and protected 5432 process and listener identities
+matched.
+
+`target/infy-eighth-session-fill-readback-r2-owner-handoff-observation.json`
+has SHA-256 `D1950F28BC409082FF6FF79E9A0459D213274AF8CDBA84FC177BAB9EB35D7543`. Check the R2 entry and launcher lines or the
+fixed error from the original console.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
