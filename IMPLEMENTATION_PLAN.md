@@ -10694,6 +10694,25 @@ durable exit remain unverified.
 identities, the original and R2 through R5 seals, and the evidence
 digests checked for this update matched.
 
+#### Eighth-session synthetic INFY exit R5 diagnostic confirms Desktop console and absent binding (16 December 2026)
+
+The owner supplied `INFY_EIGHTH_SESSION_EXIT_R5_INLINE_CONSOLE_DIAGNOSTIC`
+with `Outcome=MISMATCH`, image `powershell.exe`, edition `Desktop`, and
+effective policy `Restricted`. `BindingPresent`, `BindingFieldsPresent`,
+`PidMatches`, and `StartUtcTicksMatch` were all `false`. This identifies
+the console and binding conditions that failed at R5's inline gate.
+
+Keep the handoff paused. The next safe step is to identify the separate,
+already-open non-elevated `pwsh.exe` owner console and use the read-only
+diagnostic in that window. The expected result is `Core`, `RemoteSigned`,
+and `MATCH`. If the separate console is unavailable, stop at this
+checkpoint with the packets sealed.
+
+The R5 owner handoff and durable exit remain unverified. The R5 handoff
+and execution directories were empty. 55442 stayed stopped with the same
+control-file hash. Protected 5432, the original and R2 through R5 seals,
+and the evidence checked for this update matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
