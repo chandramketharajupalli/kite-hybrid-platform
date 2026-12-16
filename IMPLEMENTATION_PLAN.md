@@ -10597,6 +10597,24 @@ R4's saved handoff receipts and runtime artifacts remain absent. The
 handoff and durable exit remain unverified. 55442 stayed stopped and
 protected 5432, the original, R2, R3, R4, and checked evidence matched.
 
+#### Eighth-session synthetic INFY exit owner binding JSON confirms console mismatch (16 December 2026)
+
+The owner described `BindingStatus=MATCH` and supplied the
+`INFY_EIGHTH_SESSION_EXIT_OWNER_CONSOLE_BINDING_CHECK` JSON. The JSON
+reported `powershell`, edition `Desktop`, effective policy `Restricted`,
+and `BindingStatus=CONSOLE_MISMATCH`. The compatible console binding
+remains unverified.
+
+Pause handoff preparation at this checkpoint. The next evidence must
+come from the distinct, already-open `pwsh` owner console itself. Its
+complete binding JSON should report `Core`, `RemoteSigned`, and `MATCH`.
+Preserve the existing packets and receipts while that result is pending.
+
+R4 still has no saved handoff receipts or runtime records, and the
+exit remains unverified. 55442 stayed stopped with the same control-file
+hash. Protected 5432, the original, R2, R3, R4, and checked evidence
+matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
