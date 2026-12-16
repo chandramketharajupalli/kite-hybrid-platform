@@ -10581,6 +10581,22 @@ with the current process before loading a handoff script.
 55442 stayed stopped with the same control-file hash. Protected 5432,
 the original, R2, R3, and R4 seals, and checked evidence matched.
 
+#### Eighth-session synthetic INFY exit owner console binding report conflicted (16 December 2026)
+
+The owner reported `INFY_EIGHTH_SESSION_EXIT_OWNER_CONSOLE_READY` and
+included `OWNER_CONSOLE_MISMATCH` in the same message. The window was
+reported open. The console binding remains unverified.
+
+The next safe step is `INFY_EIGHTH_SESSION_EXIT_OWNER_CONSOLE_BINDING_CHECK`
+in that window. This read-only snapshot compares the stored identity
+with the current PowerShell process, edition, and policy and prints
+one binding status. `MATCH` is the expected result before considering
+any later handoff.
+
+R4's saved handoff receipts and runtime artifacts remain absent. The
+handoff and durable exit remain unverified. 55442 stayed stopped and
+protected 5432, the original, R2, R3, R4, and checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
