@@ -10243,6 +10243,23 @@ PowerShell and prints a fixed marker. It checks command delivery in the
 owner console without dispatching the R2 handoff or opening a database
 connection.
 
+#### Eighth-session synthetic INFY exit R2 owner console probe observed (16 December 2026)
+
+The owner saw `INFY_EIGHTH_SESSION_EXIT_R2_CONSOLE_PROBE`. The pinned
+PowerShell started in the owner console and printed its `-Command`
+marker. The R2 handoff and durable exit remain unverified.
+
+Prepared the standalone `-File` probe at `target/infy-x2-args.ps1`
+outside both sealed packets. Its SHA-256 is
+`248D966A61983F08E830A16E84524595CF5AFF8E0B6351D5DB1C76A70FCF5774`.
+The local smoke check confirmed the manifest argument and pinned
+PowerShell image. The owner-console `-File` check is pending.
+The probe only reports the argument, image, and console metadata.
+
+55442 stayed stopped with the same control-file hash. Protected
+5432 process and listener identities matched. The original packet,
+R2 seal, and prior evidence were preserved.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
