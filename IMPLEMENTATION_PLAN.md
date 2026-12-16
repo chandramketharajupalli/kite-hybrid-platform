@@ -10615,6 +10615,23 @@ exit remains unverified. 55442 stayed stopped with the same control-file
 hash. Protected 5432, the original, R2, R3, R4, and checked evidence
 matched.
 
+#### Eighth-session synthetic INFY exit compatible owner console binding reported (16 December 2026)
+
+The owner reported `pwsh`, `Core`, `RemoteSigned`, and `MATCH` from
+the Core window's binding check and said the same window remains open.
+The reported result applies to the console identity check. The R4
+owner handoff and durable exit remain unverified.
+
+The next safe step is to seal a fresh R5 packet offline with separate
+receipt paths and PowerShell start and return markers. Prepare a future
+owner command that checks the existing process-local binding inline
+before loading any script. Stop after verifying both seal-only
+receipts.
+
+The R4 handoff and execution paths were empty. 55442 stayed stopped
+with the same control-file hash. Protected 5432, the original, R2,
+R3, R4, and prior evidence checked for this update matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
