@@ -10942,6 +10942,20 @@ remain unverified. 55442 stayed stopped with the same control-file
 hash. Protected 5432, the original and R2 through R7 seals, R7 offline
 receipts, and checked evidence matched.
 
+#### Eighth-session synthetic INFY exit R7 fingerprint placeholder received (16 December 2026)
+
+The owner reported `MATCH` and said the same Core window remains open.
+The supplied `ConsoleFingerprint` field contained `[paste fingerprint]`.
+The fingerprint value remains pending.
+
+Keep the handoff paused. The next safe step is to copy the actual
+64-character hexadecimal `ConsoleFingerprint` from the existing Core
+output or share that complete JSON line.
+
+The R7 handoff and durable exit remain unverified. 55442 stayed stopped
+with the same control-file hash. Protected 5432, the original and R2
+through R7 seals, R7 seal-only receipts, and checked evidence matched.
+
 ## Session update format
 
 Completed | Verified result | Current blocker | Next action
