@@ -60,6 +60,19 @@ class KiteOrderMarginAdapterTest {
         assertEquals(BrokerReadException.Category.AUTHENTICATION,failure.category());
         assertTrue(requests.isEmpty());server.verify();
     }
+    @Test void limitRequestsNeverReachTransportThroughEitherEstimatorEntryPoint() {
+        var adapter = adapter();
+        var limit = new OrderMarginQuote.Request(request.instrumentId(), request.exchange(), request.symbol(),
+                request.side(), TradingReadTypes.OrderType.LIMIT, request.product(), request.validity(),
+                request.variety(), request.quantity(), Optional.of(new BigDecimal("100")));
+
+        var direct = assertThrows(BrokerReadException.class, () -> adapter.estimate(limit));
+        assertEquals(BrokerReadException.Category.CONFIGURATION, direct.category());
+        assertThrows(IllegalStateException.class, () -> adapter.estimateLimit(limit));
+        assertTrue(session.authenticated());
+        assertTrue(requests.isEmpty());
+        server.verify();
+    }
     @ParameterizedTest @ValueSource(strings={"missing","string","negative","zero","huge","identity","duplicate","credit","pnl","offset","array","error","redirect","timeout","auth","trailing","nan","infinite","charges-negative","segment"})
     void unsupportedEvidenceFailsBoundedlyWithoutRetries(String change) {
         var adapter=adapter();var expected=server.expect(requestTo(BASE+"/margins/orders")).andExpect(method(HttpMethod.POST));

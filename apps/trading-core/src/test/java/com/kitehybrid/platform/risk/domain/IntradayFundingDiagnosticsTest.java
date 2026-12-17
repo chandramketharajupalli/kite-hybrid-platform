@@ -43,7 +43,7 @@ class IntradayFundingDiagnosticsTest {
         assertThat(f.accountObservedAt()).isEqualTo(NOW);
         assertThat(f.quoteReceivedAt()).isEqualTo(NOW);
         assertThat(f.requestBinding()).isEqualTo(Binding.MATCHED);
-        assertThat(f.requestFingerprint()).matches("[0-9a-f]{64}");
+        assertThat(f.requestFingerprint()).isEqualTo("f01d6dd0e293b670c09e09ae2dfe2dc664907b06e58894614b19761e8fd75d3c");
         assertThat(f.denials()).containsExactly(Denial.ELIGIBLE_ADJUSTED_COLLATERAL_UNKNOWN, Denial.AVAILABLE_COLLATERAL_UNKNOWN,
                 Denial.CASH_COMPONENT_UNKNOWN, Denial.CASH_FIELD_ELIGIBILITY_UNKNOWN);
         assertThat(f.fields().get("requiredMargin")).isEqualTo(new Field(Evidence.BROKER_AUTHORITATIVE, Source.EXACT_REQUEST_CALCULATION));
@@ -88,6 +88,42 @@ class IntradayFundingDiagnosticsTest {
         var matched = IntradayFundingEvidence.detail(new CashAccountCapacity.Capacity(Z, Z, d("2002.25")),
                 margins("2002.25", "0", true), q, other, fixture.limits, NOW, NOW, true, Origin.SYNTHETIC);
         assertThat(matched.requestFingerprint()).isNotEqualTo(result.requestFingerprint());
+    }
+
+    @Test void limitPriceIsBoundToTheQuoteAndDiagnosticFingerprint() {
+        var expected = limitRequest("900.00");
+        var equivalent = limitRequest("900");
+        var different = limitRequest("900.05");
+        var quote = new OrderMarginQuote(expected, d("2000"), d("1.25"), Optional.empty(), NOW);
+        var input = fixture.input(margins("2002.25", "0", true), quote, "800");
+
+        var matching = summarizeSynthetic(input, expected, fixture.limits, d("10000"), NOW, NOW, true, true);
+        var sameValue = summarizeSynthetic(input, equivalent, fixture.limits, d("10000"), NOW, NOW, true, true);
+        var conflict = summarizeSynthetic(input, different, fixture.limits, d("10000"), NOW, NOW, true, true);
+
+        assertThat(sameValue.funding().requestBinding()).isEqualTo(Binding.MATCHED);
+        assertThat(sameValue.funding().requestFingerprint()).isEqualTo(matching.funding().requestFingerprint());
+        assertThat(conflict.funding().requestBinding()).isEqualTo(Binding.CONFLICTING);
+        assertThat(conflict.funding().requestFingerprint()).isNotEqualTo(matching.funding().requestFingerprint());
+        assertThat(conflict.checks()).containsEntry(Check.QUOTE_CURRENT, State.BLOCKED);
+    }
+
+    @ParameterizedTest @CsvSource({"800,900,PASS", "800,925,BLOCKED", "925,800,BLOCKED"})
+    void limitNotionalUsesTheHigherOfTheExactLimitAndFreshTick(String tickPrice, String limitPrice, State result) {
+        var expected = limitRequest(limitPrice);
+        var quote = new OrderMarginQuote(expected, d("2000"), d("1.25"), Optional.empty(), NOW);
+        var input = fixture.input(margins("2002.25", "0", true), quote, tickPrice);
+
+        var summary = summarizeSynthetic(input, expected, fixture.limits, d("10000"), NOW, NOW, true, true);
+
+        assertThat(summary.checks()).containsEntry(Check.QUOTE_CURRENT, State.PASS)
+                .containsEntry(Check.FULL_NOTIONAL, result).containsEntry(Check.AUTHORIZATION, State.BLOCKED);
+    }
+
+    private OrderMarginQuote.Request limitRequest(String price) {
+        return new OrderMarginQuote.Request(request.instrumentId(), request.exchange(), request.symbol(), request.side(),
+                TradingReadTypes.OrderType.LIMIT, request.product(), request.validity(), request.variety(),
+                request.quantity(), Optional.of(d(price)));
     }
 
     @ParameterizedTest @ValueSource(strings = {"product", "side", "type", "validity", "exchange", "quantity"})

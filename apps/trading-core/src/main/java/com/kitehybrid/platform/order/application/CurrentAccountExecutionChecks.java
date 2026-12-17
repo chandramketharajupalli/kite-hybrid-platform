@@ -4,6 +4,8 @@ import com.kitehybrid.platform.broker.application.read.*;
 import com.kitehybrid.platform.instrument.application.InstrumentRegistry;
 import com.kitehybrid.platform.marketdata.application.LatestMarketDataStore;
 import com.kitehybrid.platform.order.domain.*;
+import com.kitehybrid.platform.order.domain.command.OrderProduct;
+import com.kitehybrid.platform.order.domain.command.OrderType;
 import com.kitehybrid.platform.risk.domain.*;
 import java.time.*;
 import java.util.*;
@@ -37,6 +39,10 @@ public final class CurrentAccountExecutionChecks implements AccountExecutionChec
     }
     @Override public Function<Optional<ConservativeOrderValuation>, ExecutionDenialReason> prepare(OrderRecord order) {
         try {
+            var command = order.command();
+            boolean intraday = command.product() == OrderProduct.INTRADAY;
+            if (intraday && command.orderType() == OrderType.LIMIT)
+                return valuation -> MARGIN_ESTIMATE_UNAVAILABLE;
             var reference=instruments.snapshot();
             // These broker components have no common observation timestamp or transactional snapshot.
             // They are usable only in this synchronous operation, never persisted or reused by policy.
@@ -44,7 +50,6 @@ public final class CurrentAccountExecutionChecks implements AccountExecutionChec
             var h=List.copyOf(holdings.holdings());
             var m=Objects.requireNonNull(margins.margins());
             var o=List.copyOf(orders.orders());
-            var intraday=order.command().product()==com.kitehybrid.platform.order.domain.command.OrderProduct.INTRADAY;
             final Optional<com.kitehybrid.platform.broker.domain.read.OrderMarginQuote> quote;
             if(intraday) {
                 try { quote=Optional.of(marginEstimator.estimate(IntradayAccountCapacity.request(order.command(),

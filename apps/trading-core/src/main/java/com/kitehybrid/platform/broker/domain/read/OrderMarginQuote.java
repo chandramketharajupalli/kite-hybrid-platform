@@ -24,13 +24,26 @@ public record OrderMarginQuote(Request request, BigDecimal requiredMargin, BigDe
         @Override public String toString() { return "CollateralTerms[withheld]"; }
     }
     public record Request(InstrumentId instrumentId, String exchange, String symbol, Side side,
-                          OrderType orderType, Product product, Validity validity, Variety variety, long quantity) {
+                          OrderType orderType, Product product, Validity validity, Variety variety, long quantity,
+                          Optional<BigDecimal> limitPrice) {
+        public Request(InstrumentId instrumentId, String exchange, String symbol, Side side, OrderType orderType,
+                       Product product, Validity validity, Variety variety, long quantity) {
+            this(instrumentId, exchange, symbol, side, orderType, product, validity, variety, quantity, Optional.empty());
+        }
+
         public Request {
             Objects.requireNonNull(instrumentId); Objects.requireNonNull(symbol); positive(quantity);
+            Objects.requireNonNull(limitPrice);
             if(!"NSE".equals(exchange) || symbol.isBlank() || symbol.length()>128 || !symbol.equals(symbol.strip())
-                    || side!=Side.BUY || orderType!=OrderType.MARKET || product!=Product.INTRADAY
+                    || side!=Side.BUY || (orderType!=OrderType.MARKET && orderType!=OrderType.LIMIT)
+                    || (orderType==OrderType.LIMIT)!=limitPrice.isPresent() || product!=Product.INTRADAY
                     || validity!=Validity.DAY || variety!=Variety.REGULAR)
                 throw new IllegalArgumentException("Unsupported margin request");
+            limitPrice = limitPrice.map(value -> {
+                var exactPrice = price(value.stripTrailingZeros());
+                if (exactPrice.signum() <= 0) throw new IllegalArgumentException("Positive limit price required");
+                return exactPrice;
+            });
         }
     }
     @Override public String toString() { return "OrderMarginQuote[withheld]"; }

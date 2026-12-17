@@ -2,6 +2,7 @@ package com.kitehybrid.platform.risk.domain;
 
 import com.kitehybrid.platform.broker.domain.read.*;
 import com.kitehybrid.platform.instrument.domain.Instrument;
+import com.kitehybrid.platform.instrument.domain.InstrumentType;
 import com.kitehybrid.platform.order.domain.ConservativeOrderValuation;
 import com.kitehybrid.platform.order.domain.command.*;
 import java.math.BigDecimal;
@@ -9,7 +10,7 @@ import java.time.*;
 import java.util.*;
 import static com.kitehybrid.platform.risk.domain.RiskReason.*;
 
-/** NSE cash BUY/MARKET/MIS/DAY/REGULAR only. Funding is a gate, never a notional sizing budget. */
+/** Exact-request funding for regular NSE cash-equity intraday BUY orders. */
 public final class IntradayAccountCapacity {
     private IntradayAccountCapacity() {}
     public record Funding(BigDecimal cash, BigDecimal eligibleCollateral, BigDecimal excludedCredits,
@@ -17,10 +18,17 @@ public final class IntradayAccountCapacity {
         @Override public String toString() { return "IntradayFunding[withheld]"; }
     }
     public static OrderMarginQuote.Request request(PlaceOrder c, Instrument instrument) {
+        if (c.orderType() == OrderType.LIMIT && (!c.instrumentId().equals(instrument.id())
+                || instrument.type() != InstrumentType.CASH || c.quantity() % instrument.lotSize() != 0
+                || c.disclosedQuantity() != 0 || c.triggerPrice().isPresent()
+                || c.limitPrice().filter(price -> price.signum() > 0
+                        && price.remainder(instrument.tickSize()).signum() == 0).isEmpty()))
+            throw new IllegalArgumentException("Unsupported LIMIT margin request");
         return new OrderMarginQuote.Request(c.instrumentId(),instrument.exchange(),instrument.tradingSymbol(),
                 TradingReadTypes.Side.valueOf(c.side().name()),TradingReadTypes.OrderType.valueOf(c.orderType().name()),
                 TradingReadTypes.Product.valueOf(c.product().name()),TradingReadTypes.Validity.valueOf(c.validity().name()),
-                TradingReadTypes.Variety.valueOf(c.variety().name()),c.quantity());
+                TradingReadTypes.Variety.valueOf(c.variety().name()),c.quantity(),
+                c.orderType() == OrderType.LIMIT ? c.limitPrice() : Optional.empty());
     }
     public static Funding funding(CashAccountCapacity.Capacity account, BrokerMargins margins, OrderMarginQuote quote) {
         var e=margins.segments().get(TradingReadTypes.MarginSegment.EQUITY);
@@ -35,7 +43,7 @@ public final class IntradayAccountCapacity {
         // Keep the CNC cash floor, then exclude credits instead of treating them as new buying power.
         var cash=account.usableCash().subtract(excluded);
         var deductions=u.liquidCollateral().add(u.stockCollateral());
-        var collateral=quote.collateralTerms().map(t->a.collateral().min(t.eligibleAdjustedCollateral())
+        var collateral=eligibleTerms(quote).map(t->a.collateral().min(t.eligibleAdjustedCollateral())
                 .subtract(deductions).max(BigDecimal.ZERO)).orElse(BigDecimal.ZERO);
         var netBound=e.net().subtract(excluded).subtract(u.debits().max(BigDecimal.ZERO))
                 .subtract(u.payout()).subtract(u.holdingSales());
@@ -57,15 +65,21 @@ public final class IntradayAccountCapacity {
     public static RiskReason checkFunding(CashAccountCapacity.Capacity account,BrokerMargins margins,OrderMarginQuote q,RiskLimits limits) {
         try {
             var f=funding(account,margins,q);
-            var cashRequired=q.collateralTerms().map(OrderMarginQuote.CollateralTerms::minimumCash).orElse(q.requiredMargin())
+            var terms=eligibleTerms(q);
+            var cashRequired=terms.map(OrderMarginQuote.CollateralTerms::minimumCash).orElse(q.requiredMargin())
                     .add(q.charges()).add(limits.cashReserve());
-            if(q.collateralTerms().isEmpty() && f.cash().compareTo(cashRequired)<0
+            if(terms.isEmpty() && f.cash().compareTo(cashRequired)<0
                     && margins.segments().get(TradingReadTypes.MarginSegment.EQUITY).available().collateral().signum()>0)
                 return COLLATERAL_UNSUPPORTED;
             if(f.cash().compareTo(cashRequired)<0 || f.effectiveCapacity().compareTo(q.requiredMargin().add(q.charges()).add(limits.cashReserve()))<0)
                 return MIS_MARGIN_INSUFFICIENT;
             return APPROVED;
         } catch(RuntimeException malformed) { return MIS_MARGIN_UNAVAILABLE; }
+    }
+
+    private static Optional<OrderMarginQuote.CollateralTerms> eligibleTerms(OrderMarginQuote quote) {
+        return quote.request().orderType() == TradingReadTypes.OrderType.MARKET
+                ? quote.collateralTerms() : Optional.empty();
     }
 
 }

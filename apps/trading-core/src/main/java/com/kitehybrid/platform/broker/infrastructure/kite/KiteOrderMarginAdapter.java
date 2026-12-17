@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.kitehybrid.platform.broker.application.BrokerReadException;
 import com.kitehybrid.platform.broker.application.read.OrderMarginEstimator;
 import com.kitehybrid.platform.broker.domain.read.OrderMarginQuote;
+import com.kitehybrid.platform.broker.domain.read.TradingReadTypes.OrderType;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.*;
@@ -21,6 +22,8 @@ final class KiteOrderMarginAdapter implements OrderMarginEstimator {
         this.transport=transport;this.session=session;this.clock=clock;
     }
     @Override public OrderMarginQuote estimate(OrderMarginQuote.Request request) {
+        if (request == null || request.orderType() != OrderType.MARKET || request.limitPrice().isPresent())
+            throw new BrokerReadException(CONFIGURATION);
         synchronized(session) {
             if(!session.authenticated()) throw new BrokerReadException(AUTHENTICATION);
             try {

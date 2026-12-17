@@ -265,8 +265,8 @@ public final class IntradayFundingEvidence {
                 if (identity && freshTick && input.marketHealthy() && limits.configured() && limits.enabled()
                         && reviewedNotionalCeiling != null && reviewedNotionalCeiling.signum() > 0
                         && reviewedNotionalCeiling.compareTo(new BigDecimal("10000")) <= 0) {
-                    var valuation = ConservativeOrderValuation.evaluate(OrderType.MARKET, expected.quantity(),
-                            tick.lastPrice(), Optional.empty(), limits.priceBuffer());
+                    var valuation = ConservativeOrderValuation.evaluate(OrderType.valueOf(expected.orderType().name()),
+                            expected.quantity(), tick.lastPrice(), expected.limitPrice(), limits.priceBuffer());
                     checks.put(Check.FULL_NOTIONAL, state(valuation.within(reviewedNotionalCeiling)
                             && valuation.within(limits.maxOrderValue()) && expected.quantity() <= limits.maxOrderQuantity()
                             && capacity != null && CashAccountCapacity.checkExposure(capacity, expected.quantity(), valuation, limits) == RiskReason.APPROVED));
@@ -298,6 +298,11 @@ public final class IntradayFundingEvidence {
                 request.side().name(), request.orderType().name(), request.product().name(),
                 request.validity().name(), request.variety().name(), Long.toString(request.quantity())))
             canonical.append('|').append(value.length()).append(':').append(value);
+        // LIMIT adds one normalized field; MARKET keeps its existing digest.
+        request.limitPrice().ifPresent(price -> {
+            var value = price.stripTrailingZeros().toPlainString();
+            canonical.append('|').append(value.length()).append(':').append(value);
+        });
         try {
             return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
                     .digest(canonical.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));

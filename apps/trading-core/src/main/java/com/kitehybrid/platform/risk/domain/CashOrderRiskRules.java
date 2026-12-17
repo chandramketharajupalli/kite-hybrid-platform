@@ -38,7 +38,7 @@ final class CashOrderRiskRules {
                 || c.validity() == OrderValidity.TIME_TO_LIVE || c.disclosedQuantity() != 0
                 || c.triggerPrice().isPresent()
                 || (c.orderType() == OrderType.LIMIT) != c.limitPrice().isPresent()) return UNSUPPORTED_ORDER;
-        if(c.product()==OrderProduct.INTRADAY && (!instrument.exchange().equals("NSE") || c.orderType()!=OrderType.MARKET
+        if(c.product()==OrderProduct.INTRADAY && (!instrument.exchange().equals("NSE")
                 || c.validity()!=OrderValidity.DAY || c.variety()!=OrderVariety.REGULAR)) return UNSUPPORTED_ORDER;
         if (c.quantity() > limits.maxOrderQuantity()) return ORDER_QUANTITY_LIMIT;
         if (!in.marketHealthy()) return MARKET_DATA_UNAVAILABLE;

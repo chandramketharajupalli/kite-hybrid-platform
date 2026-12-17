@@ -1,14 +1,18 @@
 package com.kitehybrid.platform.risk.application;
 
 import com.kitehybrid.platform.broker.application.read.*;
+import com.kitehybrid.platform.broker.domain.read.OrderMarginQuote;
+import com.kitehybrid.platform.broker.domain.read.TradingReadTypes;
 import com.kitehybrid.platform.instrument.application.InstrumentRegistry;
 import com.kitehybrid.platform.marketdata.application.*;
 import com.kitehybrid.platform.order.domain.OrderRecord;
+import com.kitehybrid.platform.order.domain.command.OrderProduct;
 import com.kitehybrid.platform.risk.domain.*;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import static com.kitehybrid.platform.risk.domain.RiskReason.*;
@@ -66,18 +70,25 @@ public final class RiskService {
 
     private RiskDecision evaluateValidated(OrderRecord order) {
         try {
-            if (halted.getAsBoolean() || !limits.enabled() || !limits.configured())
-                return engine.evaluate(order, null, limits, halted.getAsBoolean());
+            var stopped = halted.getAsBoolean();
+            if (stopped || !limits.enabled() || !limits.configured())
+                return engine.evaluate(order, null, limits, stopped);
             var snapshot = instruments.snapshot();
             var positionSnapshot = positions.positions();
             var holdingSnapshot = holdings.holdings();
             var marginSnapshot = margins.margins();
             var orderSnapshot = orders.orders();
-            java.util.Optional<com.kitehybrid.platform.broker.domain.read.OrderMarginQuote> quote=java.util.Optional.empty();
-            if(order.command().product()==com.kitehybrid.platform.order.domain.command.OrderProduct.INTRADAY) {
-                try { quote=java.util.Optional.of(marginEstimator.estimate(IntradayAccountCapacity.request(order.command(),
-                        snapshot.byId().get(order.command().instrumentId())))); }
-                catch(RuntimeException unavailable) { return rejected(order,MARGIN_ESTIMATE_UNAVAILABLE); }
+            Optional<OrderMarginQuote> quote = Optional.empty();
+            if (order.command().product() == OrderProduct.INTRADAY) {
+                if (halted.getAsBoolean()) return rejected(order, TRADING_HALTED);
+                try {
+                    var request = IntradayAccountCapacity.request(order.command(),
+                            snapshot.byId().get(order.command().instrumentId()));
+                    quote = Optional.of(request.orderType() == TradingReadTypes.OrderType.LIMIT
+                            ? marginEstimator.estimateLimit(request) : marginEstimator.estimate(request));
+                } catch (RuntimeException unavailable) {
+                    return rejected(order, halted.getAsBoolean() ? TRADING_HALTED : MARGIN_ESTIMATE_UNAVAILABLE);
+                }
             }
             var ids = new HashSet<com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId>();
             ids.add(order.command().instrumentId());
