@@ -1,6 +1,5 @@
 package com.kitehybrid.platform.reconciliation.application;
 
-import com.kitehybrid.platform.broker.application.BrokerReadException;
 import com.kitehybrid.platform.broker.application.read.BrokerOrdersProvider;
 import com.kitehybrid.platform.broker.application.read.BrokerTradesProvider;
 import com.kitehybrid.platform.broker.domain.read.*;
@@ -12,12 +11,15 @@ import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.Consumer;
 
 /** Read-only broker reconciliation. This class has no execution gateway dependency by design. */
 public final class OrderReconciliationService {
+    private static final Duration PLACEMENT_OBSERVATION_MAX_AGE = Duration.ofSeconds(10);
     private final OrderRepository orders;
     private final BrokerOrdersProvider brokerOrders;
     private final BrokerTradesProvider brokerTrades;
@@ -34,27 +36,40 @@ public final class OrderReconciliationService {
     }
 
     public ReconciliationDecision reconcile(OrderId orderId) {
-        return reconcile(orderId, ignored -> {});
+        return reconcile(orderId, ignored -> {}, false);
     }
 
+    /** Candidate recovery requires bounded, coherent broker order and fill evidence. */
     public ReconciliationDecision reconcile(OrderId orderId, Consumer<OrderRecord> candidateFence) {
+        return reconcile(orderId, candidateFence, true);
+    }
+
+    private ReconciliationDecision reconcile(OrderId orderId, Consumer<OrderRecord> candidateFence,
+                                              boolean guardPlacementEvidence) {
         Objects.requireNonNull(candidateFence);
         var local = orders.find(Objects.requireNonNull(orderId)).orElseThrow(
                 () -> new IllegalArgumentException("Unknown platform order"));
         candidateFence.accept(local);
-        var observedAt = clock.instant();
+        var startedAt = clock.instant();
+        var orderReceivedAt = startedAt;
         List<BrokerOrder> observedOrders;
         List<BrokerTrade> observedTrades;
         try {
             observedOrders = List.copyOf(Objects.requireNonNull(brokerOrders.orders()));
+            if (guardPlacementEvidence) orderReceivedAt = clock.instant();
             observedTrades = List.copyOf(Objects.requireNonNull(brokerTrades.trades()));
         } catch (RuntimeException ex) {
             candidateFence.accept(local);
             metrics.counter("reconciliation.failures", "reason", ReconciliationReason.READ_FAILED.name()).increment();
             return record(local, local, ReconciliationOutcome.BROKER_STATE_UNAVAILABLE,
-                    ReconciliationReason.READ_FAILED, observedAt, List.of());
+                    ReconciliationReason.READ_FAILED, startedAt, List.of());
         }
         candidateFence.accept(local);
+        var observedAt = guardPlacementEvidence ? clock.instant() : startedAt;
+        if (guardPlacementEvidence && (orderReceivedAt.isBefore(startedAt) || observedAt.isBefore(orderReceivedAt)
+                || observedAt.isBefore(local.updatedAt()) || !fresh(startedAt, observedAt))) {
+            return conflict(local, ReconciliationReason.ORDER_OBSERVATION_TIME_INVALID, observedAt);
+        }
         final var persistedBrokerId = local.brokerOrderId().orElse(null);
         var brokerId = persistedBrokerId;
         var matches = persistedBrokerId != null
@@ -74,28 +89,59 @@ public final class OrderReconciliationService {
                     ReconciliationReason.ORDER_IDENTITY_CONFLICT, observedAt, List.of());
         }
         var broker = matches.getFirst();
+        var brokerUpdatedAt = broker.exchangeUpdatedAt().orElse(null);
+        if (guardPlacementEvidence) {
+            if (local.brokerCorrelationId().isPresent() && broker.correlationId().isPresent()
+                    && !local.brokerCorrelationId().equals(broker.correlationId()))
+                return conflict(local, ReconciliationReason.ORDER_IDENTITY_CONFLICT, observedAt);
+            if (!currentOrderEvidence(local, broker, brokerUpdatedAt, orderReceivedAt, observedAt))
+                return conflict(local, ReconciliationReason.ORDER_OBSERVATION_TIME_INVALID, observedAt);
+            switch (broker.status()) {
+                case MODIFY_VALIDATION_PENDING, MODIFY_PENDING, TRIGGER_PENDING, UNKNOWN -> {
+                    return record(local, local, ReconciliationOutcome.AMBIGUOUS,
+                            ReconciliationReason.UNKNOWN_BROKER_STATUS, observedAt, List.of());
+                }
+                default -> { }
+            }
+            if (!coherentOrderQuantity(broker))
+                return conflict(local, ReconciliationReason.ORDER_QUANTITY_CONFLICT, observedAt);
+        }
         brokerId = matches.getFirst().brokerOrderId();
         final var matchedBrokerId = brokerId;
         var fills = observedTrades.stream().filter(t -> matchedBrokerId.equals(t.brokerOrderId())).toList();
-        var uniqueFills = new HashMap<String, BrokerTrade>();
+        var uniqueFills = new LinkedHashMap<String, BrokerTrade>();
         long fillQuantity = 0;
         for (var fill : fills) {
             var previous = uniqueFills.putIfAbsent(fill.brokerTradeId(), fill);
             if (!fill.instrumentId().equals(local.command().instrumentId())
                     || fill.side() != side(local.command().side()) || fill.product() != product(local.command().product())
                     || (previous != null && !previous.equals(fill))) {
-                return record(local, local, ReconciliationOutcome.CONFLICT,
-                        ReconciliationReason.ORDER_IDENTITY_CONFLICT, observedAt, List.of());
+                return conflict(local, ReconciliationReason.ORDER_IDENTITY_CONFLICT, observedAt);
+            }
+            if (guardPlacementEvidence) {
+                if (broker.exchangeOrderId().isPresent() && fill.exchangeOrderId().isPresent()
+                        && !broker.exchangeOrderId().equals(fill.exchangeOrderId()))
+                    return conflict(local, ReconciliationReason.ORDER_IDENTITY_CONFLICT, observedAt);
+                if (!within(fill.filledAt(), broker.orderedAt(), brokerUpdatedAt)
+                        || fill.exchangeTimestamp().filter(at -> !within(at, broker.orderedAt(), brokerUpdatedAt)).isPresent())
+                    return conflict(local, ReconciliationReason.FILL_OBSERVATION_TIME_INVALID, observedAt);
+                if (!validFillPrice(local.command(), fill.price()))
+                    return conflict(local, ReconciliationReason.FILL_PRICE_CONFLICT, observedAt);
             }
             if (previous == null) {
                 // Subtraction avoids overflow even when upstream quantities approach Long.MAX_VALUE.
-                if (fill.quantity() > local.command().quantity() - fillQuantity)
-                    return record(local, local, ReconciliationOutcome.CONFLICT,
-                            ReconciliationReason.INVALID_FILL_QUANTITY, observedAt, List.of());
+                long expectedQuantity = guardPlacementEvidence ? broker.filledQuantity() : local.command().quantity();
+                if (fill.quantity() > expectedQuantity - fillQuantity)
+                    return conflict(local, ReconciliationReason.INVALID_FILL_QUANTITY, observedAt);
                 fillQuantity += fill.quantity();
             }
         }
-        var target = targetState(local, broker, fillQuantity);
+        if (guardPlacementEvidence) {
+            if (fillQuantity != broker.filledQuantity())
+                return conflict(local, ReconciliationReason.INVALID_FILL_QUANTITY, observedAt);
+            fills = List.copyOf(uniqueFills.values());
+        }
+        var target = targetState(local, broker, fillQuantity, guardPlacementEvidence);
         if (target.isEmpty()) {
             return record(local, local, ReconciliationOutcome.AMBIGUOUS,
                     ReconciliationReason.UNKNOWN_BROKER_STATUS, observedAt, fills);
@@ -129,6 +175,55 @@ public final class OrderReconciliationService {
         return record(local, next, outcome, reason, observedAt, fills);
     }
 
+    private ReconciliationDecision conflict(OrderRecord local, ReconciliationReason reason, Instant observedAt) {
+        return record(local, local, ReconciliationOutcome.CONFLICT, reason, observedAt, List.of());
+    }
+
+    private static boolean currentOrderEvidence(OrderRecord local, BrokerOrder broker, Instant updatedAt,
+                                                 Instant receivedAt, Instant observedAt) {
+        if (updatedAt == null || !fresh(updatedAt, observedAt)
+                || !within(updatedAt, broker.orderedAt(), receivedAt)) return false;
+
+        var checkpoint = local.brokerOrderId().isEmpty() ? local.updatedAt() : local.createdAt();
+        // A whole-second broker timestamp can only establish ordering at that precision.
+        return atOrAfterCheckpoint(broker.orderedAt(), checkpoint) && atOrAfterCheckpoint(updatedAt, checkpoint)
+                && broker.exchangeTimestamp().filter(at -> !within(at, broker.orderedAt(), updatedAt)).isEmpty();
+    }
+
+    private static boolean atOrAfterCheckpoint(Instant at, Instant checkpoint) {
+        return !at.isBefore(at.getNano() == 0 ? checkpoint.truncatedTo(ChronoUnit.SECONDS) : checkpoint);
+    }
+
+    private static boolean fresh(Instant at, Instant now) {
+        return !at.isAfter(now) && Duration.between(at, now).compareTo(PLACEMENT_OBSERVATION_MAX_AGE) < 0;
+    }
+
+    private static boolean within(Instant time, Instant from, Instant to) {
+        return !time.isBefore(from) && !time.isAfter(to);
+    }
+
+    private static boolean coherentOrderQuantity(BrokerOrder order) {
+        long remaining = order.quantity() - order.filledQuantity();
+        return switch (order.status()) {
+            case OPEN, OPEN_PENDING, RECEIVED, VALIDATION_PENDING -> order.filledQuantity() == 0
+                    && order.pendingQuantity() == remaining && order.cancelledQuantity() == 0;
+            case PARTIALLY_FILLED -> order.filledQuantity() > 0 && remaining > 0
+                    && order.pendingQuantity() == remaining && order.cancelledQuantity() == 0;
+            case FILLED -> remaining == 0 && order.pendingQuantity() == 0 && order.cancelledQuantity() == 0;
+            case CANCEL_PENDING -> remaining > 0 && order.pendingQuantity() == remaining && order.cancelledQuantity() == 0;
+            case CANCELLED -> remaining > 0 && order.pendingQuantity() == 0 && order.cancelledQuantity() == remaining;
+            case REJECTED -> order.filledQuantity() == 0 && order.pendingQuantity() == 0
+                    && (order.cancelledQuantity() == 0 || order.cancelledQuantity() == remaining);
+            default -> false;
+        };
+    }
+
+    private static boolean validFillPrice(PlaceOrder order, BigDecimal price) {
+        if (price.signum() <= 0) return false;
+        return order.limitPrice().map(limit -> order.side() == OrderSide.BUY
+                ? price.compareTo(limit) <= 0 : price.compareTo(limit) >= 0).orElse(true);
+    }
+
     private ReconciliationDecision record(OrderRecord before, OrderRecord after, ReconciliationOutcome outcome,
                                           ReconciliationReason reason, Instant observedAt, List<BrokerTrade> fills) {
         var decision = new ReconciliationDecision(UUID.randomUUID(), before.id(), before.state(),
@@ -152,18 +247,23 @@ public final class OrderReconciliationService {
         return decision;
     }
 
-    private static Optional<OrderState> targetState(OrderRecord local, BrokerOrder broker, long fillQuantity) {
+    private static Optional<OrderState> targetState(OrderRecord local, BrokerOrder broker, long fillQuantity,
+                                                     boolean guardPlacementEvidence) {
         if (fillQuantity == local.command().quantity() || broker.status() == TradingReadTypes.OrderStatus.FILLED)
             return Optional.of(OrderState.FILLED);
         if (broker.status() == TradingReadTypes.OrderStatus.CANCELLED)
             return Optional.of(OrderState.CANCELLED);
+        if (guardPlacementEvidence && broker.status() == TradingReadTypes.OrderStatus.CANCEL_PENDING)
+            return Optional.of(OrderState.CANCEL_PENDING);
         if (fillQuantity > 0 || broker.status() == TradingReadTypes.OrderStatus.PARTIALLY_FILLED)
             return Optional.of(OrderState.PARTIALLY_FILLED);
         return switch (broker.status()) {
             case REJECTED -> Optional.of(OrderState.REJECTED);
             case CANCELLED -> Optional.of(OrderState.CANCELLED);
-            case OPEN, OPEN_PENDING, RECEIVED, VALIDATION_PENDING ->
+            case OPEN ->
                     Optional.of(local.state() == OrderState.SUBMITTING ? OrderState.SUBMITTED : OrderState.OPEN);
+            case OPEN_PENDING, RECEIVED, VALIDATION_PENDING -> Optional.of(local.state() == OrderState.SUBMITTING
+                    ? OrderState.SUBMITTED : guardPlacementEvidence ? local.state() : OrderState.OPEN);
             case CANCEL_PENDING -> Optional.of(OrderState.CANCEL_PENDING);
             default -> Optional.empty();
         };
