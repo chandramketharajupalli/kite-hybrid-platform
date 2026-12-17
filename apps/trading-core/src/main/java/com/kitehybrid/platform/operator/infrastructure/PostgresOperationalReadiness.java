@@ -1,8 +1,11 @@
 package com.kitehybrid.platform.operator.infrastructure;
 
 import com.kitehybrid.platform.operator.application.OperationalReadiness;
+import com.kitehybrid.platform.reconciliation.infrastructure.PostgresReconciliationResolutionProvisioner;
+import com.kitehybrid.platform.reconciliation.infrastructure.PostgresReconciliationResolutionProvisioner.Scope;
 import com.kitehybrid.platform.reconciliation.infrastructure.PostgresReconciliationResolutions;
 import java.util.function.BooleanSupplier;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -14,22 +17,22 @@ public final class PostgresOperationalReadiness implements OperationalReadiness 
     private final TransactionTemplate transaction;
     private final String configuredHistorySchema;
     private final String historyTable;
-    private final boolean resolutionProfile;
+    private final Scope resolutionScope;
 
     public PostgresOperationalReadiness(JdbcTemplate jdbc, BooleanSupplier readsAvailable) {
         this(jdbc, readsAvailable, null, "flyway_schema_history");
     }
     public PostgresOperationalReadiness(JdbcTemplate jdbc, BooleanSupplier readsAvailable,
             String configuredHistorySchema, String historyTable) {
-        this(jdbc, readsAvailable, configuredHistorySchema, historyTable, false);
+        this(jdbc, readsAvailable, configuredHistorySchema, historyTable, null);
     }
 
     public PostgresOperationalReadiness(JdbcTemplate jdbc, BooleanSupplier readsAvailable,
-            String configuredHistorySchema, String historyTable, boolean resolutionProfile) {
+            String configuredHistorySchema, String historyTable, Scope resolutionScope) {
         this.jdbc=jdbc; this.readsAvailable=readsAvailable;
         this.configuredHistorySchema=configuredHistorySchema;
         this.historyTable=java.util.Objects.requireNonNull(historyTable);
-        this.resolutionProfile=resolutionProfile;
+        this.resolutionScope=resolutionScope;
         transaction = new TransactionTemplate(new DataSourceTransactionManager(java.util.Objects.requireNonNull(jdbc.getDataSource())));
         transaction.setReadOnly(true);
         transaction.setTimeout(5);
@@ -39,10 +42,13 @@ public final class PostgresOperationalReadiness implements OperationalReadiness 
     @Override public Evidence inspect() {
         try {
             return transaction.execute(status -> {
+                boolean resolutionProfile = resolutionScope != null;
                 // With no explicit Flyway schema, use the connection's current schema, not an
                 // unqualified table lookup (which could fall through to a different history).
                 String schema = configuredHistorySchema == null || configuredHistorySchema.isBlank()
                         ? jdbc.queryForObject("SELECT current_schema()", String.class) : configuredHistorySchema;
+                if (resolutionProfile && (!"public".equals(schema) || !"flyway_schema_history".equals(historyTable)))
+                    return new Evidence(false, false, false, false);
                 if (schema == null || schema.isBlank() || schema.startsWith("pg_") || schema.equals("information_schema")
                         || !Boolean.TRUE.equals(jdbc.queryForObject("""
                             SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -74,7 +80,10 @@ public final class PostgresOperationalReadiness implements OperationalReadiness 
                     %s
                     """.formatted(history, resolutionProfile ? "23" : "10",
                         resolutionProfile ? 11 : 10, requiredResolutionMigration), Boolean.class));
-                if (resolutionProfile && !database) return new Evidence(false, false, false, false);
+                if (resolutionProfile && (!database || !Boolean.TRUE.equals(jdbc.execute(
+                        (ConnectionCallback<Boolean>) connection ->
+                                PostgresReconciliationResolutionProvisioner.verify(connection, resolutionScope)))))
+                    return new Evidence(false, false, false, false);
                 jdbc.queryForObject("SELECT count(*) FROM (SELECT 1 FROM trading.reconciliation_trades LIMIT 1) t", Long.class);
                 boolean clear = PostgresReconciliationResolutions.conflictsClear(jdbc, resolutionProfile);
                 return new Evidence(database, true, clear, readsAvailable.getAsBoolean());

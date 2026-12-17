@@ -40,12 +40,29 @@ class OperatorControlArchitectureTest {
         noClasses().that().haveSimpleName("OperatorConsoleApplication").should().dependOnClassesThat()
                 .resideInAnyPackage("..broker.infrastructure..", "..order.infrastructure..", "..order.application..").check(classes);
         for (var type : classes) for (var call : type.getConstructorCallsFromSelf()) {
-            if (call.getTargetOwner().getSimpleName().equals("TrustedOperatorConsole"))
+            boolean constructorDelegation = type.getName().equals(call.getTargetOwner().getName())
+                    && call.getOrigin() instanceof com.tngtech.archunit.core.domain.JavaConstructor;
+            if (call.getTargetOwner().getSimpleName().equals("TrustedOperatorConsole") && !constructorDelegation)
                 org.junit.jupiter.api.Assertions.assertEquals("com.kitehybrid.platform.bootstrap.OperatorConsoleApplication",type.getName());
         }
         var launcher=classes.get("com.kitehybrid.platform.bootstrap.OperatorConsoleApplication");
         org.junit.jupiter.api.Assertions.assertFalse(launcher.isAnnotatedWith(org.springframework.stereotype.Component.class));
         org.junit.jupiter.api.Assertions.assertFalse(launcher.isAnnotatedWith(org.springframework.context.annotation.Configuration.class));
+    }
+
+    @Test void onlyTheExplicitLocalConsoleCanInvokeTheResolutionWriter() {
+        var classes = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests()).importPackages("com.kitehybrid.platform");
+        for (var type : classes) for (var call : type.getMethodCallsFromSelf()) {
+            String target = call.getTarget().getName();
+            String owner = call.getTargetOwner().getSimpleName();
+            String caller = switch (owner + "." + target) {
+                case "OperatorControlConfiguration.interactiveResolution" -> "com.kitehybrid.platform.bootstrap.OperatorConsoleApplication";
+                case "ReconciliationAuditResolver.resolve" -> "com.kitehybrid.platform.operator.console.TrustedOperatorConsole";
+                case "PostgresReconciliationResolutions.resolve" -> "com.kitehybrid.platform.operator.infrastructure.OperatorControlConfiguration";
+                default -> null;
+            };
+            if (caller != null) org.junit.jupiter.api.Assertions.assertEquals(caller, type.getName(), call.toString());
+        }
     }
     @Test void preflightCallGraphCannotReachAuthorizationSubmissionOrBrokerTransport() {
         var classes = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests())

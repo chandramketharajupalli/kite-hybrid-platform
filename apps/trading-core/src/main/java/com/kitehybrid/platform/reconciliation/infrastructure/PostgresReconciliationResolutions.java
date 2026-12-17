@@ -1,9 +1,10 @@
 package com.kitehybrid.platform.reconciliation.infrastructure;
 
+import com.kitehybrid.platform.reconciliation.infrastructure.PostgresReconciliationResolutionProvisioner.Scope;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
-import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -37,29 +38,6 @@ public final class PostgresReconciliationResolutions {
               AND %s
             """.formatted(VERIFIED_RECOVERY);
 
-    private static final String EXACT_RECEIPT = """
-            SELECT EXISTS (
-                SELECT 1 FROM trading.reconciliation_decisions adverse WHERE adverse.reconciliation_id = ?
-                AND EXISTS (SELECT 1 %s
-                  AND receipt.recovery_decision_id=? AND receipt.order_id=? AND receipt.recovered_order_version=?)
-            )
-            """.formatted(RECEIPT_EVIDENCE);
-
-    private static final String INSERT_RECEIPT = """
-            INSERT INTO trading.reconciliation_resolutions (
-                adverse_decision_id, recovery_decision_id, order_id, recovered_order_version, broker_order_id)
-            SELECT adverse.reconciliation_id, recovered.reconciliation_id, o.order_id, o.version, o.broker_order_id
-            FROM trading.reconciliation_decisions adverse
-            JOIN trading.reconciliation_decisions recovered ON recovered.reconciliation_id = ?
-            JOIN trading.orders o ON o.order_id = adverse.order_id
-            WHERE adverse.reconciliation_id = ? AND o.order_id = ? AND o.version = ?
-              AND o.version > 0 AND recovered.local_version = o.version - 1
-              AND o.state = recovered.state_after AND o.broker_order_id IS NOT NULL
-              AND recovered.observed_at <= clock_timestamp()
-              AND %s
-            ON CONFLICT (adverse_decision_id) DO NOTHING
-            """.formatted(VERIFIED_RECOVERY);
-
     private static final String LEGACY_CLEAR = """
             SELECT NOT EXISTS (SELECT 1 FROM trading.reconciliation_decisions adverse
               WHERE adverse.outcome IN (%s))
@@ -72,10 +50,12 @@ public final class PostgresReconciliationResolutions {
             """.formatted(ADVERSE_OUTCOMES, RECEIPT_EVIDENCE);
 
     private final JdbcTemplate jdbc;
+    private final Scope scope;
     private final TransactionTemplate transaction;
 
-    public PostgresReconciliationResolutions(JdbcTemplate jdbc) {
+    public PostgresReconciliationResolutions(JdbcTemplate jdbc, Scope scope) {
         this.jdbc = Objects.requireNonNull(jdbc);
+        this.scope = Objects.requireNonNull(scope);
         var manager = new DataSourceTransactionManager(Objects.requireNonNull(jdbc.getDataSource()));
         manager.setRollbackOnCommitFailure(true);
         transaction = new TransactionTemplate(manager);
@@ -93,16 +73,12 @@ public final class PostgresReconciliationResolutions {
         if (recoveredOrderVersion <= 0 || adverseDecisionId.equals(recoveryDecisionId)) return false;
 
         return Boolean.TRUE.equals(transaction.execute(status -> {
-            var id = orderId.value();
-            var locked = jdbc.query("SELECT order_id FROM trading.orders WHERE order_id=? FOR UPDATE",
-                    (row, ignored) -> row.getObject("order_id", UUID.class), id);
-            if (!locked.equals(List.of(id))) return false;
-            if (Boolean.TRUE.equals(jdbc.queryForObject(EXACT_RECEIPT, Boolean.class,
-                    adverseDecisionId, recoveryDecisionId, id, recoveredOrderVersion))) return true;
-
-            int inserted = jdbc.update(INSERT_RECEIPT, recoveryDecisionId, adverseDecisionId, id, recoveredOrderVersion);
-            if (inserted > 1) throw new IllegalStateException("Reconciliation resolution write returned multiple rows");
-            return inserted == 1;
+            boolean writerMatches = Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) connection ->
+                    PostgresReconciliationResolutionProvisioner.writerSessionMatches(connection, scope)));
+            if (!writerMatches) return false;
+            return Boolean.TRUE.equals(jdbc.queryForObject(
+                    "SELECT trading.resolve_reconciliation_audit(?::uuid, ?::bigint, ?::uuid, ?::uuid)",
+                    Boolean.class, orderId.value(), recoveredOrderVersion, adverseDecisionId, recoveryDecisionId));
         }));
     }
 

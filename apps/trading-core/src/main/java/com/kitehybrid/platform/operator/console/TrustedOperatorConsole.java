@@ -1,25 +1,38 @@
 package com.kitehybrid.platform.operator.console;
 
 import com.kitehybrid.platform.operator.application.OperatorExecutionService;
+import com.kitehybrid.platform.operator.application.ReconciliationAuditResolver;
 import com.kitehybrid.platform.order.application.ExecutionReadiness;
 import com.kitehybrid.platform.order.application.RuntimeExecutionArming;
 import com.kitehybrid.platform.reconciliation.application.OrderReconciliationService;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.slf4j.LoggerFactory;
 
 /** Explicit controlling-terminal host. No Spring component, HTTP, worker, history or startup hook. */
 public final class TrustedOperatorConsole {
+    private static final String RESOLVE = "resolve-reconciliation";
+    private static final int MAX_RESOLVE_LENGTH = RESOLVE.length() + 4 + 3 * 36 + 19;
+    private static final String RESOLUTION_UNAVAILABLE = "DENIED RECONCILIATION_RESOLUTION_UNAVAILABLE";
     private final OperatorExecutionService operator;
     private final Optional<OrderReconciliationService> reconciliation;
+    private final Optional<ReconciliationAuditResolver> resolver;
     private final java.util.concurrent.atomic.AtomicBoolean running=new java.util.concurrent.atomic.AtomicBoolean();
+
     public TrustedOperatorConsole(OperatorExecutionService operator, Optional<OrderReconciliationService> reconciliation) {
-        this.operator=java.util.Objects.requireNonNull(operator);
-        this.reconciliation=java.util.Objects.requireNonNull(reconciliation);
+        this(operator, reconciliation, Optional.empty());
+    }
+    public TrustedOperatorConsole(OperatorExecutionService operator, Optional<OrderReconciliationService> reconciliation,
+            Optional<ReconciliationAuditResolver> resolver) {
+        this.operator=Objects.requireNonNull(operator);
+        this.reconciliation=Objects.requireNonNull(reconciliation);
+        this.resolver=Objects.requireNonNull(resolver);
     }
     /** Only the reviewed terminal launcher calls this in production. Tests supply scripted local I/O. */
     public void run(Supplier<String> input, Consumer<String> output) {
@@ -35,15 +48,24 @@ public final class TrustedOperatorConsole {
         ExecutionReadiness observed=null;
         HaltAwareConsoleInput terminal = null;
         try {
-            java.util.function.Function<String,String> read;
+            Function<String,String> read;
             if (interactive) { terminal = new HaltAwareConsoleInput(operator, input, output); read = terminal::read; }
             else read = prompt -> { output.accept(prompt); return input.get(); };
+            String prompt = "operator> halt | halt-status | resume | status | preflight <OrderId> | arm <OrderId> <seconds>s | execute <OrderId> | disarm | reconcile <OrderId>";
+            if (resolver.isPresent()) prompt += " | resolve-reconciliation <OrderId> <recovered-version> <adverse-audit-id> <recovery-audit-id>";
             while (true) {
-                String line=read.apply("operator> halt | halt-status | resume | status | preflight <OrderId> | arm <OrderId> <seconds>s | execute <OrderId> | disarm | reconcile <OrderId>");
+                String line=read.apply(prompt);
                 if (line == null) return;
                 try {
-                    if (line.length() > 128 || !line.equals(line.strip())) throw new IllegalArgumentException();
+                    boolean resolveCommand = line.equals(RESOLVE) || line.startsWith(RESOLVE + " ");
+                    if (line.length() > (resolveCommand ? MAX_RESOLVE_LENGTH : 128) || !line.equals(line.strip()))
+                        throw new IllegalArgumentException();
                     String[] words=line.split(" ",-1);
+                    if (resolveCommand) {
+                        operator.disarm(); observed=null; observedId=null;
+                        output.accept(resolve(read, line, words));
+                        continue;
+                    }
                     if (words.length == 1 && words[0].equals("halt")) {
                         observed=null; observedId=null; output.accept(operator.halt()); continue;
                     }
@@ -112,13 +134,42 @@ public final class TrustedOperatorConsole {
         }
     }
     private static OrderId parseId(String text) {
+        return new OrderId(parseUuid(text));
+    }
+    private static UUID parseUuid(String text) {
         if (!text.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) throw new IllegalArgumentException();
-        return new OrderId(UUID.fromString(text));
+        return UUID.fromString(text);
     }
     private static void requireLength(String[] words, int count) { if (words.length != count) throw new IllegalArgumentException(); }
-    private boolean confirm(java.util.function.Function<String,String> read, String operation, String id) {
+    private boolean confirm(Function<String,String> read, String operation, String id) {
         var reply=read.apply("Type CONFIRM " + operation + " followed by the exact platform OrderId to continue.");
         if ("halt".equals(reply)) operator.halt();
         return ("CONFIRM " + operation + " " + id).equals(reply);
+    }
+
+    private String resolve(Function<String, String> read, String line, String[] words) {
+        requireLength(words, 5);
+        var order = parseId(words[1]);
+        if (!words[2].matches("[1-9][0-9]{0,18}")) throw new IllegalArgumentException();
+        long version = Long.parseLong(words[2]);
+        var adverse = parseUuid(words[3]);
+        var recovery = parseUuid(words[4]);
+        if (adverse.equals(recovery)) throw new IllegalArgumentException();
+        if (resolver.isEmpty() || !executionDisarmed()) return RESOLUTION_UNAVAILABLE;
+
+        String reply = read.apply("Type CONFIRM followed by the exact resolution command to record the receipt.");
+        if ("halt".equals(reply)) operator.halt();
+        if (!("CONFIRM " + line).equals(reply)) return "DENIED RECONCILIATION_RESOLUTION_CONFIRMATION_REQUIRED";
+        if (!executionDisarmed()) return RESOLUTION_UNAVAILABLE;
+
+        return resolver.orElseThrow().resolve(order, version, adverse, recovery)
+                ? "RECONCILIATION_RESOLUTION_RECORDED" : RESOLUTION_UNAVAILABLE;
+    }
+
+    private boolean executionDisarmed() {
+        var status = operator.status();
+        return status != null && !status.armed()
+                && (status.permitState() == RuntimeExecutionArming.PermitState.NONE
+                    || status.permitState() == RuntimeExecutionArming.PermitState.CONSUMED);
     }
 }
