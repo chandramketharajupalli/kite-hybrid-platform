@@ -178,7 +178,7 @@ class OrderReconciliationServiceTest {
         var decision = service.reconcile(local.id(), fenced::add);
 
         assertEquals(ReconciliationOutcome.ADVANCED, decision.outcome());
-        assertEquals(ReconciliationReason.CORRELATION_RECOVERED, decision.reason());
+        assertEquals(ReconciliationReason.VERIFIED_CORRELATION_RECOVERED, decision.reason());
         assertEquals(Optional.of(OrderState.SUBMITTED), decision.stateAfter());
         assertEquals(Optional.of(CANDIDATE_BROKER_ID), fixture.saved().brokerOrderId());
         assertEquals(local.version() + 1, fixture.saved().version());
@@ -209,7 +209,7 @@ class OrderReconciliationServiceTest {
                 Optional.of(BROKER_ORDERED), Optional.of(EXCHANGE_UPDATED));
         var fixture = new ScopedRecovery(local);
 
-        assertEquals(ReconciliationReason.CORRELATION_RECOVERED, fixture.reconcile(broker, List.of()).reason());
+        assertEquals(ReconciliationReason.VERIFIED_CORRELATION_RECOVERED, fixture.reconcile(broker, List.of()).reason());
         var submitted = fixture.saved();
         assertEquals(OrderState.SUBMITTED, submitted.state());
         assertEquals(ReconciliationOutcome.IN_SYNC, fixture.reconcile(broker, List.of()).outcome());
@@ -291,7 +291,7 @@ class OrderReconciliationServiceTest {
 
         if (wholeSecondUpdate) {
             var fixture = new ScopedRecovery(local);
-            assertEquals(ReconciliationReason.CORRELATION_RECOVERED, fixture.reconcile(broker, List.of()).reason());
+            assertEquals(ReconciliationReason.VERIFIED_CORRELATION_RECOVERED, fixture.reconcile(broker, List.of()).reason());
             assertEquals(OrderState.SUBMITTED, fixture.saved().state());
         } else {
             assertScopedConflict(local, broker, List.of(), ReconciliationReason.ORDER_OBSERVATION_TIME_INVALID);
@@ -320,7 +320,7 @@ class OrderReconciliationServiceTest {
             assertEquals(ReconciliationReason.ORDER_OBSERVATION_TIME_INVALID, decision.reason());
             assertEquals(local, fixture.saved());
         } else {
-            assertEquals(ReconciliationReason.CORRELATION_RECOVERED, decision.reason());
+            assertEquals(ReconciliationReason.VERIFIED_CORRELATION_RECOVERED, decision.reason());
             assertEquals(OrderState.SUBMITTED, fixture.saved().state());
         }
     }

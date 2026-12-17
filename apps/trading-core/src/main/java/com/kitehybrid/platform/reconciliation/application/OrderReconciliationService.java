@@ -170,7 +170,8 @@ public final class OrderReconciliationService {
             outcome = ReconciliationOutcome.ADVANCED;
             reason = ReconciliationReason.CORRELATION_RECOVERED;
         } else if (local.brokerOrderId().isEmpty()) {
-            reason = ReconciliationReason.CORRELATION_RECOVERED;
+            reason = guardPlacementEvidence && local.state() == OrderState.SUBMITTING && next.state() == OrderState.SUBMITTED
+                    ? ReconciliationReason.VERIFIED_CORRELATION_RECOVERED : ReconciliationReason.CORRELATION_RECOVERED;
         }
         return record(local, next, outcome, reason, observedAt, fills);
     }
