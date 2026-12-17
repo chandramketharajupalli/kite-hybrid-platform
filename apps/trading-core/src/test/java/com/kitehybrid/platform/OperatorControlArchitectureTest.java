@@ -115,8 +115,13 @@ class OperatorControlArchitectureTest {
             for (var call : type.getMethodCallsFromSelf()) {
                 if (call.getTargetOwner().isEquivalentTo(OperatorExecutionService.class)
                         && java.util.Set.of("arm", "execute").contains(call.getTarget().getName())) {
-                    org.junit.jupiter.api.Assertions.assertEquals("com.kitehybrid.platform.operator.console.TrustedOperatorConsole",
-                            type.getName(), "Only the reviewed interactive host may invoke operator mutation: " + call);
+                    boolean fenced = call.getTarget().getName().equals("execute")
+                            && call.getTarget().getRawParameterTypes().size() == 2
+                            && call.getTarget().getRawParameterTypes().getLast().isEquivalentTo(java.util.function.Consumer.class);
+                    String caller = fenced ? "com.kitehybrid.platform.operator.application.CandidateOrderLifecycle"
+                            : "com.kitehybrid.platform.operator.console.TrustedOperatorConsole";
+                    org.junit.jupiter.api.Assertions.assertEquals(caller, type.getName(), call.toString());
+                    if (fenced) org.junit.jupiter.api.Assertions.assertEquals("place", call.getOrigin().getName(), call.toString());
                 }
             }
             for (var call : type.getConstructorCallsFromSelf()) {
@@ -147,8 +152,12 @@ class OperatorControlArchitectureTest {
         for (var runner : new Class<?>[]{org.springframework.boot.ApplicationRunner.class,org.springframework.boot.CommandLineRunner.class})
             noClasses().that().resideInAnyPackage("..operator..").should().dependOnClassesThat().areAssignableTo(runner).check(classes);
         var execute = java.util.Arrays.stream(OperatorExecutionService.class.getDeclaredMethods()).filter(m -> m.getName().equals("execute")).toList();
-        org.junit.jupiter.api.Assertions.assertEquals(1,execute.size());
-        org.junit.jupiter.api.Assertions.assertArrayEquals(new Class<?>[]{com.kitehybrid.platform.shared.domain.Identifiers.OrderId.class},execute.getFirst().getParameterTypes());
+        org.junit.jupiter.api.Assertions.assertEquals(2, execute.size());
+        var orderId = com.kitehybrid.platform.shared.domain.Identifiers.OrderId.class;
+        org.junit.jupiter.api.Assertions.assertTrue(execute.stream().anyMatch(method ->
+                java.util.Arrays.equals(method.getParameterTypes(), new Class<?>[]{orderId})));
+        org.junit.jupiter.api.Assertions.assertTrue(execute.stream().anyMatch(method ->
+                java.util.Arrays.equals(method.getParameterTypes(), new Class<?>[]{orderId, java.util.function.Consumer.class})));
         for (var method : classes.get(OperatorExecutionService.class).getMethods())
             org.junit.jupiter.api.Assertions.assertFalse(method.isAnnotatedWith(org.springframework.context.event.EventListener.class)
                     || method.isAnnotatedWith(org.springframework.scheduling.annotation.Scheduled.class));

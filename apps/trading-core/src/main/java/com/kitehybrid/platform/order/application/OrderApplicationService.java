@@ -13,6 +13,7 @@ import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -48,13 +49,28 @@ public final class OrderApplicationService {
     }
     /** Executes an order only after the risk subsystem has durably persisted RISK_APPROVED. */
     public OrderRecord executeRiskApproved(OrderId id) {
+        return executeWithFence(id, ignored -> {});
+    }
+
+    /** A request-scoped check may further restrict admission and transport. */
+    public OrderRecord executeRiskApproved(OrderId id, Consumer<OrderRecord> candidateFence) {
+        return executeWithFence(id, Objects.requireNonNull(candidateFence));
+    }
+
+    private OrderRecord executeWithFence(OrderId id, Consumer<OrderRecord> candidateFence) {
         repository.requireIndependentExecution();
         var current = require(id);
+        candidateFence.accept(current);
         var decision = safety.evaluate(current);
         if (!decision.allowed()) throw new OrderCommandValidationException(decision.reason().name());
         var submitting = current.transitionTo(OrderState.SUBMITTING, clock.instant());
         boolean admitted;
-        try { admitted = repository.beginSubmission(current, submitting, () -> safety.validateAdmission(current)); }
+        try {
+            admitted = repository.beginSubmission(current, submitting, () -> {
+                safety.validateAdmission(current);
+                candidateFence.accept(current);
+            });
+        }
         catch (OrderCommandValidationException denied) {
             // Record only after the admission transaction has rolled back; halt itself never writes audit.
             // Admission now repeats the complete policy, so retain every bounded denial reason.
@@ -75,7 +91,11 @@ public final class OrderApplicationService {
         }
         try {
             safety.validateDispatch(current, submitting);
-            String brokerId = gateway.place(submitting, () -> safety.validateTransport(current, submitting));
+            candidateFence.accept(current);
+            String brokerId = gateway.place(submitting, () -> {
+                safety.validateTransport(current, submitting);
+                candidateFence.accept(current);
+            });
             var attached = submitting.withBrokerOrderId(brokerId, clock.instant());
             var submitted = attached.transitionTo(OrderState.SUBMITTED, clock.instant());
             if (!repository.attachBrokerOrderId(submitting, submitted))

@@ -7,6 +7,8 @@ import com.kitehybrid.platform.shared.application.ExecutionSession;
 import com.kitehybrid.platform.shared.application.RuntimeTradingHalt;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import java.time.*;
+import java.util.Optional;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import static com.kitehybrid.platform.order.application.ExecutionDenialReason.*;
@@ -107,15 +109,29 @@ public final class OperatorExecutionService {
         return result;
     }
     public OrderRecord execute(OrderId id) {
+        return executeWithFence(id, Optional.empty());
+    }
+
+    /** Execute a reviewed order with an additional request-scoped authorization check. */
+    public OrderRecord execute(OrderId id, Consumer<OrderRecord> candidateFence) {
+        return executeWithFence(id, Optional.of(candidateFence));
+    }
+
+    private OrderRecord executeWithFence(OrderId id, Optional<Consumer<OrderRecord>> candidateFence) {
         audit("EXECUTE_REQUEST", NONE);
         RuntimeExecutionArming.Attempt attempt = null;
         try {
+            if (candidateFence.isPresent()) {
+                var current = orders.find(id).orElseThrow(() -> new OrderCommandValidationException(ORDER_NOT_FOUND.name()));
+                candidateFence.orElseThrow().accept(current);
+            }
             var report = preflight(id);
             if (!report.ready()) throw new OrderCommandValidationException(report.reason().name());
             attempt = arm.claim(id, clock.instant());
             audit("EXECUTE_ATTEMPT", NONE);
             // Persisted order is authoritative. The application repeats authorization and account admission.
-            return application.executeRiskApproved(id);
+            return candidateFence.isPresent() ? application.executeRiskApproved(id, candidateFence.orElseThrow())
+                    : application.executeRiskApproved(id);
         } catch (RuntimeException denied) {
             var reason = EVIDENCE_UNAVAILABLE;
             if (denied instanceof OrderCommandValidationException) {

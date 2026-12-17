@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.*;
+import java.util.function.Consumer;
 
 /** Read-only broker reconciliation. This class has no execution gateway dependency by design. */
 public final class OrderReconciliationService {
@@ -33,8 +34,14 @@ public final class OrderReconciliationService {
     }
 
     public ReconciliationDecision reconcile(OrderId orderId) {
+        return reconcile(orderId, ignored -> {});
+    }
+
+    public ReconciliationDecision reconcile(OrderId orderId, Consumer<OrderRecord> candidateFence) {
+        Objects.requireNonNull(candidateFence);
         var local = orders.find(Objects.requireNonNull(orderId)).orElseThrow(
                 () -> new IllegalArgumentException("Unknown platform order"));
+        candidateFence.accept(local);
         var observedAt = clock.instant();
         List<BrokerOrder> observedOrders;
         List<BrokerTrade> observedTrades;
@@ -42,10 +49,12 @@ public final class OrderReconciliationService {
             observedOrders = List.copyOf(Objects.requireNonNull(brokerOrders.orders()));
             observedTrades = List.copyOf(Objects.requireNonNull(brokerTrades.trades()));
         } catch (RuntimeException ex) {
+            candidateFence.accept(local);
             metrics.counter("reconciliation.failures", "reason", ReconciliationReason.READ_FAILED.name()).increment();
             return record(local, local, ReconciliationOutcome.BROKER_STATE_UNAVAILABLE,
                     ReconciliationReason.READ_FAILED, observedAt, List.of());
         }
+        candidateFence.accept(local);
         final var persistedBrokerId = local.brokerOrderId().orElse(null);
         var brokerId = persistedBrokerId;
         var matches = persistedBrokerId != null

@@ -22,13 +22,13 @@ class OrderArchitectureTest {
                 if (call.getTargetOwner().isAssignableTo(com.kitehybrid.platform.order.application.OrderExecutionGateway.class)
                         && java.util.Set.of("place", "modify", "cancel").contains(call.getTarget().getName())) {
                     assertEquals(OrderApplicationService.class.getName(), type.getName(), call.toString());
-                    assertEquals("executeRiskApproved", call.getOrigin().getName(), call.toString());
+                    assertEquals("executeWithFence", call.getOrigin().getName(), call.toString());
                 }
                 if ((call.getTargetOwner().getName().equals("com.kitehybrid.platform.order.application.RuntimeExecutionArming")
                         && call.getTarget().getName().equals("arm")) || (call.getTargetOwner().isEquivalentTo(OrderApplicationService.class)
                         && call.getTarget().getName().equals("executeRiskApproved"))) {
                     assertEquals(com.kitehybrid.platform.operator.application.OperatorExecutionService.class.getName(), type.getName(), call.toString());
-                    assertEquals(call.getTarget().getName().equals("arm") ? "arm" : "execute", call.getOrigin().getName());
+                    assertEquals(call.getTarget().getName().equals("arm") ? "arm" : "executeWithFence", call.getOrigin().getName());
                 }
             }
         }

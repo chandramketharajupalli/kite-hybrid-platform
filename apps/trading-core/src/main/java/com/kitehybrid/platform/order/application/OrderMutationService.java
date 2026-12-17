@@ -26,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /** Java-owned, explicitly composed mutation workflow. Dispatch acknowledgement is not an order update. */
 public final class OrderMutationService {
@@ -83,21 +84,36 @@ public final class OrderMutationService {
             throw new IllegalArgumentException("Positive mutation evidence age required");
     }
 
-    public Attempt modify(ModifyOrder command) { return execute(command, command.orderId()); }
-    public Attempt cancel(CancelOrder command) { return execute(command, command.orderId()); }
+    public Attempt modify(ModifyOrder command) { return execute(command, command.orderId(), Optional.empty()); }
+    public Attempt cancel(CancelOrder command) { return execute(command, command.orderId(), Optional.empty()); }
 
-    private Attempt execute(OrderCommand command, OrderId id) {
+    public Attempt modify(ModifyOrder command, Consumer<OrderRecord> candidateFence) {
+        return execute(command, command.orderId(), Optional.of(candidateFence));
+    }
+
+    public Attempt cancel(CancelOrder command, Consumer<OrderRecord> candidateFence) {
+        return execute(command, command.orderId(), Optional.of(candidateFence));
+    }
+
+    private Attempt execute(OrderCommand command, OrderId id, Optional<Consumer<OrderRecord>> candidateFence) {
         var replay = attempts.find(command.idempotencyKey());
-        if (replay.isPresent()) return requireMatching(replay.orElseThrow(), command);
+        if (replay.isPresent()) {
+            var existing = requireMatching(replay.orElseThrow(), command);
+            candidateFence.ifPresent(fence -> fence.accept(requireOrder(id)));
+            return existing;
+        }
 
-        var current = orders.find(id).orElseThrow(() -> denied("ORDER_NOT_FOUND"));
+        var current = requireOrder(id);
+        candidateFence.ifPresent(fence -> fence.accept(current));
         var approval = requireApproval(current, command);
+        candidateFence.ifPresent(fence -> fence.accept(current));
         var proposed = new Attempt(command, id, current.version(), current.brokerOrderId().orElseThrow(),
                 approval.id(), clock.instant().truncatedTo(ChronoUnit.MICROS), Status.PENDING);
         Runnable recheck = () -> {
             if (orders.find(id).filter(current::equals).isEmpty()) throw denied("ORDER_VERSION_CHANGED");
             if (!approval.id().equals(requireApproval(current, command).id()))
                 throw denied("ORDER_MUTATION_APPROVAL_CHANGED");
+            candidateFence.ifPresent(fence -> fence.accept(current));
         };
         var claim = attempts.claim(current, proposed, recheck);
         var attempt = requireMatching(claim.attempt(), command);
@@ -204,6 +220,10 @@ public final class OrderMutationService {
     private static Attempt requireMatching(Attempt saved, OrderCommand command) {
         if (!saved.command().equals(command)) throw denied("IDEMPOTENCY_CONFLICT");
         return saved;
+    }
+
+    private OrderRecord requireOrder(OrderId id) {
+        return orders.find(id).orElseThrow(() -> denied("ORDER_NOT_FOUND"));
     }
 
     private static OrderCommandValidationException denied(String reason) {

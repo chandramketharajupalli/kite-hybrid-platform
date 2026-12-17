@@ -18,6 +18,7 @@ import com.kitehybrid.platform.order.domain.command.PlaceOrder;
 import com.kitehybrid.platform.reconciliation.domain.ReconciliationDecision;
 import com.kitehybrid.platform.reconciliation.domain.ReconciliationOutcome;
 import com.kitehybrid.platform.reconciliation.domain.ReconciliationReason;
+import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /** Resolves an existing mutation from broker observations. It cannot send or repeat a mutation. */
 public final class OrderMutationReconciler {
@@ -56,8 +58,24 @@ public final class OrderMutationReconciler {
     }
 
     public Attempt reconcile(String key, Observation evidence) {
+        return reconcileInScope(Optional.empty(), key, evidence, ignored -> {});
+    }
+
+    public Attempt reconcile(OrderId expectedId, String key, Observation evidence, Consumer<OrderRecord> candidateFence) {
+        return reconcileInScope(Optional.of(expectedId), key, evidence, Objects.requireNonNull(candidateFence));
+    }
+
+    private Attempt reconcileInScope(Optional<OrderId> expectedId, String key, Observation evidence,
+                                     Consumer<OrderRecord> candidateFence) {
         var attempt = store.find(key).orElseThrow(() -> new IllegalArgumentException("ORDER_MUTATION_NOT_FOUND"));
-        if (attempt.status() != Status.PENDING || evidence == null || !fresh(attempt, evidence)) return attempt;
+        if (expectedId.filter(id -> !id.equals(attempt.orderId())).isPresent()) {
+            throw new IllegalArgumentException("ORDER_MUTATION_ORDER_MISMATCH");
+        }
+        if (attempt.status() != Status.PENDING || evidence == null || !fresh(attempt, evidence)) {
+            if (expectedId.isPresent()) candidateFence.accept(orders.find(attempt.orderId())
+                    .orElseThrow(() -> new IllegalArgumentException("ORDER_MUTATION_NOT_FOUND")));
+            return attempt;
+        }
 
         var before = orders.find(attempt.orderId()).orElse(null);
         var broker = evidence.order();
@@ -76,6 +94,7 @@ public final class OrderMutationReconciler {
                 before.brokerCorrelationId(), before.failureCategory(), before.createdAt(), evidence.observedAt(),
                 before.version() + 1);
         var decision = decision(before, after.state(), evidence.observedAt());
+        candidateFence.accept(before);
         if (!store.reconcile(attempt, before, after, resolution.status(), decision, fills.orElseThrow()))
             throw new IllegalStateException(STALE);
         return store.find(key).filter(saved -> saved.equals(new Attempt(attempt.command(), attempt.orderId(),
