@@ -77,7 +77,7 @@ public final class CurrentAccountExecutionChecks implements AccountExecutionChec
             };
         } catch (RuntimeException unavailable) { return valuation -> ACCOUNT_EVIDENCE_UNAVAILABLE; }
     }
-    private static ExecutionDenialReason map(RiskReason reason) {
+    static ExecutionDenialReason map(RiskReason reason) {
         return switch (reason) {
             case APPROVED -> NONE;
             case MIS_MARGIN_UNAVAILABLE -> MIS_MARGIN_UNAVAILABLE;

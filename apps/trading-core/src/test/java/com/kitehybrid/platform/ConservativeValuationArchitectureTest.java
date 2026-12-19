@@ -27,13 +27,18 @@ class ConservativeValuationArchitectureTest {
         noClasses().that().haveNameMatching(".*(CashAccountCapacity|IntradayAccountCapacity|IntradayFundingEvidence).*" ).should().dependOnClassesThat()
                 .resideInAnyPackage("..infrastructure..", "..application..", "org.springframework..", "java.net..", "java.sql..")
                 .check(classes);
-        noClasses().that().haveSimpleName("CurrentAccountExecutionChecks").should().dependOnClassesThat()
+        noClasses().that().haveNameMatching(".*\\.(CurrentAccountExecutionChecks|ScopedLimitFundingChecks)")
+                .should().dependOnClassesThat()
                 .resideInAnyPackage("..infrastructure..", "org.springframework..", "java.net..", "java.sql..")
                 .check(classes);
         var checks=classes.get("com.kitehybrid.platform.order.application.CurrentAccountExecutionChecks");
-        for (var dependency:checks.getDirectDependenciesFromSelf())
+        var scoped=classes.get("com.kitehybrid.platform.order.application.ScopedLimitFundingChecks");
+        for (var provider : Set.of(checks, scoped)) for (var dependency : provider.getDirectDependenciesFromSelf())
             assertFalse(Set.of("OrderExecutionGateway","OrderApplicationService","OrderRepository","RiskDecisionStore",
-                    "RuntimeExecutionArming","RuntimeTradingHalt").contains(dependency.getTargetClass().getSimpleName()),dependency.toString());
+                    "RuntimeExecutionArming","RuntimeTradingHalt").contains(dependency.getTargetClass().getSimpleName()),
+                    dependency.toString());
+        assertFalse(scoped.getDirectDependenciesFromSelf().stream()
+                .anyMatch(dependency -> dependency.getTargetClass().getSimpleName().equals("OrderMarginEstimator")));
         var reads=new java.util.HashSet<String>();
         for(var call:checks.getMethodCallsFromSelf()) if(call.getTargetOwner().getPackageName().startsWith("com.kitehybrid.platform.broker.application")) {
             assertEquals("com.kitehybrid.platform.broker.application.read",call.getTargetOwner().getPackageName());

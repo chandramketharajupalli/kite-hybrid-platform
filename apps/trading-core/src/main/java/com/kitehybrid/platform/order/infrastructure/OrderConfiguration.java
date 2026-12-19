@@ -6,6 +6,7 @@ import com.kitehybrid.platform.instrument.application.InstrumentRegistry;
 import com.kitehybrid.platform.order.application.*;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Profile;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -27,7 +28,9 @@ public class OrderConfiguration {
     OrderExecutionProperties orderExecutionProperties(OrderExecutionConfigurationProperties properties,
             org.springframework.beans.factory.ObjectProvider<com.kitehybrid.platform.risk.domain.RiskLimits> limits) {
         var ids = properties.getAllowedInstruments().stream().map(com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId::new).collect(java.util.stream.Collectors.toSet());
-        return new OrderExecutionProperties(properties.isEnabled(), ids, properties.getMaxQuantity(), properties.getMaxNotional(), properties.getRiskDecisionMaxAge(), properties.getMarketDataMaxAge(), limits.getIfAvailable(), "phase106-conservative");
+        var policyVersion = properties.isExactPriceLimitFundingEnabled()
+                ? "phase106-conservative-scoped-limit" : "phase106-conservative";
+        return new OrderExecutionProperties(properties.isEnabled(), ids, properties.getMaxQuantity(), properties.getMaxNotional(), properties.getRiskDecisionMaxAge(), properties.getMarketDataMaxAge(), limits.getIfAvailable(), policyVersion);
     }
 
     @Bean RuntimeExecutionArming runtimeExecutionArming(MeterRegistry metrics, KiteAuthenticationSession session, RuntimeTradingHalt halt) { return new RuntimeExecutionArming(metrics, session::executionIdentity, halt); }
@@ -55,10 +58,22 @@ public class OrderConfiguration {
             org.springframework.beans.factory.ObjectProvider<com.kitehybrid.platform.broker.application.read.BrokerMarginsProvider> margins,
             org.springframework.beans.factory.ObjectProvider<com.kitehybrid.platform.broker.application.read.BrokerOrdersProvider> orders,
             InstrumentRegistry instruments, LatestMarketDataStore market, OrderExecutionProperties properties, Clock clock,
-            org.springframework.beans.factory.ObjectProvider<com.kitehybrid.platform.broker.application.read.OrderMarginEstimator> estimator) {
+            org.springframework.beans.factory.ObjectProvider<com.kitehybrid.platform.broker.application.read.OrderMarginEstimator> estimator,
+            OrderExecutionConfigurationProperties settings, KiteAuthenticationSession session,
+            ObjectProvider<ScopedLimitFundingChecks.Ports> limitPorts) {
         var p=positions.getIfAvailable(); var h=holdings.getIfAvailable(); var m=margins.getIfAvailable(); var o=orders.getIfAvailable();
-        if (p==null || h==null || m==null || o==null || properties.riskLimits()==null) return AccountExecutionChecks.UNAVAILABLE;
-        return new CurrentAccountExecutionChecks(p,h,m,o,instruments,market,properties.riskLimits(),clock,estimator.getIfAvailable(()->com.kitehybrid.platform.broker.application.read.OrderMarginEstimator.UNAVAILABLE));
+        var limits = properties.riskLimits();
+        AccountExecutionChecks standard = p == null || h == null || m == null || o == null || limits == null
+                ? AccountExecutionChecks.UNAVAILABLE
+                : new CurrentAccountExecutionChecks(p, h, m, o, instruments, market, limits, clock,
+                        estimator.getIfAvailable(() -> com.kitehybrid.platform.broker.application.read.OrderMarginEstimator.UNAVAILABLE));
+        if (!settings.isExactPriceLimitFundingEnabled() || limits == null || !limits.enabled() || !limits.configured())
+            return standard;
+
+        var ports = limitPorts.stream().limit(2).toList();
+        if (ports.size() != 1) return standard;
+        var scopedLimit = new ScopedLimitFundingChecks(ports.getFirst(), session, instruments, market, limits, clock);
+        return order -> ScopedLimitFundingChecks.appliesTo(order) ? scopedLimit.prepare(order) : standard.prepare(order);
     }
 
     @Bean @Profile("!test")

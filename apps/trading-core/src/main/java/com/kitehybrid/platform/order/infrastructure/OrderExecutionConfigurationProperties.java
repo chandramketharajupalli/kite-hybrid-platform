@@ -9,6 +9,7 @@ import java.util.UUID;
 @ConfigurationProperties("kite.order-execution")
 public class OrderExecutionConfigurationProperties {
     private boolean enabled;
+    private boolean exactPriceLimitFundingEnabled;
     private Set<UUID> allowedInstruments = Set.of();
     private long maxQuantity;
     private BigDecimal maxNotional = BigDecimal.ZERO;
@@ -17,6 +18,8 @@ public class OrderExecutionConfigurationProperties {
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public boolean isExactPriceLimitFundingEnabled() { return exactPriceLimitFundingEnabled; }
+    public void setExactPriceLimitFundingEnabled(boolean enabled) { exactPriceLimitFundingEnabled = enabled; }
     public Set<UUID> getAllowedInstruments() { return allowedInstruments; }
     public void setAllowedInstruments(Set<UUID> value) { allowedInstruments = value == null ? Set.of() : Set.copyOf(value); }
     public long getMaxQuantity() { return maxQuantity; }
