@@ -43,6 +43,9 @@ SPAN = DateRange(PILOT_DATES[0], PILOT_DATES[-1] + timedelta(days=1))
 STATE = ROOT / "target" / "upstox-infy-private-pilot-20261116-20"
 CALENDAR_SOURCE = "NSE_CMTR71775_CAS_V3_FAOP77239"
 CAS_PRINT_STARTS = frozenset({time(15, 25), time(15, 30)})
+EXIT_CONSOLE = 10
+EXIT_MASKED_INPUT = 11
+EXIT_CLAIM = 12
 
 # Published fixed-as-of research costs. The combined exchange rate already includes IPFT.
 PILOT_COSTS = IntradayCostSchedule.model_validate(
@@ -204,33 +207,60 @@ def _masked_token() -> AnalyticsToken:
         return AnalyticsToken(SecretStr(getpass("Upstox Analytics Token (hidden): ")))
 
 
+def _reject(code: str, exit_code: int = 2) -> int:
+    print(f"UPSTOX_INFY_PILOT_{code}", file=sys.stderr, flush=True)
+    return exit_code
+
+
 def main() -> int:
-    if len(sys.argv) != 1 or not all(
-        stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)
-    ):
-        print("UPSTOX_INFY_PILOT_INTERACTIVE_CONSOLE_REQUIRED", file=sys.stderr)
-        return 2
+    if len(sys.argv) != 1:
+        return _reject("ARGS_REJECTED")
+    try:
+        interactive = all(
+            stream is not None and stream.isatty() for stream in (sys.stdin, sys.stdout, sys.stderr)
+        )
+    except (OSError, ValueError):
+        interactive = False
+    if not interactive:
+        return _reject("INTERACTIVE_CONSOLE_REQUIRED", EXIT_CONSOLE)
+
     try:
         check_pilot_costs(PILOT_COSTS)
-        if datetime.now(UTC) < SPAN.bounds()[1]:
-            raise ValueError("PILOT_SESSIONS_NOT_COMPLETE")
+    except ValueError:
+        return _reject("COST_PRECHECK_REJECTED")
+    if datetime.now(UTC) < SPAN.bounds()[1]:
+        return _reject("SESSIONS_NOT_COMPLETE")
+
+    claim = STATE / "attempt.json"
+    result = STATE / "result.json"
+    pending = result.with_suffix(".json.pending")
+    try:
         STATE.mkdir(parents=True, exist_ok=True)
-        claim = STATE / "attempt.json"
-        result = STATE / "result.json"
-        pending = result.with_suffix(".json.pending")
         if any(path.exists() or path.is_symlink() for path in (claim, result, pending)):
-            print("UPSTOX_INFY_PILOT_ALREADY_CLAIMED", file=sys.stderr)
-            return 2
-        print("UPSTOX_INFY_PILOT_BEGIN NSE:INFY 2026-11-16 through 2026-11-20 IST")
+            return _reject("ALREADY_CLAIMED", EXIT_CLAIM)
+    except OSError:
+        return _reject("CLAIM_STORAGE_UNAVAILABLE", EXIT_CLAIM)
+
+    print("UPSTOX_INFY_PILOT_BEGIN NSE:INFY 2026-11-16 through 2026-11-20 IST", flush=True)
+    try:
         token = _masked_token()
-        claimed_at = datetime.now(UTC)
+    except (GetPassWarning, OSError):
+        return _reject("MASKED_INPUT_UNAVAILABLE", EXIT_MASKED_INPUT)
+    except (EOFError, KeyboardInterrupt):
+        return _reject("MASKED_INPUT_INTERRUPTED", EXIT_MASKED_INPUT)
+    except ValueError:
+        return _reject("MASKED_INPUT_INVALID", EXIT_MASKED_INPUT)
+
+    claimed_at = datetime.now(UTC)
+    try:
         with claim.open("xb") as stream:
             stream.write(
                 canonical({"claimed_at_utc": claimed_at.isoformat(), "source": PILOT_SOURCE})
             )
-    except (EOFError, KeyboardInterrupt, GetPassWarning, OSError, ValueError):
-        print("UPSTOX_INFY_PILOT_PRECHECK_REJECTED", file=sys.stderr)
-        return 2
+    except FileExistsError:
+        return _reject("ALREADY_CLAIMED", EXIT_CLAIM)
+    except (KeyboardInterrupt, OSError):
+        return _reject("CLAIM_WRITE_FAILED", EXIT_CLAIM)
 
     receipt: dict[str, object] = {
         "schema_version": "UpstoxInfyPrivatePilot.v1",
@@ -260,8 +290,7 @@ def main() -> int:
     try:
         publish(result, evidence)
     except (OSError, ValueError):
-        print("UPSTOX_INFY_PILOT_RECEIPT_WRITE_FAILED", file=sys.stderr)
-        return 2
+        return _reject("RECEIPT_WRITE_FAILED")
     print(f"UPSTOX_INFY_PILOT_RECEIPT Status={receipt['status']} SHA256={sha(evidence)}")
     return 0 if receipt["status"] == "PASS" else 2
 

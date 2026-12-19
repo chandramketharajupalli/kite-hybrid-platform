@@ -1,13 +1,20 @@
 """Offline test of the bounded private pilot with invented candles and a fake token."""
 
 import json
+import sys
 import unittest
+import warnings
 from datetime import UTC, datetime, time, timedelta
+from getpass import GetPassWarning
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock, patch
 
 from pydantic import SecretStr
 
 from strategy_engine.backtest.dataset import NSE
+from strategy_engine.phase1460b import upstox_infy_pilot as pilot
 from strategy_engine.phase1460b.upstox_history import AnalyticsToken
 from strategy_engine.phase1460b.upstox_infy_pilot import (
     MASTER_URL,
@@ -124,6 +131,125 @@ class UpstoxInfyPilotTest(unittest.TestCase):
         self.assertNotIn("fake-analytics-token", repr(args))
         self.assertIn(b"fake-analytics-token", kwargs["input"])
         self.assertEqual(kwargs["env"], {"SystemRoot": r"C:\Windows"})
+
+
+class _Console(StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+class UpstoxInfyPilotDiagnosticTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.state = Path(self.enterContext(TemporaryDirectory())) / "pilot"
+        self.stdin, self.stdout, self.stderr = _Console(), _Console(), _Console()
+        self.enterContext(patch.object(pilot, "STATE", self.state))
+        self.enterContext(
+            patch.multiple(
+                sys,
+                argv=["upstox_infy_pilot"],
+                stdin=self.stdin,
+                stdout=self.stdout,
+                stderr=self.stderr,
+            )
+        )
+        self.enterContext(patch.object(pilot, "datetime", wraps=datetime)).now.return_value = NOW
+        self.getpass = self.enterContext(
+            patch.object(pilot, "getpass", autospec=True, return_value="fake-analytics-token")
+        )
+        self.run_pilot = self.enterContext(patch.object(pilot, "_pilot", autospec=True))
+        self.read_https = self.enterContext(patch.object(pilot, "_read_https", autospec=True))
+
+    def assert_failure(self, code: int, label: str) -> None:
+        self.stderr.seek(0)
+        self.stderr.truncate()
+        self.assertEqual(pilot.main(), code)
+        self.assertEqual(self.stderr.getvalue(), f"UPSTOX_INFY_PILOT_{label}\n")
+        self.assertNotIn("fake-analytics-token", self.stdout.getvalue())
+        self.run_pilot.assert_not_called()
+        self.read_https.assert_not_called()
+
+    def test_any_redirected_console_stream_is_rejected_before_setup(self) -> None:
+        for stream in (self.stdin, self.stdout, self.stderr):
+            with self.subTest(stream=stream), patch.object(stream, "isatty", return_value=False):
+                self.assert_failure(10, "INTERACTIVE_CONSOLE_REQUIRED")
+        self.assertFalse(self.state.exists())
+        self.getpass.assert_not_called()
+
+    def test_arguments_are_rejected_before_requesting_masked_input(self) -> None:
+        with patch.object(sys, "argv", ["upstox_infy_pilot", "extra-argument"]):
+            self.assert_failure(2, "ARGS_REJECTED")
+        self.assertFalse(self.state.exists())
+        self.getpass.assert_not_called()
+
+    def test_masking_warning_stops_fallback_before_claim(self) -> None:
+        def warn_on_fallback(_: str) -> str:
+            warnings.warn("mock prompt cannot mask input", GetPassWarning, stacklevel=2)
+            self.fail("getpass fallback would read from unmasked input")
+
+        self.getpass.side_effect = warn_on_fallback
+        self.assert_failure(11, "MASKED_INPUT_UNAVAILABLE")
+        self.getpass.assert_called_once()
+        self.assertFalse((self.state / "attempt.json").exists())
+
+    def test_masked_read_interruptions_errors_and_invalid_tokens(self) -> None:
+        cases = (
+            (EOFError("fake-analytics-token"), "MASKED_INPUT_INTERRUPTED"),
+            (KeyboardInterrupt(), "MASKED_INPUT_INTERRUPTED"),
+            (OSError("fake-analytics-token"), "MASKED_INPUT_UNAVAILABLE"),
+            ("", "MASKED_INPUT_INVALID"),
+            ("fake-analytics-token\n", "MASKED_INPUT_INVALID"),
+        )
+        for outcome, label in cases:
+            with self.subTest(label=label):
+                self.getpass.side_effect = outcome if isinstance(outcome, BaseException) else None
+                self.getpass.return_value = outcome if isinstance(outcome, str) else "unused"
+                self.assert_failure(11, label)
+                self.assertFalse((self.state / "attempt.json").exists())
+        self.assertEqual(self.getpass.call_count, len(cases))
+
+    def test_any_existing_claim_result_or_pending_result_is_untouched(self) -> None:
+        for index, name in enumerate(("attempt.json", "result.json", "result.json.pending")):
+            state = self.state / str(index)
+            state.mkdir(parents=True)
+            evidence = state / name
+            evidence.write_bytes(b"preserved evidence")
+            with self.subTest(name=name), patch.object(pilot, "STATE", state):
+                self.assert_failure(12, "ALREADY_CLAIMED")
+            self.assertEqual(evidence.read_bytes(), b"preserved evidence")
+            self.assertEqual(list(state.iterdir()), [evidence])
+        self.getpass.assert_not_called()
+
+    def test_claim_directory_creation_failure_prevents_prompt(self) -> None:
+        self.state.write_bytes(b"existing blocking file")
+        self.assert_failure(12, "CLAIM_STORAGE_UNAVAILABLE")
+        self.assertEqual(self.state.read_bytes(), b"existing blocking file")
+        self.getpass.assert_not_called()
+
+    def test_exclusive_claim_race_preserves_the_other_claim(self) -> None:
+        claim = self.state / "attempt.json"
+        open_file = Path.open
+
+        def competing_claim(path: Path, mode: str) -> None:
+            self.assertEqual((path, mode), (claim, "xb"))
+            with open_file(path, mode) as stream:
+                stream.write(b"other claimant")
+            raise FileExistsError("fake-analytics-token")
+
+        with patch.object(Path, "open", autospec=True, side_effect=competing_claim):
+            self.assert_failure(12, "ALREADY_CLAIMED")
+        self.getpass.assert_called_once()
+        self.assertEqual(claim.read_bytes(), b"other claimant")
+        self.assertEqual(list(self.state.iterdir()), [claim])
+
+    def test_claim_write_failure_stops_before_pilot(self) -> None:
+        claim = self.state / "attempt.json"
+        with patch.object(Path, "open", autospec=True) as open_claim:
+            stream = open_claim.return_value.__enter__.return_value
+            stream.write.side_effect = OSError("fake-analytics-token")
+            self.assert_failure(12, "CLAIM_WRITE_FAILED")
+            open_claim.assert_called_once_with(claim, "xb")
+        self.getpass.assert_called_once()
+        self.assertFalse((self.state / "result.json").exists())
 
 
 if __name__ == "__main__":
