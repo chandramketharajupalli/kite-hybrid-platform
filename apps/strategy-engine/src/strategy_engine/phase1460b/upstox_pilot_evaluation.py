@@ -24,7 +24,7 @@ class StrategyCount(TypedDict):
 
 class PilotEvaluation(TypedDict):
     sessions: int
-    bars: int
+    bar_count: int
     genuine_qualification: Literal[False]
     strategies: list[StrategyCount]
     cost_version: str
@@ -80,7 +80,7 @@ def evaluate_pilot(series: Series, costs: IntradayCostSchedule) -> PilotEvaluati
         )
     return {
         "sessions": len(sessions),
-        "bars": len(series.bars),
+        "bar_count": len(series.bars),
         "genuine_qualification": False,
         "strategies": results,
         "cost_version": costs.version,

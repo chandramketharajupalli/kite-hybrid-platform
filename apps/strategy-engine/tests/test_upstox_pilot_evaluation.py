@@ -79,7 +79,7 @@ def _costs() -> IntradayCostSchedule:
 class UpstoxPilotEvaluationTest(TestCase):
     def test_complete_series_runs_all_six_without_emitting_trade_details(self) -> None:
         result = evaluate_pilot(_sample(), _costs())
-        self.assertEqual((result["sessions"], result["bars"]), (5, 360))
+        self.assertEqual((result["sessions"], result["bar_count"]), (5, 360))
         self.assertFalse(result["genuine_qualification"])
         strategies = result["strategies"]
         self.assertEqual([row["strategy"] for row in strategies], [f"S{i:02}" for i in range(1, 7)])

@@ -6,6 +6,7 @@ import unittest
 import warnings
 from datetime import UTC, datetime, time, timedelta
 from getpass import GetPassWarning
+from hashlib import sha256
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -55,6 +56,53 @@ def _response(missing: bool = False, unexpected: bool = False) -> bytes:
 
 
 class UpstoxInfyPilotTest(unittest.TestCase):
+    def test_console_publishes_complete_mock_pilot_receipt(self) -> None:
+        stdout, stderr = _Console(), _Console()
+        with TemporaryDirectory() as directory:
+            state = Path(directory) / "pilot"
+            with (
+                patch.object(pilot, "STATE", state),
+                patch.multiple(
+                    sys, argv=["upstox_infy_pilot"], stdin=_Console(), stdout=stdout, stderr=stderr
+                ),
+                patch.object(pilot, "datetime", wraps=datetime) as clock,
+                patch.object(pilot, "getpass", autospec=True, return_value="fake-analytics-token"),
+                patch.object(
+                    pilot, "_read_https", autospec=True, side_effect=[MASTER, _response()]
+                ) as read,
+                patch(
+                    "strategy_engine.phase1460b.upstox_infy_pilot.subprocess.run", autospec=True
+                ) as native,
+            ):
+                clock.now.return_value = NOW
+                exit_code = pilot.main()
+
+            native.assert_not_called()
+            self.assertEqual(read.call_count, 2)
+            self.assertEqual(exit_code, 0, stderr.getvalue())
+            self.assertEqual(stderr.getvalue(), "")
+            self.assertEqual(
+                {path.name for path in state.iterdir()}, {"attempt.json", "result.json"}
+            )
+            claim = json.loads((state / "attempt.json").read_bytes())
+            self.assertEqual(
+                claim, {"claimed_at_utc": NOW.isoformat(), "source": "UPSTOX_V3_INFY_PILOT"}
+            )
+            raw = (state / "result.json").read_bytes()
+
+        receipt = json.loads(raw)
+        self.assertEqual((receipt["status"], receipt["stage"]), ("PASS", "COMPLETE"))
+        self.assertEqual((receipt["sessions"], receipt["bar_count"]), (5, 360))
+        self.assertEqual(receipt["historical_requests_attempted"], 1)
+        self.assertFalse(receipt["genuine_qualification"])
+        self.assertEqual(
+            [row["strategy"] for row in receipt["strategies"]], [f"S{i:02}" for i in range(1, 7)]
+        )
+        self.assertIn(
+            f"UPSTOX_INFY_PILOT_RECEIPT Status=PASS SHA256={sha256(raw).hexdigest()}",
+            stdout.getvalue().splitlines(),
+        )
+
     def test_bounded_mock_evaluates_all_six_without_raw_data_in_receipt(self) -> None:
         calls = []
 
