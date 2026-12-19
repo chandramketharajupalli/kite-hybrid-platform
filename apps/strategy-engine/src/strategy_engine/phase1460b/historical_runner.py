@@ -313,18 +313,27 @@ def run_offline(output: Path, costs: IntradayCostSchedule) -> dict[str, Any]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("offline", "plan", "genuine"), default="offline")
+    parser.add_argument(
+        "--mode",
+        choices=("offline", "plan", "upstox-plan", "genuine"),
+        default="offline",
+    )
     parser.add_argument("--costs", type=Path, help="Local JSON cost schedule for the rehearsal")
     parser.add_argument("--output", type=Path, help="Fresh report directory outside the checkout")
     args = parser.parse_args(argv)
     if args.mode == "genuine":
         print("GENUINE_RESEARCH_NOT_AUTHORIZED", file=sys.stderr)
         return 2
-    if args.mode == "plan":
+    if args.mode in ("plan", "upstox-plan"):
         if args.costs is not None or args.output is not None:
             parser.error("plan mode does not accept --costs or --output")
         try:
-            plan = plan_requests()
+            if args.mode == "upstox-plan":
+                from strategy_engine.phase1460b.upstox_history import plan_upstox
+
+                plan = plan_upstox(WINDOW_END)
+            else:
+                plan = plan_requests()
         except (OSError, ValueError):
             print("HISTORICAL_REQUEST_PLAN_REJECTED", file=sys.stderr)
             return 2
