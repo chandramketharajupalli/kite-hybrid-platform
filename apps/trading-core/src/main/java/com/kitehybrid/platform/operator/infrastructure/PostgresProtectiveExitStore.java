@@ -5,7 +5,6 @@ import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Window;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Reduction;
-import com.kitehybrid.platform.order.application.OrderRepository.IdempotencyClaim;
 import com.kitehybrid.platform.order.domain.OrderRecord;
 import com.kitehybrid.platform.order.domain.command.PlaceOrder;
 import com.kitehybrid.platform.order.infrastructure.PostgresOrderRepository;
@@ -38,6 +37,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** Isolated PostgreSQL claims and atomic reconciliation of correlated reducing-only fills. */
 public final class PostgresProtectiveExitStore implements GuardedProtectiveExitStore {
     private static final String POSITION = "account_id=? AND instrument_id=? AND trading_date=?";
+    private static final String CLAIM_COLUMNS = """
+            account_id, instrument_id, trading_date, entry_order_id, entry_version, session_id, owned_quantity,
+            exit_trigger, calendar_fingerprint, square_off_second, square_off_nano, target_second, target_nano,
+            correlation, started_at, broker_order_id, exchange_updated_at
+            """;
     private static final String ELIGIBLE_ENTRY = """
             entry.order_id=? AND entry.instrument_id=? AND entry.version=?
             AND entry.side='BUY' AND entry.product='INTRADAY' AND entry.order_type='LIMIT'
@@ -93,6 +97,7 @@ public final class PostgresProtectiveExitStore implements GuardedProtectiveExitS
         var window = reduction.window();
         return Boolean.TRUE.equals(transaction.execute(status -> {
             jdbc.execute("SET LOCAL lock_timeout = '5s'");
+            if (guardedOrders && !lockEntry(reduction)) return false;
             return accepted(jdbc.update("""
                     INSERT INTO trading.protective_exit_claims
                         (account_id, instrument_id, trading_date, entry_order_id, entry_version, session_id,
@@ -100,10 +105,8 @@ public final class PostgresProtectiveExitStore implements GuardedProtectiveExitS
                          target_second, target_nano)
                     SELECT ?, entry.instrument_id, ?, entry.order_id, entry.version, ?, ?, ?, ?, ?, ?, ?, ?
                     FROM trading.orders entry WHERE
-                    """ + ELIGIBLE_ENTRY + """
-                    FOR SHARE OF entry
-                    ON CONFLICT DO NOTHING
-                    """, position.accountId(), position.tradingDate(), reduction.sessionId(), reduction.quantity(),
+                    """ + ELIGIBLE_ENTRY + (guardedOrders ? "" : "FOR SHARE OF entry\n")
+                    + "ON CONFLICT DO NOTHING", position.accountId(), position.tradingDate(), reduction.sessionId(), reduction.quantity(),
                     reduction.trigger().name(), window.calendarFingerprint(), window.squareOffAt().getEpochSecond(),
                     window.squareOffAt().getNano(), window.targetAt().getEpochSecond(), window.targetAt().getNano(),
                     reduction.entryOrderId().value(), position.instrumentId().value(), reduction.entryVersion(),
@@ -137,13 +140,17 @@ public final class PostgresProtectiveExitStore implements GuardedProtectiveExitS
                 new Attempt(reduction, correlation, startedAt, Optional.empty()), exitOrder);
         return Boolean.TRUE.equals(transaction.execute(status -> {
             jdbc.execute("SET LOCAL lock_timeout = '5s'");
-            if (!bindIntent(reduction, correlation, startedAt)) return false;
-            // The intent write holds a shared lock on the eligible BUY through commit.
+            if (!lockEntry(reduction) || !bindIntent(reduction, correlation, startedAt)) return false;
             if (orders.find(entry.id()).filter(entry::equals).isEmpty()) {
                 status.setRollbackOnly();
                 return false;
             }
-            if (orders.createIfAbsent(exitOrder, placementFingerprint(exitOrder.command())) != IdempotencyClaim.CREATED
+            var position = reduction.position();
+            var created = jdbc.queryForObject("SELECT trading.create_protective_sell(?,?,?,?,?,CAST(? AS numeric),?)",
+                    UUID.class, position.accountId(), position.instrumentId().value(), position.tradingDate(),
+                    exitOrder.id().value(), exitOrder.command().orderType().name(),
+                    exitOrder.command().limitPrice().orElse(null), placementFingerprint(exitOrder.command()));
+            if (!exitOrder.id().value().equals(created)
                     || orders.findByIdempotencyKey(key).filter(exitOrder::equals).isEmpty()) {
                 throw new IllegalStateException("Protective sell was not created as approved");
             }
@@ -182,13 +189,26 @@ public final class PostgresProtectiveExitStore implements GuardedProtectiveExitS
                 AND exit_trigger=? AND calendar_fingerprint=? AND square_off_second=? AND square_off_nano=?
                 AND target_second=? AND target_nano=? AND correlation IS NULL
                 AND EXISTS (SELECT 1 FROM trading.orders entry WHERE
-                """ + ELIGIBLE_ENTRY + "FOR SHARE OF entry)", correlation.value(), timestamp(startedAt),
+                """ + ELIGIBLE_ENTRY + (guardedOrders ? ")" : "FOR SHARE OF entry)"), correlation.value(), timestamp(startedAt),
                 position.accountId(), position.instrumentId().value(), position.tradingDate(),
                 reduction.entryOrderId().value(), reduction.entryVersion(), reduction.sessionId(), reduction.quantity(),
                 reduction.trigger().name(), window.calendarFingerprint(), window.squareOffAt().getEpochSecond(),
                 window.squareOffAt().getNano(), window.targetAt().getEpochSecond(), window.targetAt().getNano(),
                 reduction.entryOrderId().value(), position.instrumentId().value(), reduction.entryVersion(),
                 reduction.quantity()));
+    }
+
+    private boolean lockEntry(Reduction reduction) {
+        var entry = reduction.entryOrderId().value();
+        return entry.equals(jdbc.queryForObject("SELECT trading.lock_protective_entry(?,?,?,?)", UUID.class,
+                entry, reduction.position().instrumentId().value(), reduction.entryVersion(), reduction.quantity()));
+    }
+
+    private boolean lockSell(Link link) {
+        var sell = link.exitOrderId().value();
+        var position = link.position();
+        return sell.equals(jdbc.queryForObject("SELECT trading.lock_protective_sell(?,?,?,?)", UUID.class,
+                sell, position.accountId(), position.instrumentId().value(), position.tradingDate()));
     }
 
     private static String placementFingerprint(PlaceOrder command) {
@@ -221,12 +241,21 @@ public final class PostgresProtectiveExitStore implements GuardedProtectiveExitS
         return Objects.requireNonNull(transaction.execute(status -> {
             jdbc.execute("SET LOCAL lock_timeout = '5s'");
             return readSnapshot(link, true).flatMap(snapshot -> inspect.apply(snapshot)
-                    .map(next -> apply(link.position(), snapshot.attempt(), next, () -> {
-                        if (!orders.compareAndSet(snapshot.exitOrder(), snapshot.advance(next))) {
-                            throw new IllegalStateException("Protective exit order update lost optimistic lock");
-                        }
-                    }))).orElse(Reconciliation.IGNORED);
+                    .map(next -> apply(link.position(), snapshot.attempt(), next,
+                            () -> advanceOrder(snapshot, next)))).orElse(Reconciliation.IGNORED);
         }));
+    }
+
+    private void advanceOrder(Snapshot snapshot, ConfirmedFills next) {
+        var position = snapshot.link().position();
+        var order = snapshot.exitOrder();
+        var expected = snapshot.advance(next);
+        var advanced = jdbc.queryForObject("SELECT trading.advance_protective_sell(?,?,?,?,?)", Boolean.class,
+                position.accountId(), position.instrumentId().value(), position.tradingDate(),
+                order.id().value(), order.version());
+        if (!Boolean.TRUE.equals(advanced) || orders.find(order.id()).filter(expected::equals).isEmpty()) {
+            throw new IllegalStateException("Protective exit order update lost optimistic lock");
+        }
     }
 
     @Override
@@ -238,30 +267,28 @@ public final class PostgresProtectiveExitStore implements GuardedProtectiveExitS
     }
 
     private Optional<Snapshot> readSnapshot(Link link, boolean lockRows) {
-        var attempt = readAttempt(link.position(), lockRows);
-        if (attempt.isEmpty() || lockOrReadOrder(link.entry().id(), lockRows).filter(link.entry()::equals).isEmpty()) {
+        var stored = readAttempt(link.position(), lockRows);
+        if (stored.isEmpty()) return Optional.empty();
+        var attempt = stored.orElseThrow();
+        var reduction = attempt.reduction();
+        if (!reduction.entryOrderId().equals(link.entry().id()) || reduction.entryVersion() != link.entry().version()
+                || !reduction.sessionId().equals(link.sessionId()) || !reduction.position().equals(link.position())
+                || (lockRows && !lockEntry(reduction))
+                || orders.find(link.entry().id()).filter(link.entry()::equals).isEmpty()
+                || (lockRows && !lockSell(link))) {
             return Optional.empty();
         }
-        var exit = lockOrReadOrder(link.exitOrderId(), lockRows);
+        var exit = orders.find(link.exitOrderId());
         if (exit.isEmpty()) return Optional.empty();
         try {
-            return Optional.of(new Snapshot(link, attempt.orElseThrow(), exit.orElseThrow()));
+            return Optional.of(new Snapshot(link, attempt, exit.orElseThrow()));
         } catch (IllegalArgumentException inconsistent) {
             return Optional.empty();
         }
     }
 
-    private Optional<OrderRecord> lockOrReadOrder(OrderId orderId, boolean lockRow) {
-        if (lockRow) {
-            var locked = jdbc.query("SELECT order_id FROM trading.orders WHERE order_id=? FOR UPDATE",
-                    (row, ignored) -> row.getObject("order_id", UUID.class), orderId.value());
-            if (locked.size() != 1 || !orderId.value().equals(locked.getFirst())) return Optional.empty();
-        }
-        return orders.find(orderId);
-    }
-
     private Optional<Attempt> readAttempt(PositionKey position, boolean lockRow) {
-        var rows = jdbc.query("SELECT * FROM trading.protective_exit_claims WHERE " + POSITION
+        var rows = jdbc.query("SELECT " + CLAIM_COLUMNS + "FROM trading.protective_exit_claims WHERE " + POSITION
                 + (lockRow ? " FOR UPDATE" : ""), this::mapClaim,
                 position.accountId(), position.instrumentId().value(), position.tradingDate());
         if (rows.isEmpty() || rows.getFirst().correlation() == null) return Optional.empty();
