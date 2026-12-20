@@ -10,6 +10,9 @@ import com.kitehybrid.platform.instrument.domain.BrokerInstrumentId;
 import com.kitehybrid.platform.instrument.domain.Instrument;
 import com.kitehybrid.platform.instrument.domain.InstrumentType;
 import com.kitehybrid.platform.marketdata.domain.Tick;
+import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApproval;
+import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApprovals;
+import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountRequest;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Observation;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
@@ -19,11 +22,13 @@ import com.kitehybrid.platform.operator.application.IntradayProtectiveExitServic
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Reduction;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Scope;
+import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.SellTerms;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Snapshot;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Attempt;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.ConfirmedFills;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Fill;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Reconciliation;
+import com.kitehybrid.platform.order.application.OrderRepository;
 import com.kitehybrid.platform.order.domain.OrderRecord;
 import com.kitehybrid.platform.order.domain.OrderState;
 import com.kitehybrid.platform.order.domain.command.OrderProduct;
@@ -53,12 +58,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -119,26 +126,129 @@ class IntradayProtectiveExitServiceTest {
     @Test
     void concurrentRequestsCommitOneClaimAndSendOnce() throws Exception {
         var fixture = new Fixture();
-        var bothAtClaim = new CountDownLatch(2);
-        fixture.claims.beforeClaim = () -> {
-            bothAtClaim.countDown();
-            try {
-                assertTrue(bothAtClaim.await(5, TimeUnit.SECONDS));
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
-                throw new AssertionError(interrupted);
-            }
-        };
-        try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> fixture.service().execute(SCOPE));
-            var second = executor.submit(() -> fixture.service().execute(SCOPE));
-            var outcomes = List.of(first.get(8, TimeUnit.SECONDS), second.get(8, TimeUnit.SECONDS));
-            assertTrue(outcomes.contains(Outcome.DISPATCHED));
-            assertTrue(outcomes.contains(Outcome.ALREADY_CLAIMED));
-        }
+        assertOneWinnerAcrossConcurrentRequests(fixture, fixture::service);
         assertEquals(1, fixture.claims.committed.size());
         assertEquals(1, fixture.sends.size());
         assertEquals(1, fixture.claims.attempts.size());
+    }
+
+    @Test
+    void bindsTheExactApprovedSellBeforeSendingAndDoesNotCreateOrSendOnReplay() {
+        var fixture = new Fixture();
+        fixture.approveSellAt(EXIT_PRICE);
+        assertEquals(Outcome.DISPATCHED, fixture.guardedService().execute(SCOPE));
+        var persisted = fixture.claims.guarded.get(POSITION);
+        var order = persisted.exitOrder();
+        var terms = order.command();
+
+        assertEquals(5, persisted.link().entry().command().quantity());
+        assertEquals(3, terms.quantity());
+        assertEquals(OrderSide.SELL, terms.side());
+        assertEquals(INSTRUMENT.id(), terms.instrumentId());
+        assertEquals(OrderType.LIMIT, terms.orderType());
+        assertEquals(Optional.of(EXIT_PRICE.stripTrailingZeros()), terms.limitPrice());
+        assertEquals(OrderProduct.INTRADAY, terms.product());
+        assertEquals(OrderValidity.DAY, terms.validity());
+        assertEquals(OrderVariety.REGULAR, terms.variety());
+        assertEquals(OrderState.SUBMITTING, order.state());
+        assertEquals(0, order.version());
+        assertTrue(order.brokerOrderId().isEmpty());
+        assertEquals("protective-exit:" + persisted.attempt().correlation().value(), terms.idempotencyKey());
+        assertEquals(List.of(order), fixture.guardedSends);
+
+        fixture.observe(at(10, 16), "102", 3);
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.guardedService().execute(SCOPE));
+        assertEquals(persisted, fixture.claims.guarded.get(POSITION));
+        assertEquals(1, fixture.claims.orderCreates);
+        assertEquals(List.of(order), fixture.guardedSends);
+    }
+
+    @Test
+    void concurrentGuardedRequestsBindOneCanonicalOrderAndSendOnce() throws Exception {
+        var fixture = new Fixture();
+        fixture.approveSellAt(EXIT_PRICE);
+        assertOneWinnerAcrossConcurrentRequests(fixture, fixture::guardedService);
+        assertEquals(1, fixture.claims.committed.size());
+        assertEquals(1, fixture.claims.orderCreates);
+        assertEquals(List.of(fixture.claims.guarded.get(POSITION).exitOrder()), fixture.guardedSends);
+    }
+
+    @Test
+    void changedApprovalAfterBindingDeniesSendAndRetainsTheOriginalOrder() {
+        var fixture = new Fixture();
+        fixture.approveSellAt(EXIT_PRICE);
+        fixture.claims.afterIntent = () -> fixture.approveSellAt(new BigDecimal("98.05"));
+
+        assertEquals(Outcome.DENIED, fixture.guardedService().execute(SCOPE));
+        assertEquals(Optional.of(EXIT_PRICE.stripTrailingZeros()),
+                fixture.claims.guarded.get(POSITION).exitOrder().command().limitPrice());
+        fixture.approveSellAt(EXIT_PRICE);
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.guardedService().execute(SCOPE));
+        assertEquals(1, fixture.claims.orderCreates);
+        assertTrue(fixture.guardedSends.isEmpty());
+    }
+
+    @Test
+    void haltAndResumeAfterBindingCannotSendTheCommittedOrder() {
+        var fixture = new Fixture();
+        fixture.approveSellAt(EXIT_PRICE);
+        fixture.claims.afterIntent = () -> {
+            fixture.halt.halt();
+            assertTrue(fixture.halt.resume(fixture.halt.epoch()));
+        };
+
+        assertEquals(Outcome.DENIED, fixture.guardedService().execute(SCOPE));
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.guardedService().execute(SCOPE));
+        assertEquals(1, fixture.claims.orderCreates);
+        assertTrue(fixture.guardedSends.isEmpty());
+    }
+
+    @Test
+    void failedGuardedCommitSendsNothingAndReplayCannotCreateAnOrder() {
+        var fixture = new Fixture();
+        fixture.approveSellAt(EXIT_PRICE);
+        fixture.claims.rejectGuardedCommit = true;
+        assertEquals(Outcome.DENIED, fixture.guardedService().execute(SCOPE));
+        fixture.claims.rejectGuardedCommit = false;
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.guardedService().execute(SCOPE));
+        assertEquals(1, fixture.claims.committed.size());
+        assertTrue(fixture.claims.guarded.isEmpty());
+        assertEquals(0, fixture.claims.orderCreates);
+        assertTrue(fixture.guardedSends.isEmpty());
+    }
+
+    @Test
+    void sellTermsMustBeExplicitAndTickAlignedBeforeClaiming() {
+        var fixture = new Fixture();
+        assertEquals(Outcome.DENIED, fixture.guardedService().execute(SCOPE));
+        fixture.approveSellAt(new BigDecimal("98.01"));
+        assertEquals(Outcome.DENIED, fixture.guardedService().execute(SCOPE));
+        assertTrue(fixture.claims.committed.isEmpty());
+        assertTrue(fixture.guardedSends.isEmpty());
+    }
+
+    @Test
+    void ambiguousGuardedSendIsDiscoveredAndReconciledAfterRestartWithoutResend() {
+        var fixture = new Fixture();
+        fixture.approveSellAt(EXIT_PRICE);
+        fixture.uncertainDispatch = true;
+        assertEquals(Outcome.DISPATCH_UNCERTAIN, fixture.guardedService().execute(SCOPE));
+        var original = fixture.guardedSends.getFirst();
+        assertEquals(original, fixture.guardedLifecycle().read(DATE).orElseThrow().exitOrder());
+
+        fixture.now = fixture.now.plusSeconds(1);
+        var fill = exitTrade("guarded-exit-trade", 3, fixture.now);
+        var observation = fixture.exitObservation(3, List.of(fill, fill));
+        assertEquals(Reconciliation.APPLIED, fixture.guardedLifecycle().reconcile(DATE, observation));
+        assertEquals(Reconciliation.REPLAY, fixture.guardedLifecycle().reconcile(DATE, observation));
+        var settled = fixture.guardedLifecycle().read(DATE).orElseThrow();
+        assertEquals(original.id(), settled.exitOrder().id());
+        assertEquals(OrderState.FILLED, settled.exitOrder().state());
+        assertEquals(0, settled.remainingUnits());
+        assertEquals(1, fixture.claims.fillWrites);
+        assertEquals(1, fixture.claims.orderCreates);
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.guardedService().execute(SCOPE));
+        assertEquals(List.of(original), fixture.guardedSends);
     }
 
     @Test
@@ -354,6 +464,27 @@ class IntradayProtectiveExitServiceTest {
         assertTrue(fixture.sends.isEmpty());
     }
 
+    private static void assertOneWinnerAcrossConcurrentRequests(Fixture fixture,
+            Supplier<IntradayProtectiveExitService> service) throws Exception {
+        var bothAtClaim = new CountDownLatch(2);
+        fixture.claims.beforeClaim = () -> {
+            bothAtClaim.countDown();
+            try {
+                assertTrue(bothAtClaim.await(5, TimeUnit.SECONDS));
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(interrupted);
+            }
+        };
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> service.get().execute(SCOPE));
+            var second = executor.submit(() -> service.get().execute(SCOPE));
+            var outcomes = List.of(first.get(8, TimeUnit.SECONDS), second.get(8, TimeUnit.SECONDS));
+            assertTrue(outcomes.contains(Outcome.DISPATCHED));
+            assertTrue(outcomes.contains(Outcome.ALREADY_CLAIMED));
+        }
+    }
+
     private static final class Fixture {
         private volatile Instant now;
         private volatile Snapshot snapshot;
@@ -361,6 +492,7 @@ class IntradayProtectiveExitServiceTest {
         private final RuntimeTradingHalt halt = new RuntimeTradingHalt(() -> false);
         private final MockStore claims = new MockStore();
         private final List<Reduction> sends = new CopyOnWriteArrayList<>();
+        private final List<OrderRecord> guardedSends = new CopyOnWriteArrayList<>();
         private final IntradayProtectiveExitReview review;
         private final Clock clock = mock(Clock.class);
         private final ExecutionSession session = mock(ExecutionSession.class);
@@ -385,12 +517,36 @@ class IntradayProtectiveExitServiceTest {
                     });
         }
 
+        private IntradayProtectiveExitService guardedService() {
+            return IntradayProtectiveExitService.forGuardedOrders(review, clock, halt, scope -> Optional.of(snapshot),
+                    reduction -> approval.apply(reduction), claims, (reduction, order) -> {
+                        var persisted = claims.guarded.get(reduction.position());
+                        assertEquals(reduction, persisted.attempt().reduction());
+                        assertEquals(order, persisted.exitOrder());
+                        assertEquals(order.brokerCorrelationId(), Optional.of(persisted.attempt().correlation()));
+                        assertEquals(Optional.of(order.id()), claims.boundExitOrder(reduction.position(),
+                                reduction.entryOrderId(), reduction.entryVersion(), reduction.sessionId()));
+                        guardedSends.add(order);
+                        if (uncertainDispatch) throw new IllegalStateException("Mock acknowledgement lost");
+                    });
+        }
+
+        private GuardedProtectiveExitLifecycle guardedLifecycle() {
+            var orders = mock(OrderRepository.class);
+            when(orders.find(ENTRY_ID)).thenReturn(Optional.of(snapshot.reconciled()));
+            var approvals = mock(AccountApprovals.class);
+            when(approvals.approve(any())).thenAnswer(invocation -> Optional.of(new AccountApproval(
+                    invocation.<AccountRequest>getArgument(0), now, now.plusSeconds(2))));
+            return new GuardedProtectiveExitLifecycle(SCOPE.entry(), orders, session, approvals, claims,
+                    clock, Duration.ofSeconds(10));
+        }
+
         private ProtectiveExitReconciler reconciler() {
             return new ProtectiveExitReconciler(claims, session, clock, Duration.ofSeconds(10));
         }
 
         private ProtectiveExitReconciler.Observation exitObservation(long filled, List<BrokerTrade> trades) {
-            var attempt = claims.attempts.get(POSITION);
+            var attempt = claims.attempt();
             return exitObservation(exitOrder(INSTRUMENT.id(), TradingReadTypes.Side.SELL,
                     attempt.reduction().quantity(), filled, attempt.correlation()), trades);
         }
@@ -405,12 +561,17 @@ class IntradayProtectiveExitServiceTest {
             return new BrokerOrder(BROKER_EXIT, Optional.empty(), Optional.empty(), instrumentId,
                     side, TradingReadTypes.OrderType.LIMIT, TradingReadTypes.Product.INTRADAY, TradingReadTypes.Validity.DAY,
                     TradingReadTypes.Variety.REGULAR, status, quantity, filled, quantity - filled, 0, 0,
-                    EXIT_PRICE, BigDecimal.ZERO, EXIT_PRICE, claims.attempts.get(POSITION).startedAt(),
+                    EXIT_PRICE, BigDecimal.ZERO, EXIT_PRICE, claims.attempt().startedAt(),
                     Optional.empty(), Optional.of(correlation), Optional.of(now));
         }
 
         private Optional<Approval> approve(Reduction reduction) {
             return Optional.of(new Approval(reduction, now, now.plusSeconds(2)));
+        }
+
+        private void approveSellAt(BigDecimal price) {
+            approval = reduction -> Optional.of(new Approval(reduction, now, now.plusSeconds(2),
+                    Optional.of(new SellTerms(OrderType.LIMIT, Optional.of(price)))));
         }
 
         private void observe(Instant observationAt, String mark, long positionUnits) {
@@ -431,13 +592,21 @@ class IntradayProtectiveExitServiceTest {
         }
     }
 
-    private static final class MockStore implements ProtectiveExitStore {
+    private static final class MockStore implements GuardedProtectiveExitStore {
         private final Map<PositionKey, Reduction> committed = new ConcurrentHashMap<>();
         private final Map<PositionKey, Attempt> attempts = new ConcurrentHashMap<>();
+        private final Map<PositionKey, GuardedProtectiveExitStore.Snapshot> guarded = new ConcurrentHashMap<>();
         private Runnable beforeClaim = () -> {};
         private Runnable afterClaim = () -> {};
         private Runnable afterIntent = () -> {};
         private int fillWrites;
+        private int orderCreates;
+        private boolean rejectGuardedCommit;
+
+        private Attempt attempt() {
+            var guardedSnapshot = guarded.get(POSITION);
+            return guardedSnapshot == null ? attempts.get(POSITION) : guardedSnapshot.attempt();
+        }
 
         @Override
         public boolean isClaimed(PositionKey position) {
@@ -459,6 +628,50 @@ class IntradayProtectiveExitServiceTest {
             if (attempts.putIfAbsent(reduction.position(), attempt) != null) return false;
             afterIntent.run();
             return true;
+        }
+
+        @Override
+        public synchronized boolean beginGuardedDispatch(Reduction reduction, OrderRecord entry, OrderRecord exitOrder) {
+            var position = reduction.position();
+            if (!reduction.equals(committed.get(position)) || guarded.containsKey(position)) return false;
+            if (rejectGuardedCommit) throw new IllegalStateException("Mock transaction rolled back");
+            var link = new Link(position, entry, reduction.sessionId(), exitOrder.id());
+            var attempt = new Attempt(reduction, exitOrder.brokerCorrelationId().orElseThrow(),
+                    exitOrder.createdAt(), Optional.empty());
+            guarded.put(position, new GuardedProtectiveExitStore.Snapshot(link, attempt, exitOrder));
+            orderCreates++;
+            afterIntent.run();
+            return true;
+        }
+
+        @Override
+        public Optional<OrderId> boundExitOrder(PositionKey position, OrderId entryOrderId, long entryVersion, UUID sessionId) {
+            return Optional.ofNullable(guarded.get(position)).map(GuardedProtectiveExitStore.Snapshot::link)
+                    .filter(link -> link.entry().id().equals(entryOrderId) && link.entry().version() == entryVersion
+                            && link.sessionId().equals(sessionId)).map(Link::exitOrderId);
+        }
+
+        @Override
+        public Optional<GuardedProtectiveExitStore.Snapshot> readGuarded(Link link) {
+            return Optional.ofNullable(guarded.get(link.position())).filter(found -> found.link().equals(link));
+        }
+
+        @Override
+        public synchronized Reconciliation reconcileGuarded(Link link,
+                Function<GuardedProtectiveExitStore.Snapshot, Optional<ConfirmedFills>> inspect) {
+            var previous = readGuarded(link);
+            if (previous.isEmpty()) return Reconciliation.IGNORED;
+            var snapshot = previous.orElseThrow();
+            var next = inspect.apply(snapshot);
+            if (next.isEmpty()) return Reconciliation.IGNORED;
+            if (next.equals(snapshot.attempt().confirmed())) return Reconciliation.REPLAY;
+            var accepted = next.orElseThrow();
+            var updated = snapshot.advance(accepted);
+            var attempt = snapshot.attempt();
+            fillWrites += accepted.fills().size() - attempt.confirmed().map(value -> value.fills().size()).orElse(0);
+            guarded.put(link.position(), new GuardedProtectiveExitStore.Snapshot(link,
+                    new Attempt(attempt.reduction(), attempt.correlation(), attempt.startedAt(), next), updated));
+            return Reconciliation.APPLIED;
         }
 
         @Override

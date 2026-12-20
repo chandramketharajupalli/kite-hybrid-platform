@@ -30,6 +30,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -52,6 +53,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -83,12 +85,17 @@ class PostgresProtectiveExitStoreTest {
     private static final String INSERT_FILL = "INSERT INTO trading.protective_exit_fills";
     private static final String CONFIRM = "UPDATE trading.protective_exit_claims SET broker_order_id=";
     private static final String UPDATE_ORDER = "UPDATE trading.orders SET state=";
+    private static final String INSERT_ORDER_KEY = "INSERT INTO trading.order_idempotency";
+    private static final String INSERT_ORDER = "INSERT INTO trading.orders(";
     private static final OrderId EXIT = new OrderId(new UUID(0, 5));
     private static final OrderRecord GUARDED_ENTRY = new OrderRecord(ENTRY, command("mock-protective-entry", OrderSide.BUY),
             OrderState.FILLED, Optional.of("mock-entry-order"), Optional.of(new BrokerCorrelationId("0123456789abcdef0124")),
             Optional.empty(), STARTED.minusSeconds(3), STARTED.minusSeconds(1), OWNED.entryVersion());
     private static final OrderRecord GUARDED_EXIT = new OrderRecord(EXIT, command("mock-protective-exit", OrderSide.SELL),
             OrderState.SUBMITTING, Optional.empty(), Optional.of(CORRELATION), Optional.empty(), STARTED, STARTED, 3);
+    private static final String BOUND_ORDER_KEY = "protective-exit:" + CORRELATION.value();
+    private static final OrderRecord NEW_GUARDED_EXIT = new OrderRecord(EXIT, command(BOUND_ORDER_KEY, OrderSide.SELL),
+            OrderState.SUBMITTING, Optional.empty(), Optional.of(CORRELATION), Optional.empty(), STARTED, STARTED, 0);
     private static final Link GUARDED_LINK = new Link(POSITION, GUARDED_ENTRY, SESSION, EXIT);
     private static final ConfirmedFills PARTIAL = new ConfirmedFills(EXIT_ORDER, FIRST.filledAt(), List.of(FIRST));
 
@@ -164,6 +171,142 @@ class PostgresProtectiveExitStoreTest {
         outer.executeWithoutResult(status -> assertThrows(IllegalStateException.class,
                 () -> store.beginDispatch(OWNED, CORRELATION, STARTED)));
 
+        verify(db.jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void guardedIntentOrderAndIdempotencyCommitTogetherOnlyOnce() throws Exception {
+        var db = new Fixture();
+        db.prepareGuardedCreation(1, 0);
+
+        assertTrue(db.guardedStore().beginGuardedDispatch(OWNED, GUARDED_ENTRY, NEW_GUARDED_EXIT));
+
+        var boundIntent = ArgumentCaptor.forClass(Object[].class);
+        var orderKey = ArgumentCaptor.forClass(Object[].class);
+        var insertedOrder = ArgumentCaptor.forClass(Object[].class);
+        var ordered = inOrder(db.connection, db.jdbc);
+        ordered.verify(db.connection).setAutoCommit(false);
+        ordered.verify(db.jdbc).update(contains(BEGIN), boundIntent.capture());
+        ordered.verify(db.jdbc).query(eq("SELECT * FROM trading.orders WHERE order_id=?"),
+                ArgumentMatchers.<RowMapper<OrderRecord>>any(), eq(ENTRY.value()));
+        ordered.verify(db.jdbc).update(contains(INSERT_ORDER_KEY), orderKey.capture());
+        ordered.verify(db.jdbc).update(contains(INSERT_ORDER), insertedOrder.capture());
+        ordered.verify(db.jdbc).query(contains("JOIN trading.order_idempotency"), ArgumentMatchers.<RowMapper<OrderRecord>>any(),
+                eq(BOUND_ORDER_KEY));
+        ordered.verify(db.connection).commit();
+        assertTrue(List.of(boundIntent.getValue()).containsAll(List.of(
+                ACCOUNT, INSTRUMENT.value(), DATE, ENTRY.value(), OWNED.entryVersion(), SESSION, 3L, CORRELATION.value())));
+        var keyParameters = orderKey.getValue();
+        assertEquals(BOUND_ORDER_KEY, keyParameters[0]);
+        assertTrue(keyParameters[1].toString().matches("[0-9a-f]{64}"));
+        assertEquals(EXIT.value(), keyParameters[2]);
+        assertEquals(Arrays.asList(EXIT.value(), BOUND_ORDER_KEY, INSTRUMENT.value(), OrderSide.SELL.name(), 3L,
+                OrderType.LIMIT.name(), OrderProduct.INTRADAY.name(), OrderValidity.DAY.name(),
+                NEW_GUARDED_EXIT.command().limitPrice().orElseThrow(), null, 0L, OrderVariety.REGULAR.name(),
+                OrderState.SUBMITTING.name(), null, CORRELATION.value(), null, Timestamp.from(STARTED), Timestamp.from(STARTED), 0L),
+                Arrays.asList(insertedOrder.getValue()));
+
+        clearInvocations(db.jdbc, db.connection);
+        assertFalse(db.guardedStore().beginGuardedDispatch(OWNED, GUARDED_ENTRY, NEW_GUARDED_EXIT));
+        verify(db.jdbc).update(contains(BEGIN), any(Object[].class));
+        verify(db.jdbc, never()).update(contains(INSERT_ORDER_KEY), any(Object[].class));
+        verify(db.jdbc, never()).update(contains(INSERT_ORDER), any(Object[].class));
+        verify(db.jdbc, never()).query(contains("JOIN trading.order_idempotency"), ArgumentMatchers.<RowMapper<OrderRecord>>any(),
+                eq(BOUND_ORDER_KEY));
+    }
+
+    @Test
+    void guardedOrderKeyCollisionRollsBackTheDispatchIntent() throws Exception {
+        var db = new Fixture();
+        db.prepareGuardedCreation(1);
+        doAnswer(invocation -> 0).when(db.jdbc).update(contains(INSERT_ORDER_KEY), any(Object[].class));
+        when(db.jdbc.queryForMap(contains("FROM trading.order_idempotency"), eq(BOUND_ORDER_KEY)))
+                .thenReturn(Map.of("command_fingerprint", "0".repeat(64)));
+
+        assertThrows(IllegalStateException.class,
+                () -> db.guardedStore().beginGuardedDispatch(OWNED, GUARDED_ENTRY, NEW_GUARDED_EXIT));
+
+        var ordered = inOrder(db.jdbc, db.connection);
+        ordered.verify(db.jdbc).update(contains(BEGIN), any(Object[].class));
+        ordered.verify(db.jdbc).update(contains(INSERT_ORDER_KEY), any(Object[].class));
+        ordered.verify(db.connection).rollback();
+        verify(db.jdbc, never()).update(contains(INSERT_ORDER), any(Object[].class));
+        verify(db.connection, never()).commit();
+    }
+
+    @Test
+    void missingAuthoritativeEntryRollsBackGuardedIntentBeforeCreatingTheSell() throws Exception {
+        var db = new Fixture();
+        db.prepareGuardedCreation(1);
+        when(db.jdbc.query(eq("SELECT * FROM trading.orders WHERE order_id=?"),
+                ArgumentMatchers.<RowMapper<OrderRecord>>any(), eq(ENTRY.value()))).thenReturn(List.of());
+
+        assertFalse(db.guardedStore().beginGuardedDispatch(OWNED, GUARDED_ENTRY, NEW_GUARDED_EXIT));
+
+        var ordered = inOrder(db.jdbc, db.connection);
+        ordered.verify(db.jdbc).update(contains(BEGIN), any(Object[].class));
+        ordered.verify(db.jdbc).query(eq("SELECT * FROM trading.orders WHERE order_id=?"),
+                ArgumentMatchers.<RowMapper<OrderRecord>>any(), eq(ENTRY.value()));
+        ordered.verify(db.connection).rollback();
+        verify(db.jdbc, never()).update(contains(INSERT_ORDER_KEY), any(Object[].class));
+        verify(db.jdbc, never()).update(contains(INSERT_ORDER), any(Object[].class));
+        verify(db.connection, never()).commit();
+    }
+
+    @Test
+    void guardedCommitFailureDoesNotReturnADispatchPermit() throws Exception {
+        var db = new Fixture();
+        db.prepareGuardedCreation(1);
+        doThrow(new SQLException("mock commit outcome uncertain")).when(db.connection).commit();
+
+        assertThrows(TransactionException.class,
+                () -> db.guardedStore().beginGuardedDispatch(OWNED, GUARDED_ENTRY, NEW_GUARDED_EXIT));
+
+        var ordered = inOrder(db.jdbc, db.connection);
+        ordered.verify(db.jdbc).update(contains(BEGIN), any(Object[].class));
+        ordered.verify(db.jdbc).update(contains(INSERT_ORDER_KEY), any(Object[].class));
+        ordered.verify(db.jdbc).update(contains(INSERT_ORDER), any(Object[].class));
+        ordered.verify(db.connection).commit();
+        ordered.verify(db.connection).close();
+    }
+
+    @Test
+    void guardedAndStandaloneDispatchEntryPointsRemainSeparate() throws Exception {
+        var db = new Fixture();
+
+        assertFalse(db.guardedStore().beginDispatch(OWNED, CORRELATION, STARTED));
+        assertFalse(db.store().beginGuardedDispatch(OWNED, GUARDED_ENTRY, NEW_GUARDED_EXIT));
+        assertEquals(Optional.empty(), db.store().boundExitOrder(POSITION, ENTRY, OWNED.entryVersion(), SESSION));
+
+        verify(db.jdbc, never()).update(anyString(), any(Object[].class));
+        verifyNoInteractions(db.connection);
+    }
+
+    @Test
+    void recoveryResolvesOnlyTheBoundCanonicalSellInTheExactScope() throws Exception {
+        var db = new Fixture();
+        var row = mock(ResultSet.class);
+        when(row.getObject("order_id", UUID.class)).thenReturn(EXIT.value());
+        when(db.jdbc.query(contains("JOIN trading.orders"), ArgumentMatchers.<RowMapper<OrderId>>any(),
+                eq(ACCOUNT), eq(INSTRUMENT.value()), eq(DATE), eq(ENTRY.value()), eq(OWNED.entryVersion()), eq(SESSION)))
+                .thenAnswer(call -> List.of(call.<RowMapper<OrderId>>getArgument(1).mapRow(row, 0)));
+
+        assertEquals(Optional.of(EXIT), db.guardedStore().boundExitOrder(POSITION, ENTRY, OWNED.entryVersion(), SESSION));
+
+        var statement = ArgumentCaptor.forClass(String.class);
+        verify(db.jdbc).query(statement.capture(), ArgumentMatchers.<RowMapper<OrderId>>any(),
+                eq(ACCOUNT), eq(INSTRUMENT.value()), eq(DATE), eq(ENTRY.value()), eq(OWNED.entryVersion()), eq(SESSION));
+        var sql = flatten(statement.getValue());
+        for (var condition : List.of("c.account_id=?", "c.instrument_id=?", "c.trading_date=?", "c.entry_order_id=?",
+                "c.entry_version=?", "c.session_id=?", "o.broker_correlation_id=c.correlation",
+                "o.instrument_id=c.instrument_id", "o.quantity=c.owned_quantity", "o.side='SELL'",
+                "o.product='INTRADAY'", "o.validity='DAY'", "o.variety='REGULAR'", "o.created_at=c.started_at",
+                "o.idempotency_key='protective-exit:' || c.correlation",
+                "i.order_id=o.order_id AND i.idempotency_key=o.idempotency_key")) {
+            assertTrue(sql.contains(condition), condition);
+        }
+        assertEquals(Optional.empty(),
+                db.guardedStore().boundExitOrder(POSITION, ENTRY, OWNED.entryVersion(), new UUID(0, 6)));
         verify(db.jdbc, never()).update(anyString(), any(Object[].class));
     }
 
@@ -446,6 +589,27 @@ class PostgresProtectiveExitStoreTest {
                     return 1;
                 });
             }
+        }
+
+        private void prepareGuardedCreation(int first, Integer... later) {
+            installOrders(GUARDED_ENTRY, NEW_GUARDED_EXIT);
+            var intentResults = new ArrayList<Integer>();
+            intentResults.add(first);
+            intentResults.addAll(List.of(later));
+            when(jdbc.update(contains(BEGIN), any(Object[].class))).thenAnswer(invocation -> {
+                assertTrue(TransactionSynchronizationManager.isActualTransactionActive());
+                assertTrue(TransactionSynchronizationManager.hasResource(dataSource));
+                return intentResults.isEmpty() ? 0 : intentResults.removeFirst();
+            });
+            for (var operation : List.of(INSERT_ORDER_KEY, INSERT_ORDER)) {
+                when(jdbc.update(contains(operation), any(Object[].class))).thenAnswer(invocation -> {
+                    assertTrue(TransactionSynchronizationManager.isActualTransactionActive());
+                    assertTrue(TransactionSynchronizationManager.hasResource(dataSource));
+                    return 1;
+                });
+            }
+            when(jdbc.query(contains("JOIN trading.order_idempotency"), ArgumentMatchers.<RowMapper<OrderRecord>>any(),
+                    eq(BOUND_ORDER_KEY))).thenReturn(List.of(NEW_GUARDED_EXIT));
         }
 
         private void installClaim(boolean begun, Optional<ConfirmedFills> confirmed) throws SQLException {

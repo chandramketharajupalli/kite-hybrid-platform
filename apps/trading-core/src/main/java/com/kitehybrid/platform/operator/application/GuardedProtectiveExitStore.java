@@ -1,6 +1,7 @@
 package com.kitehybrid.platform.operator.application;
 
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
+import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Reduction;
 import com.kitehybrid.platform.order.domain.OrderRecord;
 import com.kitehybrid.platform.order.domain.OrderState;
 import com.kitehybrid.platform.order.domain.command.OrderProduct;
@@ -8,6 +9,7 @@ import com.kitehybrid.platform.order.domain.command.OrderSide;
 import com.kitehybrid.platform.order.domain.command.OrderType;
 import com.kitehybrid.platform.order.domain.command.OrderValidity;
 import com.kitehybrid.platform.order.domain.command.OrderVariety;
+import com.kitehybrid.platform.shared.domain.BrokerCorrelationId;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -17,6 +19,10 @@ import java.util.function.Function;
 
 /** One committed checkpoint for the guarded exit order and its owned position. */
 public interface GuardedProtectiveExitStore extends ProtectiveExitStore {
+    static String orderKey(BrokerCorrelationId correlation) {
+        return "protective-exit:" + correlation.value();
+    }
+
     record Link(PositionKey position, OrderRecord entry, UUID sessionId, OrderId exitOrderId) {
         public Link {
             Objects.requireNonNull(position);
@@ -108,6 +114,12 @@ public interface GuardedProtectiveExitStore extends ProtectiveExitStore {
 
     /** Apply newly accepted fills and advance the exact linked order in the same transaction. */
     Reconciliation reconcileGuarded(Link link, Function<Snapshot, Optional<ConfirmedFills>> inspect);
+
+    /** Commit the exact canonical SELL and its claim correlation before either is usable for dispatch. */
+    boolean beginGuardedDispatch(Reduction reduction, OrderRecord entry, OrderRecord exitOrder);
+
+    /** Find the canonical SELL from the durable correlation and exact approved entry scope. */
+    Optional<OrderId> boundExitOrder(PositionKey position, OrderId entryOrderId, long entryVersion, UUID sessionId);
 
     /** Read the exit and reviewed position from one coherent committed checkpoint. */
     Optional<Snapshot> readGuarded(Link link);

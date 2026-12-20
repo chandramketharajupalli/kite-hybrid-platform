@@ -22,7 +22,7 @@ import java.util.Optional;
 /** Internal guarded reconciliation of a separately admitted, correlated protective order. */
 public final class GuardedProtectiveExitLifecycle {
     private final Candidate entry;
-    private final OrderId exitOrderId;
+    private final Optional<OrderId> exitOrderId;
     private final CandidateOrderScope scope;
     private final GuardedProtectiveExitStore store;
     private final ProtectiveExitReconciler reconciler;
@@ -30,6 +30,18 @@ public final class GuardedProtectiveExitLifecycle {
     public GuardedProtectiveExitLifecycle(Candidate entry, OrderId exitOrderId, OrderRepository orders,
                                         ExecutionSession session, AccountApprovals approvals,
                                         GuardedProtectiveExitStore store, Clock clock, Duration maxAge) {
+        this(entry, Optional.of(exitOrderId), orders, session, approvals, store, clock, maxAge);
+    }
+
+    public GuardedProtectiveExitLifecycle(Candidate entry, OrderRepository orders, ExecutionSession session,
+                                        AccountApprovals approvals, GuardedProtectiveExitStore store,
+                                        Clock clock, Duration maxAge) {
+        this(entry, Optional.empty(), orders, session, approvals, store, clock, maxAge);
+    }
+
+    private GuardedProtectiveExitLifecycle(Candidate entry, Optional<OrderId> exitOrderId, OrderRepository orders,
+                                         ExecutionSession session, AccountApprovals approvals,
+                                         GuardedProtectiveExitStore store, Clock clock, Duration maxAge) {
         this.entry = Objects.requireNonNull(entry);
         this.exitOrderId = Objects.requireNonNull(exitOrderId);
         this.scope = new CandidateOrderScope(entry, orders, session, approvals, clock);
@@ -39,7 +51,11 @@ public final class GuardedProtectiveExitLifecycle {
 
     public Reconciliation reconcile(LocalDate tradingDate, Observation observation) {
         Objects.requireNonNull(observation);
-        var link = link(tradingDate, Operation.RECONCILE_PROTECTIVE_EXIT);
+        return link(tradingDate, Operation.RECONCILE_PROTECTIVE_EXIT)
+                .map(link -> reconcile(link, observation)).orElse(Reconciliation.IGNORED);
+    }
+
+    private Reconciliation reconcile(Link link, Observation observation) {
         return store.reconcileGuarded(link, snapshot -> {
             var order = observation.order();
             var terms = snapshot.exitOrder().command();
@@ -58,7 +74,10 @@ public final class GuardedProtectiveExitLifecycle {
     }
 
     public Optional<Snapshot> read(LocalDate tradingDate) {
-        var link = link(tradingDate, Operation.READ_PROTECTIVE_EXIT);
+        return link(tradingDate, Operation.READ_PROTECTIVE_EXIT).flatMap(this::read);
+    }
+
+    private Optional<Snapshot> read(Link link) {
         var snapshot = store.readGuarded(link).filter(current -> link.equals(current.link()));
         if (snapshot.isPresent()) {
             scope.authorize(link.entry(), Operation.READ_PROTECTIVE_EXIT,
@@ -67,11 +86,12 @@ public final class GuardedProtectiveExitLifecycle {
         return snapshot;
     }
 
-    private Link link(LocalDate date, Operation operation) {
+    private Optional<Link> link(LocalDate date, Operation operation) {
         var position = new PositionKey(entry.accountId(), entry.initialTerms().instrumentId(), date);
         var order = scope.current();
         scope.authorize(order, operation, Optional.empty());
-        return new Link(position, order, entry.sessionId(), exitOrderId);
+        return exitOrderId.or(() -> store.boundExitOrder(position, order.id(), order.version(), entry.sessionId()))
+                .map(id -> new Link(position, order, entry.sessionId(), id));
     }
 
     private static boolean matchesPrice(PlaceOrder order, BigDecimal observed) {

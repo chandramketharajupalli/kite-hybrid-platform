@@ -5,11 +5,16 @@ import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Window;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Reduction;
+import com.kitehybrid.platform.order.application.OrderRepository.IdempotencyClaim;
 import com.kitehybrid.platform.order.domain.OrderRecord;
+import com.kitehybrid.platform.order.domain.command.PlaceOrder;
 import com.kitehybrid.platform.order.infrastructure.PostgresOrderRepository;
 import com.kitehybrid.platform.shared.domain.BrokerCorrelationId;
 import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -17,6 +22,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -107,27 +113,91 @@ public final class PostgresProtectiveExitStore implements GuardedProtectiveExitS
 
     @Override
     public boolean beginDispatch(Reduction reduction, BrokerCorrelationId correlation, Instant startedAt) {
+        if (guardedOrders) return false;
         requireIndependentTransaction();
-        var position = reduction.position();
-        var window = reduction.window();
         return Boolean.TRUE.equals(transaction.execute(status -> {
             jdbc.execute("SET LOCAL lock_timeout = '5s'");
-            return accepted(jdbc.update("""
-                    UPDATE trading.protective_exit_claims SET correlation=?, started_at=?
-                    WHERE
-                    """ + POSITION + "\n" + """
-                    AND entry_order_id=? AND entry_version=? AND session_id=? AND owned_quantity=?
-                    AND exit_trigger=? AND calendar_fingerprint=? AND square_off_second=? AND square_off_nano=?
-                    AND target_second=? AND target_nano=? AND correlation IS NULL
-                    AND EXISTS (SELECT 1 FROM trading.orders entry WHERE
-                    """ + ELIGIBLE_ENTRY + "FOR SHARE OF entry)", correlation.value(), timestamp(startedAt),
-                    position.accountId(), position.instrumentId().value(), position.tradingDate(),
-                    reduction.entryOrderId().value(), reduction.entryVersion(), reduction.sessionId(), reduction.quantity(),
-                    reduction.trigger().name(), window.calendarFingerprint(), window.squareOffAt().getEpochSecond(),
-                    window.squareOffAt().getNano(), window.targetAt().getEpochSecond(), window.targetAt().getNano(),
-                    reduction.entryOrderId().value(), position.instrumentId().value(), reduction.entryVersion(),
-                    reduction.quantity()));
+            return bindIntent(reduction, correlation, startedAt);
         }));
+    }
+
+    @Override
+    public boolean beginGuardedDispatch(Reduction reduction, OrderRecord entry, OrderRecord exitOrder) {
+        if (!guardedOrders) return false;
+        requireIndependentTransaction();
+        var correlation = exitOrder.brokerCorrelationId()
+                .orElseThrow(() -> new IllegalArgumentException("Protective exit correlation required"));
+        var startedAt = exitOrder.createdAt();
+        var key = GuardedProtectiveExitStore.orderKey(correlation);
+        if (!exitOrder.command().idempotencyKey().equals(key) || exitOrder.version() != 0
+                || !exitOrder.updatedAt().equals(startedAt) || !startedAt.equals(startedAt.truncatedTo(ChronoUnit.MICROS))) {
+            throw new IllegalArgumentException("Protective exit order is not the initial dispatch record");
+        }
+        new Snapshot(new Link(reduction.position(), entry, reduction.sessionId(), exitOrder.id()),
+                new Attempt(reduction, correlation, startedAt, Optional.empty()), exitOrder);
+        return Boolean.TRUE.equals(transaction.execute(status -> {
+            jdbc.execute("SET LOCAL lock_timeout = '5s'");
+            if (!bindIntent(reduction, correlation, startedAt)) return false;
+            // The intent write holds a shared lock on the eligible BUY through commit.
+            if (orders.find(entry.id()).filter(entry::equals).isEmpty()) {
+                status.setRollbackOnly();
+                return false;
+            }
+            if (orders.createIfAbsent(exitOrder, placementFingerprint(exitOrder.command())) != IdempotencyClaim.CREATED
+                    || orders.findByIdempotencyKey(key).filter(exitOrder::equals).isEmpty()) {
+                throw new IllegalStateException("Protective sell was not created as approved");
+            }
+            return true;
+        }));
+    }
+
+    @Override
+    public Optional<OrderId> boundExitOrder(PositionKey position, OrderId entryOrderId, long entryVersion, UUID sessionId) {
+        if (!guardedOrders) return Optional.empty();
+        requireIndependentTransaction();
+        var ids = jdbc.query("""
+                SELECT o.order_id FROM trading.protective_exit_claims c
+                JOIN trading.orders o ON o.broker_correlation_id=c.correlation
+                JOIN trading.order_idempotency i ON i.order_id=o.order_id AND i.idempotency_key=o.idempotency_key
+                WHERE c.account_id=? AND c.instrument_id=? AND c.trading_date=?
+                AND c.entry_order_id=? AND c.entry_version=? AND c.session_id=?
+                AND o.instrument_id=c.instrument_id AND o.quantity=c.owned_quantity
+                AND o.side='SELL' AND o.product='INTRADAY' AND o.validity='DAY' AND o.variety='REGULAR'
+                AND o.created_at=c.started_at AND o.order_id<>c.entry_order_id
+                AND o.idempotency_key='protective-exit:' || c.correlation
+                """, (row, ignored) -> new OrderId(row.getObject("order_id", UUID.class)),
+                position.accountId(), position.instrumentId().value(), position.tradingDate(), entryOrderId.value(),
+                entryVersion, sessionId);
+        return ids.size() == 1 ? Optional.of(ids.getFirst()) : Optional.empty();
+    }
+
+    private boolean bindIntent(Reduction reduction, BrokerCorrelationId correlation, Instant startedAt) {
+        var position = reduction.position();
+        var window = reduction.window();
+        return accepted(jdbc.update("""
+                UPDATE trading.protective_exit_claims SET correlation=?, started_at=?
+                WHERE
+                """ + POSITION + "\n" + """
+                AND entry_order_id=? AND entry_version=? AND session_id=? AND owned_quantity=?
+                AND exit_trigger=? AND calendar_fingerprint=? AND square_off_second=? AND square_off_nano=?
+                AND target_second=? AND target_nano=? AND correlation IS NULL
+                AND EXISTS (SELECT 1 FROM trading.orders entry WHERE
+                """ + ELIGIBLE_ENTRY + "FOR SHARE OF entry)", correlation.value(), timestamp(startedAt),
+                position.accountId(), position.instrumentId().value(), position.tradingDate(),
+                reduction.entryOrderId().value(), reduction.entryVersion(), reduction.sessionId(), reduction.quantity(),
+                reduction.trigger().name(), window.calendarFingerprint(), window.squareOffAt().getEpochSecond(),
+                window.squareOffAt().getNano(), window.targetAt().getEpochSecond(), window.targetAt().getNano(),
+                reduction.entryOrderId().value(), position.instrumentId().value(), reduction.entryVersion(),
+                reduction.quantity()));
+    }
+
+    private static String placementFingerprint(PlaceOrder command) {
+        try {
+            var digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(command.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException("Order fingerprint unavailable", unavailable);
+        }
     }
 
     @Override
