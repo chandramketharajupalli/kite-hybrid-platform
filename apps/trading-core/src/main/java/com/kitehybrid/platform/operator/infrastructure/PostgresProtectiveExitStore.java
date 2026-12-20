@@ -1,0 +1,215 @@
+package com.kitehybrid.platform.operator.infrastructure;
+
+import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
+import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Window;
+import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
+import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Reduction;
+import com.kitehybrid.platform.operator.application.ProtectiveExitStore;
+import com.kitehybrid.platform.shared.domain.BrokerCorrelationId;
+import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
+import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** Isolated PostgreSQL claims and atomic reconciliation of correlated reducing-only fills. */
+public final class PostgresProtectiveExitStore implements ProtectiveExitStore {
+    private static final String POSITION = "account_id=? AND instrument_id=? AND trading_date=?";
+    private static final String ELIGIBLE_ENTRY = """
+            entry.order_id=? AND entry.instrument_id=? AND entry.version=?
+            AND entry.side='BUY' AND entry.product='INTRADAY' AND entry.order_type='LIMIT'
+            AND entry.validity='DAY' AND entry.variety='REGULAR'
+            AND entry.state IN ('FILLED','CANCELLED') AND entry.broker_order_id IS NOT NULL
+            AND entry.quantity >= ?
+            """;
+
+    private record LockedClaim(Reduction reduction, String correlation, Instant startedAt,
+                               String brokerOrderId, Instant exchangeUpdatedAt) {}
+
+    private final JdbcTemplate jdbc;
+    private final DataSource dataSource;
+    private final TransactionTemplate transaction;
+
+    public PostgresProtectiveExitStore(JdbcTemplate jdbc) {
+        this.jdbc = Objects.requireNonNull(jdbc);
+        dataSource = Objects.requireNonNull(jdbc.getDataSource());
+        transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        transaction.setTimeout(10);
+    }
+
+    @Override
+    public boolean isClaimed(PositionKey position) {
+        return Objects.requireNonNull(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM trading.protective_exit_claims WHERE " + POSITION + ")",
+                Boolean.class, position.accountId(), position.instrumentId().value(), position.tradingDate()));
+    }
+
+    @Override
+    public boolean tryClaim(Reduction reduction) {
+        requireIndependentTransaction();
+        var position = reduction.position();
+        var window = reduction.window();
+        return Boolean.TRUE.equals(transaction.execute(status -> {
+            jdbc.execute("SET LOCAL lock_timeout = '5s'");
+            return accepted(jdbc.update("""
+                    INSERT INTO trading.protective_exit_claims
+                        (account_id, instrument_id, trading_date, entry_order_id, entry_version, session_id,
+                         owned_quantity, exit_trigger, calendar_fingerprint, square_off_second, square_off_nano,
+                         target_second, target_nano)
+                    SELECT ?, entry.instrument_id, ?, entry.order_id, entry.version, ?, ?, ?, ?, ?, ?, ?, ?
+                    FROM trading.orders entry WHERE
+                    """ + ELIGIBLE_ENTRY + """
+                    FOR SHARE OF entry
+                    ON CONFLICT DO NOTHING
+                    """, position.accountId(), position.tradingDate(), reduction.sessionId(), reduction.quantity(),
+                    reduction.trigger().name(), window.calendarFingerprint(), window.squareOffAt().getEpochSecond(),
+                    window.squareOffAt().getNano(), window.targetAt().getEpochSecond(), window.targetAt().getNano(),
+                    reduction.entryOrderId().value(), position.instrumentId().value(), reduction.entryVersion(),
+                    reduction.quantity()));
+        }));
+    }
+
+    @Override
+    public boolean beginDispatch(Reduction reduction, BrokerCorrelationId correlation, Instant startedAt) {
+        requireIndependentTransaction();
+        var position = reduction.position();
+        var window = reduction.window();
+        return Boolean.TRUE.equals(transaction.execute(status -> {
+            jdbc.execute("SET LOCAL lock_timeout = '5s'");
+            return accepted(jdbc.update("""
+                    UPDATE trading.protective_exit_claims SET correlation=?, started_at=?
+                    WHERE
+                    """ + POSITION + "\n" + """
+                    AND entry_order_id=? AND entry_version=? AND session_id=? AND owned_quantity=?
+                    AND exit_trigger=? AND calendar_fingerprint=? AND square_off_second=? AND square_off_nano=?
+                    AND target_second=? AND target_nano=? AND correlation IS NULL
+                    AND EXISTS (SELECT 1 FROM trading.orders entry WHERE
+                    """ + ELIGIBLE_ENTRY + "FOR SHARE OF entry)", correlation.value(), timestamp(startedAt),
+                    position.accountId(), position.instrumentId().value(), position.tradingDate(),
+                    reduction.entryOrderId().value(), reduction.entryVersion(), reduction.sessionId(), reduction.quantity(),
+                    reduction.trigger().name(), window.calendarFingerprint(), window.squareOffAt().getEpochSecond(),
+                    window.squareOffAt().getNano(), window.targetAt().getEpochSecond(), window.targetAt().getNano(),
+                    reduction.entryOrderId().value(), position.instrumentId().value(), reduction.entryVersion(),
+                    reduction.quantity()));
+        }));
+    }
+
+    @Override
+    public Reconciliation reconcile(PositionKey position, Function<Attempt, Optional<ConfirmedFills>> inspect) {
+        requireIndependentTransaction();
+        Objects.requireNonNull(inspect);
+        return Objects.requireNonNull(transaction.execute(status -> {
+            jdbc.execute("SET LOCAL lock_timeout = '5s'");
+            var locked = jdbc.query("SELECT * FROM trading.protective_exit_claims WHERE " + POSITION + " FOR UPDATE",
+                    this::mapClaim, position.accountId(), position.instrumentId().value(), position.tradingDate());
+            if (locked.isEmpty() || locked.getFirst().correlation() == null) return Reconciliation.IGNORED;
+            var claim = locked.getFirst();
+            var prior = Optional.ofNullable(claim.brokerOrderId()).map(id ->
+                    new ConfirmedFills(id, claim.exchangeUpdatedAt(), readFills(position)));
+            var attempt = new Attempt(claim.reduction(), new BrokerCorrelationId(claim.correlation()),
+                    claim.startedAt(), prior);
+            return inspect.apply(attempt).map(next -> apply(position, attempt, next)).orElse(Reconciliation.IGNORED);
+        }));
+    }
+
+    private Reconciliation apply(PositionKey position, Attempt attempt, ConfirmedFills next) {
+        var previous = attempt.confirmed().orElse(null);
+        if (next.equals(previous)) return Reconciliation.REPLAY;
+        if (!validCumulative(attempt, next) || (previous != null
+                && (!previous.brokerOrderId().equals(next.brokerOrderId())
+                    || !next.exchangeUpdatedAt().isAfter(previous.exchangeUpdatedAt())))) {
+            return Reconciliation.IGNORED;
+        }
+        var priorFills = previous == null ? new HashSet<Fill>() : new HashSet<>(previous.fills());
+        if (!new HashSet<>(next.fills()).containsAll(priorFills)) return Reconciliation.IGNORED;
+        var added = next.fills().stream().filter(fill -> !priorFills.contains(fill)).toList();
+        if (added.isEmpty()) return Reconciliation.REPLAY;
+
+        requireOne(jdbc.update("""
+                UPDATE trading.protective_exit_claims SET broker_order_id=?, exchange_updated_at=? WHERE
+                """ + POSITION + " AND correlation=?", next.brokerOrderId(), timestamp(next.exchangeUpdatedAt()),
+                position.accountId(), position.instrumentId().value(), position.tradingDate(),
+                attempt.correlation().value()));
+        for (var fill : added) {
+            requireOne(jdbc.update("""
+                    INSERT INTO trading.protective_exit_fills
+                        (account_id, instrument_id, trading_date, broker_trade_id, quantity, price, filled_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, position.accountId(), position.instrumentId().value(), position.tradingDate(),
+                    fill.tradeId(), fill.quantity(), fill.price(), timestamp(fill.filledAt())));
+        }
+        return Reconciliation.APPLIED;
+    }
+
+    private static boolean validCumulative(Attempt attempt, ConfirmedFills next) {
+        long remaining = attempt.reduction().quantity();
+        for (var fill : next.fills()) {
+            if (fill.quantity() > remaining || fill.filledAt().isBefore(attempt.startedAt())
+                    || fill.filledAt().isAfter(next.exchangeUpdatedAt())) return false;
+            remaining -= fill.quantity();
+        }
+        return true;
+    }
+
+    private List<Fill> readFills(PositionKey position) {
+        return jdbc.query("""
+                SELECT broker_trade_id, quantity, price, filled_at FROM trading.protective_exit_fills WHERE
+                """ + POSITION, (row, ignored) -> new Fill(row.getString("broker_trade_id"),
+                row.getLong("quantity"), row.getBigDecimal("price"), row.getTimestamp("filled_at").toInstant()),
+                position.accountId(), position.instrumentId().value(), position.tradingDate());
+    }
+
+    private LockedClaim mapClaim(ResultSet row, int ignored) throws SQLException {
+        var position = new PositionKey(row.getObject("account_id", UUID.class),
+                new InstrumentId(row.getObject("instrument_id", UUID.class)), row.getObject("trading_date", LocalDate.class));
+        var window = new Window(position.tradingDate(), row.getString("calendar_fingerprint"),
+                Instant.ofEpochSecond(row.getLong("square_off_second"), row.getInt("square_off_nano")),
+                Instant.ofEpochSecond(row.getLong("target_second"), row.getInt("target_nano")));
+        var reduction = new Reduction(position, new OrderId(row.getObject("entry_order_id", UUID.class)),
+                row.getLong("entry_version"), row.getObject("session_id", UUID.class), row.getLong("owned_quantity"),
+                Status.valueOf(row.getString("exit_trigger")), window);
+        return new LockedClaim(reduction, row.getString("correlation"), instant(row, "started_at"),
+                row.getString("broker_order_id"), instant(row, "exchange_updated_at"));
+    }
+
+    private void requireIndependentTransaction() {
+        if (TransactionSynchronizationManager.isActualTransactionActive()
+                || TransactionSynchronizationManager.isSynchronizationActive()
+                || TransactionSynchronizationManager.hasResource(dataSource)) {
+            throw new IllegalStateException("Protective exit cannot join a caller transaction");
+        }
+    }
+
+    private static boolean accepted(int rows) {
+        if (rows == 0) return false;
+        requireOne(rows);
+        return true;
+    }
+
+    private static void requireOne(int rows) {
+        if (rows != 1) throw new IllegalStateException("Unexpected protective exit write count");
+    }
+
+    private static Timestamp timestamp(Instant instant) {
+        return Timestamp.from(instant.truncatedTo(ChronoUnit.MICROS));
+    }
+
+    private static Instant instant(ResultSet row, String field) throws SQLException {
+        var value = row.getTimestamp(field);
+        return value == null ? null : value.toInstant();
+    }
+}

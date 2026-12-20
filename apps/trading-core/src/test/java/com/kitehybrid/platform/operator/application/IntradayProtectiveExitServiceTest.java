@@ -15,12 +15,15 @@ import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Window;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Approval;
-import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Claims;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Outcome;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Reduction;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Scope;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Snapshot;
+import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Attempt;
+import com.kitehybrid.platform.operator.application.ProtectiveExitStore.ConfirmedFills;
+import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Fill;
+import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Reconciliation;
 import com.kitehybrid.platform.order.domain.OrderRecord;
 import com.kitehybrid.platform.order.domain.OrderState;
 import com.kitehybrid.platform.order.domain.command.OrderProduct;
@@ -32,6 +35,7 @@ import com.kitehybrid.platform.order.domain.command.PlaceOrder;
 import com.kitehybrid.platform.shared.application.ExecutionSession;
 import com.kitehybrid.platform.shared.application.RuntimeTradingHalt;
 import com.kitehybrid.platform.shared.domain.BrokerCorrelationId;
+import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -63,12 +67,14 @@ class IntradayProtectiveExitServiceTest {
     private static final UUID SESSION = UUID.fromString("58181934-f147-4c43-b6c8-c74cb42e03d4");
     private static final OrderId ENTRY_ID = new OrderId(UUID.fromString("92291e65-290e-41e2-bcb9-b328c56b7f41"));
     private static final String BROKER_ENTRY = "mock-protective-entry";
+    private static final String BROKER_EXIT = "mock-protective-exit";
     private static final BrokerCorrelationId CORRELATION = new BrokerCorrelationId("fixturecorrelation02");
     private static final LocalDate DATE = LocalDate.of(2026, 12, 18);
     private static final Instant ENTRY_AT = at(10, 0);
     private static final Instant FILL_AT = ENTRY_AT.plusSeconds(2);
     private static final BigDecimal BASIS = new BigDecimal("100");
     private static final BigDecimal LIMIT_PRICE = new BigDecimal("110");
+    private static final BigDecimal EXIT_PRICE = new BigDecimal("98");
     private static final Instrument INSTRUMENT = Instrument.create(new BrokerInstrumentId("fixture", "infy-fixture"),
             "INFY", "NSE", "CASH", InstrumentType.CASH, Optional.empty(), Optional.empty(), new BigDecimal("0.05"), 1);
     private static final TradingCalendar CALENDAR = new TradingCalendar("protective-exit-fixture", "mock NSE schedule",
@@ -91,6 +97,8 @@ class IntradayProtectiveExitServiceTest {
         assertEquals(List.of(expected), fixture.sends);
         assertEquals(OrderSide.SELL, expected.side());
         assertEquals(1, fixture.claims.committed.size());
+        assertEquals(expected, fixture.claims.attempts.get(POSITION).reduction());
+        assertTrue(fixture.claims.attempts.get(POSITION).confirmed().isEmpty());
     }
 
     @Test
@@ -105,6 +113,7 @@ class IntradayProtectiveExitServiceTest {
 
         assertEquals(1, fixture.claims.committed.size());
         assertEquals(1, fixture.sends.size());
+        assertEquals(1, fixture.claims.attempts.size());
     }
 
     @Test
@@ -129,6 +138,7 @@ class IntradayProtectiveExitServiceTest {
         }
         assertEquals(1, fixture.claims.committed.size());
         assertEquals(1, fixture.sends.size());
+        assertEquals(1, fixture.claims.attempts.size());
     }
 
     @Test
@@ -158,14 +168,128 @@ class IntradayProtectiveExitServiceTest {
     }
 
     @Test
-    void uncertainDispatchRetainsClaimAndDoesNotResend() {
+    void uncertainDispatchReconcilesOneFillAndDoesNotResend() {
         var fixture = new Fixture();
         fixture.uncertainDispatch = true;
 
         assertEquals(Outcome.DISPATCH_UNCERTAIN, fixture.service().execute(SCOPE));
+        assertTrue(fixture.claims.attempts.get(POSITION).confirmed().isEmpty());
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.service().execute(SCOPE));
+        fixture.now = fixture.now.plusSeconds(1);
+        var fill = exitTrade("exit-trade-1", 3, fixture.now);
+        var observation = fixture.exitObservation(3, List.of(fill, fill));
+        assertEquals(Reconciliation.APPLIED, fixture.reconciler().reconcile(POSITION, observation));
+        assertEquals(Reconciliation.REPLAY, fixture.reconciler().reconcile(POSITION, observation));
         assertEquals(Outcome.ALREADY_CLAIMED, fixture.service().execute(SCOPE));
         assertEquals(1, fixture.claims.committed.size());
         assertEquals(1, fixture.sends.size());
+        assertEquals(1, fixture.claims.fillWrites);
+        assertEquals(List.of(new Fill("exit-trade-1", 3, EXIT_PRICE, fixture.now)),
+                fixture.claims.attempts.get(POSITION).confirmed().orElseThrow().fills());
+    }
+
+    @Test
+    void partialThenCompleteReconciliationAppendsOnlyNewFillsAcrossInstances() {
+        var fixture = new Fixture();
+        assertEquals(Outcome.DISPATCHED, fixture.service().execute(SCOPE));
+        fixture.now = fixture.now.plusSeconds(1);
+        var first = exitTrade("exit-trade-1", 1, fixture.now);
+        var partial = fixture.exitObservation(1, List.of(first, first));
+        assertEquals(Reconciliation.APPLIED, fixture.reconciler().reconcile(POSITION, partial));
+        assertEquals(Reconciliation.REPLAY, fixture.reconciler().reconcile(POSITION, partial));
+        assertEquals(1, fixture.claims.fillWrites);
+
+        fixture.now = fixture.now.plusSeconds(1);
+        var second = exitTrade("exit-trade-2", 2, fixture.now);
+        var replacement = fixture.exitObservation(3, List.of(exitTrade("replacement", 3, fixture.now)));
+        assertEquals(Reconciliation.IGNORED, fixture.reconciler().reconcile(POSITION, replacement));
+        assertEquals(1, fixture.claims.fillWrites);
+        var complete = fixture.exitObservation(3, List.of(second, first, second));
+        assertEquals(Reconciliation.APPLIED, fixture.reconciler().reconcile(POSITION, complete));
+        assertEquals(Reconciliation.REPLAY, fixture.reconciler().reconcile(POSITION, complete));
+        assertEquals(Reconciliation.IGNORED, fixture.reconciler().reconcile(POSITION, partial));
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.service().execute(SCOPE));
+        var attempt = fixture.claims.attempts.get(POSITION);
+        assertEquals(3, attempt.reduction().quantity());
+        var confirmed = attempt.confirmed().orElseThrow();
+        assertEquals(BROKER_EXIT, confirmed.brokerOrderId());
+        assertEquals(List.of(
+                new Fill(first.brokerTradeId(), 1, EXIT_PRICE, first.filledAt()),
+                new Fill(second.brokerTradeId(), 2, EXIT_PRICE, second.filledAt())), confirmed.fills());
+        assertEquals(1, fixture.claims.committed.size());
+        assertEquals(1, fixture.claims.attempts.size());
+        assertEquals(1, fixture.sends.size());
+        assertEquals(2, fixture.claims.fillWrites);
+    }
+
+    @Test
+    void rejectsOutOfScopeOrdersAndConflictingOrIncompleteFills() {
+        var fixture = new Fixture();
+        assertEquals(Outcome.DISPATCHED, fixture.service().execute(SCOPE));
+        fixture.now = fixture.now.plusSeconds(1);
+        var fill = exitTrade("exit-trade-1", 3, fixture.now);
+        var valid = fixture.exitObservation(3, List.of(fill));
+        var attempt = fixture.claims.attempts.get(POSITION);
+        var wrongCorrelation = fixture.exitOrder(INSTRUMENT.id(), TradingReadTypes.Side.SELL, 3, 3, CORRELATION);
+        var wrongInstrument = fixture.exitOrder(new InstrumentId(UUID.randomUUID()), TradingReadTypes.Side.SELL,
+                3, 3, attempt.correlation());
+        var wrongSide = fixture.exitOrder(INSTRUMENT.id(), TradingReadTypes.Side.BUY, 3, 3, attempt.correlation());
+        var wrongQuantity = fixture.exitOrder(INSTRUMENT.id(), TradingReadTypes.Side.SELL, 4, 3, attempt.correlation());
+        var invalid = List.of(
+                new ProtectiveExitReconciler.Observation(UUID.randomUUID(), SESSION, fixture.now, valid.order(), List.of(fill)),
+                new ProtectiveExitReconciler.Observation(ACCOUNT, UUID.randomUUID(), fixture.now, valid.order(), List.of(fill)),
+                fixture.exitObservation(wrongCorrelation, List.of(fill)),
+                fixture.exitObservation(wrongInstrument, List.of(fill)),
+                fixture.exitObservation(wrongSide, List.of(fill)),
+                fixture.exitObservation(wrongQuantity, List.of(fill)),
+                fixture.exitObservation(valid.order(), List.of(fill, exitTrade("exit-trade-1", 2, fixture.now))),
+                fixture.exitObservation(valid.order(), List.of(exitTrade("exit-trade-1", 2, fixture.now))),
+                fixture.exitObservation(valid.order(), List.of(exitTrade("exit-trade-1", 4, fixture.now))));
+        for (var observation : invalid) {
+            assertEquals(Reconciliation.IGNORED, fixture.reconciler().reconcile(POSITION, observation), observation.toString());
+        }
+        assertTrue(fixture.claims.attempts.get(POSITION).confirmed().isEmpty());
+        assertEquals(0, fixture.claims.fillWrites);
+        assertEquals(Reconciliation.APPLIED, fixture.reconciler().reconcile(POSITION, valid));
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.service().execute(SCOPE));
+        assertEquals(1, fixture.sends.size());
+        assertEquals(1, fixture.claims.fillWrites);
+    }
+
+    @Test
+    void rejectsStaleOrFutureEvidenceAndWithdrawnSessionBeforeReconciliation() {
+        var fixture = new Fixture();
+        assertEquals(Outcome.DISPATCHED, fixture.service().execute(SCOPE));
+        fixture.now = fixture.now.plusSeconds(1);
+        var fill = exitTrade("exit-trade-1", 3, fixture.now);
+        var valid = fixture.exitObservation(3, List.of(fill));
+        var future = new ProtectiveExitReconciler.Observation(ACCOUNT, SESSION, fixture.now.plusSeconds(1),
+                valid.order(), List.of(fill));
+        assertEquals(Reconciliation.IGNORED, fixture.reconciler().reconcile(POSITION, future));
+
+        fixture.now = fixture.now.plusSeconds(10);
+        assertEquals(Reconciliation.IGNORED, fixture.reconciler().reconcile(POSITION, valid));
+        fixture.now = valid.observedAt();
+        when(fixture.session.executionIdentity()).thenReturn(Optional.empty());
+        assertEquals(Reconciliation.IGNORED, fixture.reconciler().reconcile(POSITION, valid));
+        assertEquals(0, fixture.claims.fillWrites);
+
+        when(fixture.session.executionIdentity()).thenReturn(Optional.of(SESSION));
+        assertEquals(Reconciliation.APPLIED, fixture.reconciler().reconcile(POSITION, valid));
+        assertEquals(1, fixture.sends.size());
+        assertEquals(1, fixture.claims.fillWrites);
+    }
+
+    @Test
+    void ownershipChangesAfterCommittingTheDispatchIntentBlockSending() {
+        var fixture = new Fixture();
+        fixture.claims.afterIntent = () -> fixture.observe(fixture.now, "98", 2);
+
+        assertEquals(Outcome.DENIED, fixture.service().execute(SCOPE));
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.service().execute(SCOPE));
+        assertEquals(1, fixture.claims.committed.size());
+        assertEquals(1, fixture.claims.attempts.size());
+        assertTrue(fixture.sends.isEmpty());
     }
 
     @Test
@@ -235,16 +359,16 @@ class IntradayProtectiveExitServiceTest {
         private volatile Snapshot snapshot;
         private volatile Function<Reduction, Optional<Approval>> approval = this::approve;
         private final RuntimeTradingHalt halt = new RuntimeTradingHalt(() -> false);
-        private final MockClaims claims = new MockClaims();
+        private final MockStore claims = new MockStore();
         private final List<Reduction> sends = new CopyOnWriteArrayList<>();
         private final IntradayProtectiveExitReview review;
         private final Clock clock = mock(Clock.class);
+        private final ExecutionSession session = mock(ExecutionSession.class);
         private boolean uncertainDispatch;
 
         private Fixture() {
             observe(at(10, 15), "98", 3);
             when(clock.instant()).thenAnswer(invocation -> now);
-            var session = mock(ExecutionSession.class);
             when(session.executionIdentity()).thenReturn(Optional.of(SESSION));
             review = new IntradayProtectiveExitReview(session, clock, Duration.ofSeconds(10));
             assertTrue(halt.resume(halt.epoch()));
@@ -252,10 +376,37 @@ class IntradayProtectiveExitServiceTest {
 
         private IntradayProtectiveExitService service() {
             return new IntradayProtectiveExitService(review, clock, halt, scope -> Optional.of(snapshot),
-                    reduction -> approval.apply(reduction), claims, reduction -> {
+                    reduction -> approval.apply(reduction), claims, (reduction, correlation) -> {
+                        var attempt = claims.attempts.get(reduction.position());
+                        assertEquals(reduction, attempt.reduction());
+                        assertEquals(correlation, attempt.correlation());
                         sends.add(reduction);
                         if (uncertainDispatch) throw new IllegalStateException("Mock acknowledgement lost");
                     });
+        }
+
+        private ProtectiveExitReconciler reconciler() {
+            return new ProtectiveExitReconciler(claims, session, clock, Duration.ofSeconds(10));
+        }
+
+        private ProtectiveExitReconciler.Observation exitObservation(long filled, List<BrokerTrade> trades) {
+            var attempt = claims.attempts.get(POSITION);
+            return exitObservation(exitOrder(INSTRUMENT.id(), TradingReadTypes.Side.SELL,
+                    attempt.reduction().quantity(), filled, attempt.correlation()), trades);
+        }
+
+        private ProtectiveExitReconciler.Observation exitObservation(BrokerOrder order, List<BrokerTrade> trades) {
+            return new ProtectiveExitReconciler.Observation(ACCOUNT, SESSION, now, order, trades);
+        }
+
+        private BrokerOrder exitOrder(InstrumentId instrumentId, TradingReadTypes.Side side,
+                                      long quantity, long filled, BrokerCorrelationId correlation) {
+            var status = quantity == filled ? TradingReadTypes.OrderStatus.FILLED : TradingReadTypes.OrderStatus.PARTIALLY_FILLED;
+            return new BrokerOrder(BROKER_EXIT, Optional.empty(), Optional.empty(), instrumentId,
+                    side, TradingReadTypes.OrderType.LIMIT, TradingReadTypes.Product.INTRADAY, TradingReadTypes.Validity.DAY,
+                    TradingReadTypes.Variety.REGULAR, status, quantity, filled, quantity - filled, 0, 0,
+                    EXIT_PRICE, BigDecimal.ZERO, EXIT_PRICE, claims.attempts.get(POSITION).startedAt(),
+                    Optional.empty(), Optional.of(correlation), Optional.of(now));
         }
 
         private Optional<Approval> approve(Reduction reduction) {
@@ -280,10 +431,13 @@ class IntradayProtectiveExitServiceTest {
         }
     }
 
-    private static final class MockClaims implements Claims {
+    private static final class MockStore implements ProtectiveExitStore {
         private final Map<PositionKey, Reduction> committed = new ConcurrentHashMap<>();
+        private final Map<PositionKey, Attempt> attempts = new ConcurrentHashMap<>();
         private Runnable beforeClaim = () -> {};
         private Runnable afterClaim = () -> {};
+        private Runnable afterIntent = () -> {};
+        private int fillWrites;
 
         @Override
         public boolean isClaimed(PositionKey position) {
@@ -297,6 +451,32 @@ class IntradayProtectiveExitServiceTest {
             afterClaim.run();
             return true;
         }
+
+        @Override
+        public boolean beginDispatch(Reduction reduction, BrokerCorrelationId correlation, Instant startedAt) {
+            if (!reduction.equals(committed.get(reduction.position()))) return false;
+            var attempt = new Attempt(reduction, correlation, startedAt, Optional.empty());
+            if (attempts.putIfAbsent(reduction.position(), attempt) != null) return false;
+            afterIntent.run();
+            return true;
+        }
+
+        @Override
+        public synchronized Reconciliation reconcile(PositionKey position, Function<Attempt, Optional<ConfirmedFills>> inspect) {
+            var attempt = attempts.get(position);
+            if (attempt == null) return Reconciliation.IGNORED;
+            var next = inspect.apply(attempt);
+            if (next.isEmpty()) return Reconciliation.IGNORED;
+            if (next.equals(attempt.confirmed())) return Reconciliation.REPLAY;
+            fillWrites += next.orElseThrow().fills().size() - attempt.confirmed().map(value -> value.fills().size()).orElse(0);
+            attempts.put(position, new Attempt(attempt.reduction(), attempt.correlation(), attempt.startedAt(), next));
+            return Reconciliation.APPLIED;
+        }
+    }
+
+    private static BrokerTrade exitTrade(String tradeId, long units, Instant filledAt) {
+        return new BrokerTrade(tradeId, BROKER_EXIT, Optional.empty(), INSTRUMENT.id(), TradingReadTypes.Side.SELL,
+                TradingReadTypes.Product.INTRADAY, units, EXIT_PRICE, filledAt, Optional.empty());
     }
 
     private static BrokerPositions position(long quantity) {

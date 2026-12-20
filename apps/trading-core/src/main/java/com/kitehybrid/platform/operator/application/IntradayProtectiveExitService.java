@@ -10,16 +10,19 @@ import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview
 import com.kitehybrid.platform.order.domain.OrderRecord;
 import com.kitehybrid.platform.order.domain.command.OrderSide;
 import com.kitehybrid.platform.shared.application.RuntimeTradingHalt;
+import com.kitehybrid.platform.shared.application.RuntimeTradingHalt.Epoch;
+import com.kitehybrid.platform.shared.domain.BrokerCorrelationId;
 import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-/** In-process reducing-only workflow exercised with mock ports. No runtime or broker adapter is wired. */
+/** In-process reducing-only workflow. The production broker entry points do not use this service. */
 public final class IntradayProtectiveExitService {
     public enum Outcome {
         NO_ACTION, SQUARE_OFF_TARGET_MISSED, SESSION_CLOSED_WITH_EXPOSURE,
@@ -95,17 +98,10 @@ public final class IntradayProtectiveExitService {
         Optional<Approval> current(Reduction reduction);
     }
 
-    public interface Claims {
-        boolean isClaimed(PositionKey position);
-
-        /** Atomically commit the first claim for the position. Keep it even if dispatch fails or is uncertain. */
-        boolean tryClaim(Reduction reduction);
-    }
-
     @FunctionalInterface
     public interface Dispatch {
         /** Synchronous, single reducing attempt. Success indicates submission only and never a fill. */
-        void send(Reduction reduction);
+        void send(Reduction reduction, BrokerCorrelationId correlation);
     }
 
     private final IntradayProtectiveExitReview review;
@@ -113,11 +109,11 @@ public final class IntradayProtectiveExitService {
     private final RuntimeTradingHalt halt;
     private final Evidence evidence;
     private final Approvals approvals;
-    private final Claims claims;
+    private final ProtectiveExitStore claims;
     private final Dispatch dispatch;
 
     public IntradayProtectiveExitService(IntradayProtectiveExitReview review, Clock clock,
-            RuntimeTradingHalt halt, Evidence evidence, Approvals approvals, Claims claims, Dispatch dispatch) {
+            RuntimeTradingHalt halt, Evidence evidence, Approvals approvals, ProtectiveExitStore claims, Dispatch dispatch) {
         this.review = Objects.requireNonNull(review);
         this.clock = Objects.requireNonNull(clock);
         this.halt = Objects.requireNonNull(halt);
@@ -131,6 +127,7 @@ public final class IntradayProtectiveExitService {
         Objects.requireNonNull(scope);
         var epoch = halt.epoch();
         Reduction reduction;
+        BrokerCorrelationId correlation;
         try {
             if (!halt.runningAt(epoch)) return Outcome.DENIED;
             if (claims.isClaimed(scope.position())) return Outcome.ALREADY_CLAIMED;
@@ -146,26 +143,38 @@ public final class IntradayProtectiveExitService {
                 default -> throw new IllegalStateException("Unknown protective review status");
             }
             if (approvalFor(reduction, first).isEmpty() || !halt.runningAt(epoch)) return Outcome.DENIED;
-            if (!claims.tryClaim(reduction)) return Outcome.ALREADY_CLAIMED;
+            if (!claims.tryClaim(reduction)) {
+                return claims.isClaimed(scope.position()) ? Outcome.ALREADY_CLAIMED : Outcome.DENIED;
+            }
 
-            if (!halt.runningAt(epoch)) return Outcome.DENIED;
-            var latest = evidence.latest(scope).orElseThrow();
-            if (latest.observation().observedAt().isBefore(first.observation().observedAt())) return Outcome.DENIED;
-            var approval = approvalFor(reduction, latest).orElseThrow();
-            var refreshed = assess(scope, latest);
-            if (!isTrigger(refreshed.status()) || !reductionFor(scope, latest, refreshed).equals(reduction)
-                    || !clock.instant().isBefore(approval.expiresAt())
-                    || !halt.runningAt(epoch)) return Outcome.DENIED;
+            var latest = recheck(scope, reduction, first.observation().observedAt(), epoch);
+            if (latest.isEmpty()) return Outcome.DENIED;
+            correlation = BrokerCorrelationId.generate();
+            var startedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
+            if (!claims.beginDispatch(reduction, correlation, startedAt)
+                    || recheck(scope, reduction, latest.orElseThrow(), epoch).isEmpty()) return Outcome.DENIED;
         } catch (RuntimeException unavailable) {
             return Outcome.DENIED;
         }
 
         try {
-            dispatch.send(reduction);
+            dispatch.send(reduction, correlation);
             return Outcome.DISPATCHED;
         } catch (RuntimeException uncertain) {
             return Outcome.DISPATCH_UNCERTAIN;
         }
+    }
+
+    private Optional<Instant> recheck(Scope scope, Reduction reduction, Instant previousObservation, Epoch epoch) {
+        if (!halt.runningAt(epoch)) return Optional.empty();
+        var latest = evidence.latest(scope).orElseThrow();
+        var observedAt = latest.observation().observedAt();
+        if (observedAt.isBefore(previousObservation)) return Optional.empty();
+        var approval = approvalFor(reduction, latest).orElseThrow();
+        var decision = assess(scope, latest);
+        if (!isTrigger(decision.status()) || !reductionFor(scope, latest, decision).equals(reduction)
+                || !clock.instant().isBefore(approval.expiresAt()) || !halt.runningAt(epoch)) return Optional.empty();
+        return Optional.of(observedAt);
     }
 
     private Decision assess(Scope scope, Snapshot snapshot) {
