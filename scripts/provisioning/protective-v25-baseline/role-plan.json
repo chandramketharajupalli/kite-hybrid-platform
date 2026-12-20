@@ -1,0 +1,111 @@
+{
+  "status": "offline-plan",
+  "initAuthorized": false,
+  "startupAuthorized": false,
+  "host": "127.0.0.1",
+  "port": 55445,
+  "bootstrapDatabase": "postgres",
+  "database": "protective_v25_baseline",
+  "bootstrapAdministrator": "protective_v25_bootstrap",
+  "owner": "protective_v25_owner",
+  "runtime": "protective_v25_runtime",
+  "roleActivationAuthorized": false,
+  "sessionPolicy": {
+    "defaultTransactionReadOnly": true,
+    "guardedWritableSessionSetup": [
+      "SET SESSION default_transaction_read_only=off",
+      "SET SESSION statement_timeout='30s'",
+      "SET SESSION lock_timeout='5s'"
+    ],
+    "writableSessionPrerequisite": "Each session must first verify the initialized cluster identity, signed data directory, loopback port, exact database and bootstrap administrator with read-only defaults.",
+    "readbackRequiresFreshReadOnlySession": true
+  },
+  "steps": [
+    {
+      "name": "Create dedicated dormant roles",
+      "database": "postgres",
+      "sessionUser": "protective_v25_bootstrap",
+      "activeRole": "protective_v25_bootstrap",
+      "transaction": "single",
+      "prerequisites": [
+        "The connection matches the sealed cluster identity and exact loopback bootstrap administrator.",
+        "The database and both role names are absent."
+      ],
+      "statements": [
+        "CREATE ROLE protective_v25_owner NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS",
+        "CREATE ROLE protective_v25_runtime NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+      ]
+    },
+    {
+      "name": "Create the private database with connections closed",
+      "database": "postgres",
+      "sessionUser": "protective_v25_bootstrap",
+      "activeRole": "protective_v25_bootstrap",
+      "transaction": "autocommit",
+      "statements": [
+        "CREATE DATABASE protective_v25_baseline WITH OWNER protective_v25_owner TEMPLATE template0 ENCODING 'UTF8' ALLOW_CONNECTIONS false"
+      ]
+    },
+    {
+      "name": "Set database access and read-only default before opening connections",
+      "database": "postgres",
+      "sessionUser": "protective_v25_bootstrap",
+      "activeRole": "protective_v25_bootstrap",
+      "transaction": "single",
+      "statements": [
+        "REVOKE ALL PRIVILEGES ON DATABASE protective_v25_baseline FROM PUBLIC",
+        "SET LOCAL ROLE protective_v25_owner",
+        "GRANT CONNECT ON DATABASE protective_v25_baseline TO protective_v25_runtime",
+        "RESET ROLE",
+        "ALTER DATABASE protective_v25_baseline SET default_transaction_read_only TO on",
+        "ALTER DATABASE protective_v25_baseline WITH ALLOW_CONNECTIONS true"
+      ]
+    },
+    {
+      "name": "Bind public schema ownership in the exact new database",
+      "database": "protective_v25_baseline",
+      "sessionUser": "protective_v25_bootstrap",
+      "activeRole": "protective_v25_bootstrap",
+      "transaction": "single",
+      "prerequisites": [
+        "A fresh, independently verified administrator connection matches the sealed cluster and exact new database.",
+        "The public schema is empty and trading does not exist."
+      ],
+      "statements": [
+        "ALTER SCHEMA public OWNER TO protective_v25_owner",
+        "REVOKE ALL PRIVILEGES ON SCHEMA public FROM PUBLIC"
+      ]
+    },
+    {
+      "name": "Assume the dormant owner for the exact migration inventory",
+      "database": "protective_v25_baseline",
+      "sessionUser": "protective_v25_bootstrap",
+      "activeRoleBeforeStatements": "protective_v25_bootstrap",
+      "activeRoleAfterStatements": "protective_v25_owner",
+      "transaction": "session",
+      "prerequisites": [
+        "Each fresh migration connection independently verifies the cluster and exact database, dormant roles and private database ACL.",
+        "Only the sealed V1 through V10 and V25 migration files are available to Flyway."
+      ],
+      "statements": [
+        "SET ROLE protective_v25_owner"
+      ]
+    },
+    {
+      "name": "Restrict new application objects after migration",
+      "database": "protective_v25_baseline",
+      "sessionUser": "protective_v25_bootstrap",
+      "activeRole": "protective_v25_owner",
+      "transaction": "single",
+      "prerequisites": [
+        "The exact sealed migration history was verified on the same new database.",
+        "The protective runtime routines and their grant profile remain outside this baseline."
+      ],
+      "statements": [
+        "REVOKE ALL PRIVILEGES ON SCHEMA trading FROM PUBLIC",
+        "REVOKE ALL PRIVILEGES ON FUNCTION trading.protective_exit_claim_advance_only() FROM PUBLIC",
+        "REVOKE ALL PRIVILEGES ON FUNCTION trading.protective_exit_fill_append_only() FROM PUBLIC"
+      ]
+    }
+  ]
+}
