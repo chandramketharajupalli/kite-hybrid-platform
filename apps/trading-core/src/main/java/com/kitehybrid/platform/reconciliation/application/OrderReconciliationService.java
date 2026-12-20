@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 
 /** Read-only broker reconciliation. This class has no execution gateway dependency by design. */
 public final class OrderReconciliationService {
+    private enum EvidenceMode { LEGACY, OPERATOR, SCOPED_RECOVERY }
     private static final Duration PLACEMENT_OBSERVATION_MAX_AGE = Duration.ofSeconds(10);
     private final OrderRepository orders;
     private final BrokerOrdersProvider brokerOrders;
@@ -36,19 +37,27 @@ public final class OrderReconciliationService {
     }
 
     public ReconciliationDecision reconcile(OrderId orderId) {
-        return reconcile(orderId, ignored -> {}, false);
+        return reconcile(orderId, ignored -> {}, EvidenceMode.LEGACY);
+    }
+
+    /** The trusted console requires complete fill evidence for regular intraday LIMIT orders. */
+    public ReconciliationDecision reconcileForOperator(OrderId orderId) {
+        return reconcile(orderId, ignored -> {}, EvidenceMode.OPERATOR);
     }
 
     /** Candidate recovery requires bounded, coherent broker order and fill evidence. */
     public ReconciliationDecision reconcile(OrderId orderId, Consumer<OrderRecord> candidateFence) {
-        return reconcile(orderId, candidateFence, true);
+        return reconcile(orderId, candidateFence, EvidenceMode.SCOPED_RECOVERY);
     }
 
     private ReconciliationDecision reconcile(OrderId orderId, Consumer<OrderRecord> candidateFence,
-                                              boolean guardPlacementEvidence) {
+                                              EvidenceMode mode) {
         Objects.requireNonNull(candidateFence);
         var local = orders.find(Objects.requireNonNull(orderId)).orElseThrow(
                 () -> new IllegalArgumentException("Unknown platform order"));
+        boolean requireScopedEvidence = mode == EvidenceMode.SCOPED_RECOVERY;
+        boolean guardPlacementEvidence = requireScopedEvidence
+                || (mode == EvidenceMode.OPERATOR && requiresCompleteFillEvidence(local.command()));
         candidateFence.accept(local);
         var startedAt = clock.instant();
         var orderReceivedAt = startedAt;
@@ -94,7 +103,8 @@ public final class OrderReconciliationService {
             if (local.brokerCorrelationId().isPresent() && broker.correlationId().isPresent()
                     && !local.brokerCorrelationId().equals(broker.correlationId()))
                 return conflict(local, ReconciliationReason.ORDER_IDENTITY_CONFLICT, observedAt);
-            if (!currentOrderEvidence(local, broker, brokerUpdatedAt, orderReceivedAt, observedAt))
+            boolean requireRecentUpdate = requireScopedEvidence || persistedBrokerId == null;
+            if (!currentOrderEvidence(local, broker, brokerUpdatedAt, orderReceivedAt, observedAt, requireRecentUpdate))
                 return conflict(local, ReconciliationReason.ORDER_OBSERVATION_TIME_INVALID, observedAt);
             switch (broker.status()) {
                 case MODIFY_VALIDATION_PENDING, MODIFY_PENDING, TRIGGER_PENDING, UNKNOWN -> {
@@ -181,8 +191,9 @@ public final class OrderReconciliationService {
     }
 
     private static boolean currentOrderEvidence(OrderRecord local, BrokerOrder broker, Instant updatedAt,
-                                                 Instant receivedAt, Instant observedAt) {
-        if (updatedAt == null || !fresh(updatedAt, observedAt)
+                                                 Instant receivedAt, Instant observedAt, boolean requireRecentUpdate) {
+        // A current read may report an older exchange update for an established broker ID.
+        if (updatedAt == null || (requireRecentUpdate && !fresh(updatedAt, observedAt))
                 || !within(updatedAt, broker.orderedAt(), receivedAt)) return false;
 
         var checkpoint = local.brokerOrderId().isEmpty() ? local.updatedAt() : local.createdAt();
@@ -223,6 +234,11 @@ public final class OrderReconciliationService {
         if (price.signum() <= 0) return false;
         return order.limitPrice().map(limit -> order.side() == OrderSide.BUY
                 ? price.compareTo(limit) <= 0 : price.compareTo(limit) >= 0).orElse(true);
+    }
+
+    private static boolean requiresCompleteFillEvidence(PlaceOrder order) {
+        return order.product() == OrderProduct.INTRADAY && order.orderType() == OrderType.LIMIT
+                && order.validity() == OrderValidity.DAY && order.variety() == OrderVariety.REGULAR;
     }
 
     private ReconciliationDecision record(OrderRecord before, OrderRecord after, ReconciliationOutcome outcome,

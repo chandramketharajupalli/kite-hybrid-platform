@@ -108,6 +108,67 @@ class OrderReconciliationServiceTest {
         assertEquals(ReconciliationOutcome.FILLED, service.reconcile(local.id()).outcome());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void operatorCannotSettleAnIntradayLimitFromIncompleteTradeEvidence(boolean duplicatePartialFill) {
+        var local = limitCandidate(OrderSide.BUY, true);
+        var broker = filledObservation(local, Optional.of(EXCHANGE_UPDATED));
+        var partial = fill("trade-partial", local, 1, CANDIDATE_LIMIT, BROKER_ORDERED, Optional.empty());
+        var observed = duplicatePartialFill ? List.of(partial, partial) : List.<BrokerTrade>of();
+        var fixture = new ScopedRecovery(local);
+        var service = fixture.service(broker, () -> observed, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        var result = service.reconcileForOperator(local.id());
+
+        assertEquals(ReconciliationOutcome.CONFLICT, result.outcome());
+        assertEquals(ReconciliationReason.INVALID_FILL_QUANTITY, result.reason());
+        assertEquals(local, fixture.saved());
+        assertEquals(0, fixture.store.lastTrades);
+    }
+
+    @Test
+    void operatorReconcilesAnIntradayLimitPartialFillAndOnlyCancelsTheUnfilledRemainder() {
+        var local = limitCandidate(OrderSide.BUY, true);
+        var partial = fill("trade-partial", local, 1, CANDIDATE_LIMIT, BROKER_ORDERED, Optional.empty());
+        var repo = new Repo(local);
+        var store = new Store(repo);
+        var broker = new AtomicReference<>(limitObservation(local, OrderStatus.PARTIALLY_FILLED, 1, 1, 0,
+                BROKER_ORDERED, Optional.empty(), Optional.of(NOW.minusSeconds(12))));
+        var service = new OrderReconciliationService(repo, () -> List.of(broker.get()),
+                () -> List.of(partial, partial), store, Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry());
+
+        var first = service.reconcileForOperator(local.id());
+        assertEquals(ReconciliationOutcome.PARTIALLY_FILLED, first.outcome());
+        assertEquals(OrderState.PARTIALLY_FILLED, repo.find(local.id()).orElseThrow().state());
+        assertEquals(1, store.lastTrades);
+
+        assertEquals(ReconciliationOutcome.IN_SYNC, service.reconcileForOperator(local.id()).outcome());
+        assertEquals(1, store.stateChanges);
+        assertEquals(1, store.lastTrades);
+
+        broker.set(limitObservation(local, OrderStatus.CANCELLED, 1, 0, 1,
+                BROKER_ORDERED, Optional.empty(), Optional.of(EXCHANGE_UPDATED)));
+        assertEquals(ReconciliationOutcome.BROKER_CANCELLED, service.reconcileForOperator(local.id()).outcome());
+        assertEquals(OrderState.CANCELLED, repo.find(local.id()).orElseThrow().state());
+        assertEquals(2, store.stateChanges);
+        assertEquals(1, store.lastTrades);
+    }
+
+    @Test
+    void operatorNeedsRecentExchangeUpdateToRecoverAnUnattachedBrokerOrder() {
+        var local = limitCandidate(OrderSide.BUY, false);
+        var fixture = new ScopedRecovery(local);
+        var broker = limitObservation(local, OrderStatus.OPEN, 0, 2, 0, BROKER_ORDERED,
+                Optional.empty(), Optional.of(NOW.minusSeconds(12)));
+        var service = fixture.service(broker, List::of, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        var result = service.reconcileForOperator(local.id());
+
+        assertEquals(ReconciliationReason.ORDER_OBSERVATION_TIME_INVALID, result.reason());
+        assertEquals(local, fixture.saved());
+        assertEquals(0, fixture.store.lastTrades);
+    }
+
     @Test void conflictingDuplicateFillsFailClosed() {
         var local = order(OrderState.SUBMITTED, Optional.of("broker-1"));
         var first = new BrokerTrade("t", "broker-1", Optional.empty(), INSTRUMENT, Side.BUY,

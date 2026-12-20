@@ -118,7 +118,7 @@ public final class TrustedOperatorConsole {
                             if (operator.status().permitState() == RuntimeExecutionArming.PermitState.CLAIMED)
                                 throw new IllegalStateException();
                             LoggerFactory.getLogger(TrustedOperatorConsole.class).info("Operator control action=RECONCILE_REQUEST reason=NONE");
-                            output.accept("RECONCILIATION_RESULT " + reconciliation.orElseThrow().reconcile(id).outcome().name());
+                            output.accept("RECONCILIATION_RESULT " + reconciliation.orElseThrow().reconcileForOperator(id).outcome().name());
                         }
                         default -> throw new IllegalArgumentException();
                     }
