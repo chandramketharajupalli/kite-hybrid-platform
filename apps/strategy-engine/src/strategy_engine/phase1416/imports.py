@@ -79,6 +79,10 @@ def publish(path: Path, raw: bytes) -> None:
             or not imported.dataset.series.synthetic
         ):
             raise ValueError("RAW_CANDLE_PERSISTENCE_NOT_AUTHORIZED")
+    _write_once(path, raw)
+
+
+def _write_once(path: Path, raw: bytes) -> None:
     if path.exists():
         if path.read_bytes() != raw:
             raise ValueError("CONTENT_CONFLICT")

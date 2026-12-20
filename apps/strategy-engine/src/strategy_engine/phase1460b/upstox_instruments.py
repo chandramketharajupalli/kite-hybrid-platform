@@ -19,6 +19,7 @@ _ISIN = re.compile(r"IN[A-Z0-9]{9}[0-9]")
 _TOKEN = re.compile(r"[1-9][0-9]{0,9}")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _MAX_MASTER_BYTES = 128 * 1024 * 1024
+_FROZEN_UNIVERSE_SHA256 = "1f5846c7caa4a0d7c265d054b90e292b16f2d1e0159ee87e27281878b2c2e16d"
 
 
 @dataclass(frozen=True)
@@ -155,27 +156,76 @@ def bind_instrument(identity: CashIdentity, master: bytes) -> InstrumentBinding:
     return _MasterIndex.read(master).bind(identity)
 
 
-def bind_frozen_universe(
-    identities: Iterable[CashIdentity], master: bytes
-) -> tuple[InstrumentBinding, ...]:
-    """Require all frozen labels and bind them in canonical order from one master."""
+@dataclass(frozen=True)
+class InstrumentResolution:
+    label: str
+    binding: InstrumentBinding | None
+    reason: str | None
+
+
+def frozen_members() -> tuple[tuple[str, str], ...]:
+    if hashlib.sha256(UNIVERSE.read_bytes()).hexdigest() != _FROZEN_UNIVERSE_SHA256:
+        raise ValueError("CANONICAL_UNIVERSE_REQUIRED")
     members, duplicates = normalize(records(UNIVERSE))
     if duplicates or len(members) != SYMBOL_COUNT:
         raise ValueError("CANONICAL_UNIVERSE_REQUIRED")
+    return tuple((row["symbol"], row["exchange"]) for row in members)
+
+
+def _reviewed_identities(
+    identities: Iterable[CashIdentity], members: tuple[tuple[str, str], ...]
+) -> dict[str, CashIdentity]:
     supplied: dict[str, CashIdentity] = {}
     for identity in identities:
         if identity.label in supplied:
             raise ValueError("UPSTOX_DUPLICATE_FROZEN_LABEL")
         supplied[identity.label] = identity
-    if supplied.keys() != {row["symbol"] for row in members}:
+    if supplied.keys() - {label for label, _ in members}:
         raise ValueError("UPSTOX_FROZEN_LABELS_REQUIRED")
+    return supplied
 
-    ordered: list[CashIdentity] = []
-    for row in members:
-        label = row["symbol"]
-        identity = supplied[label]
-        if identity.exchange != row["exchange"] or identity.trading_symbol != label:
-            raise ValueError("UPSTOX_FROZEN_IDENTITY_MISMATCH:" + label)
-        ordered.append(identity)
+
+def resolve_frozen_universe(
+    identities: Iterable[CashIdentity], master: bytes
+) -> tuple[InstrumentResolution, ...]:
+    """Account for every label in order without guessing missing or changed identities."""
+    members = frozen_members()
+    return _resolve_members(members, _reviewed_identities(identities, members), master)
+
+
+def _resolve_members(
+    members: tuple[tuple[str, str], ...], supplied: dict[str, CashIdentity], master: bytes
+) -> tuple[InstrumentResolution, ...]:
     index = _MasterIndex.read(master)
-    return tuple(index.bind(identity) for identity in ordered)
+    resolved: list[InstrumentResolution] = []
+    for label, exchange in members:
+        identity = supplied.get(label)
+        if identity is None:
+            resolved.append(InstrumentResolution(label, None, "UPSTOX_IDENTITY_REVIEW_MISSING"))
+        elif identity.exchange != exchange or identity.trading_symbol != label:
+            resolved.append(InstrumentResolution(label, None, "UPSTOX_FROZEN_IDENTITY_MISMATCH"))
+        else:
+            try:
+                resolved.append(InstrumentResolution(label, index.bind(identity), None))
+            except ValueError as error:
+                resolved.append(InstrumentResolution(label, None, str(error)))
+    return tuple(resolved)
+
+
+def bind_frozen_universe(
+    identities: Iterable[CashIdentity], master: bytes
+) -> tuple[InstrumentBinding, ...]:
+    """Require a complete exact mapping when the caller cannot handle unresolved labels."""
+    members = frozen_members()
+    supplied = _reviewed_identities(identities, members)
+    if len(supplied) != len(members):
+        raise ValueError("UPSTOX_FROZEN_LABELS_REQUIRED")
+    for label, exchange in members:
+        if supplied[label].exchange != exchange or supplied[label].trading_symbol != label:
+            raise ValueError("UPSTOX_FROZEN_IDENTITY_MISMATCH:" + label)
+    bindings: list[InstrumentBinding] = []
+    for row in _resolve_members(members, supplied, master):
+        if row.binding is None:
+            raise ValueError(row.reason)
+        bindings.append(row.binding)
+    return tuple(bindings)

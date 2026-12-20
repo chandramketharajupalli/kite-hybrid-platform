@@ -14,11 +14,11 @@ from pydantic import SecretStr
 
 from strategy_engine.backtest.dataset import NSE, Calendar, digest
 from strategy_engine.phase14.engine import Candle, Series, Session
-from strategy_engine.phase14.universe import normalize, records
-from strategy_engine.phase1415.hardening import SYMBOL_COUNT, UNIVERSE, family_size
+from strategy_engine.phase1415.hardening import UNIVERSE, family_size
 from strategy_engine.phase1415.research import Dataset, ResearchWindow, standard_window
 from strategy_engine.phase1416.imports import (
     Imported,
+    _write_once,
     canonical,
     external,
     publish,
@@ -26,7 +26,7 @@ from strategy_engine.phase1416.imports import (
     sha,
     unique,
 )
-from strategy_engine.phase1460b.upstox_instruments import InstrumentBinding
+from strategy_engine.phase1460b.upstox_instruments import InstrumentBinding, frozen_members
 
 BASE_URL = "https://api.upstox.com/v3/historical-candle"
 SOURCE = "UPSTOX_V3_MOCK"
@@ -72,9 +72,7 @@ def _window_span(window: ResearchWindow) -> DateRange:
 
 
 def plan_upstox(end: datetime) -> dict[str, object]:
-    members, duplicates = normalize(records(UNIVERSE))
-    if duplicates or len(members) != SYMBOL_COUNT:
-        raise ValueError("CANONICAL_UNIVERSE_REQUIRED")
+    members = frozen_members()
     six, twelve = (standard_window(end, 6), standard_window(end, 12))
     partitions = calendar_months(_window_span(twelve))
     return {
@@ -232,7 +230,7 @@ def _sessions(calendar: Calendar, span: DateRange) -> tuple[tuple[Session, ...],
     return tuple(active), tuple(closed)
 
 
-def _dataset(series: Series, *, version: str, source: str) -> Dataset:
+def _dataset(series: Series, *, version: str, source: str, review: str) -> Dataset:
     if series.quality() != ((), ()):
         raise ValueError("UPSTOX_MISSING_OR_UNEXPECTED_CANDLES")
     return Dataset(
@@ -242,13 +240,29 @@ def _dataset(series: Series, *, version: str, source: str) -> Dataset:
         calendar_version=version,
         calendar_source=source,
         calendar_verified=True,
-        corporate_action_evidence="SYNTHETIC_FIXTURE_ONLY",
+        corporate_action_evidence=review,
         missing_sessions=0,
         duplicate_candles=0,
         out_of_order=0,
         quarantined=False,
         mapping_verified=True,
     )
+
+
+@dataclass(frozen=True)
+class _HistoryScope:
+    synthetic: bool = True
+    retention_until: datetime = MOCK_RETENTION_UNTIL
+    permission_sha256: str = ""
+    review_sha256: str = "SYNTHETIC_FIXTURE_ONLY"
+    auction_starts: tuple[datetime, ...] = ()
+
+    @property
+    def source(self) -> str:
+        return SOURCE if self.synthetic else "UPSTOX_V3_PRIVATE_RESEARCH"
+
+
+_MOCK_SCOPE = _HistoryScope()
 
 
 def _checkpoint(
@@ -258,6 +272,7 @@ def _checkpoint(
     bars: tuple[Candle, ...],
     now: datetime,
     request_hash: str,
+    scope: _HistoryScope,
 ) -> Imported:
     start, end = request.span.bounds()
     sessions, closed = _sessions(calendar, request.span)
@@ -265,11 +280,11 @@ def _checkpoint(
     series = Series(
         symbol=binding.identity.label,
         instrument_token=binding.exchange_token,
-        source=SOURCE,
+        source=scope.source,
         source_hash=raw_hash,
         master_hash=binding.master_sha256,
         calendar_hash=calendar.fingerprint,
-        synthetic=True,
+        synthetic=scope.synthetic,
         as_of=now,
         from_inclusive=start,
         to_exclusive=end,
@@ -280,40 +295,57 @@ def _checkpoint(
     )
     return Imported(
         request_hash=request_hash,
-        source_class="SYNTHETIC_FIXTURE",
+        source_class="SYNTHETIC_FIXTURE" if scope.synthetic else "AUTHORIZED_LOCAL_EXPORT",
         status="READY",
         reasons=(),
         raw_hashes=(raw_hash,),
         calendar_hashes=(calendar.fingerprint,),
-        retention_until=MOCK_RETENTION_UNTIL,
+        retention_until=scope.retention_until,
         symbol=binding.identity.label,
         start=start,
         end=end,
-        dataset=_dataset(series, version=calendar.version, source=calendar.source),
+        dataset=_dataset(
+            series,
+            version=calendar.version,
+            source=calendar.source,
+            review=scope.review_sha256,
+        ),
     )
 
 
-def _load_or_read(
+def _checkpoint_path(
     directory: Path,
     request: CandleRequest,
     calendar: Calendar,
-    read: Callable[[CandleRequest], bytes],
-    now: datetime,
-    pacer: StartPacer,
-) -> Dataset:
-    request_hash = sha(
-        canonical(
+    scope: _HistoryScope,
+) -> Path:
+    fields: dict[str, object] = {
+        "source": scope.source,
+        "policy": USAGE_POLICY,
+        "method": "GET",
+        "url": request.url,
+        "binding": asdict(request.binding),
+        "calendar": calendar.fingerprint,
+    }
+    if scope != _MOCK_SCOPE:
+        fields.update(
             {
-                "source": SOURCE,
-                "policy": USAGE_POLICY,
-                "method": "GET",
-                "url": request.url,
-                "binding": asdict(request.binding),
-                "calendar": calendar.fingerprint,
+                "permission": scope.permission_sha256,
+                "review": scope.review_sha256,
+                "retention_until": scope.retention_until.isoformat(),
+                "auction_starts": [stamp.isoformat() for stamp in scope.auction_starts],
             }
         )
-    )
-    path = directory / f"{request_hash}.json"
+    return directory / f"{sha(canonical(fields))}.json"
+
+
+def _read_checkpoint(
+    path: Path,
+    request: CandleRequest,
+    calendar: Calendar,
+    now: datetime,
+    scope: _HistoryScope,
+) -> Dataset | None:
     if path.with_suffix(".json.pending").exists():
         raise ValueError("UPSTOX_INCOMPLETE_CHECKPOINT")
     if path.exists() or path.is_symlink():
@@ -330,17 +362,52 @@ def _load_or_read(
                 data.series.source_hash,
                 data.series.bars,
                 data.acquired_at,
-                request_hash,
+                path.stem,
+                scope,
             )
         ):
             raise ValueError("UPSTOX_CHECKPOINT_MISMATCH")
         return data
+    return None
+
+
+def _load_or_read(
+    directory: Path,
+    request: CandleRequest,
+    calendar: Calendar,
+    read: Callable[[CandleRequest], bytes],
+    now: datetime,
+    pacer: StartPacer,
+    scope: _HistoryScope = _MOCK_SCOPE,
+    check_private_access: Callable[[], None] | None = None,
+    acquisition_clock: Callable[[], datetime] | None = None,
+) -> Dataset:
+    if not scope.synthetic:
+        if check_private_access is None:
+            raise ValueError("UPSTOX_PRIVATE_ACCESS_REQUIRED")
+        check_private_access()
+    path = _checkpoint_path(directory, request, calendar, scope)
+    previous = _read_checkpoint(path, request, calendar, now, scope)
+    if previous is not None:
+        return previous
 
     pacer.wait()
+    if check_private_access is not None:
+        check_private_access()
     raw = read(request)
-    bars = normalize_candles(raw, request.span)
-    checkpoint = _checkpoint(request, calendar, sha(raw), bars, now, request_hash)
-    publish(path, checkpoint.model_dump_json().encode())
+    recorded_at = acquisition_clock() if acquisition_clock is not None else now
+    if recorded_at.tzinfo != UTC or not now <= recorded_at < scope.retention_until:
+        raise ValueError("UPSTOX_ACQUISITION_TIME_INVALID")
+    excluded = frozenset(scope.auction_starts)
+    bars = tuple(bar for bar in normalize_candles(raw, request.span) if bar.start not in excluded)
+    checkpoint = _checkpoint(request, calendar, sha(raw), bars, recorded_at, path.stem, scope)
+    encoded = checkpoint.model_dump_json().encode()
+    if scope.synthetic:
+        publish(path, encoded)
+    else:
+        assert check_private_access is not None
+        check_private_access()
+        _write_once(path, encoded)
     assert checkpoint.dataset is not None
     return checkpoint.dataset
 
@@ -351,12 +418,13 @@ class History:
 
     def dataset(self, window: ResearchWindow) -> Dataset:
         """Select the shared monthly bars for an existing frozen research window."""
-        selected = tuple(
-            chunk.series
+        included = tuple(
+            chunk
             for chunk in self.chunks
             if chunk.series.from_inclusive >= window.start
             and chunk.series.to_exclusive <= window.end
         )
+        selected = tuple(chunk.series for chunk in included)
         previous = window.start
         for chunk in selected:
             if chunk.from_inclusive != previous:
@@ -366,8 +434,8 @@ class History:
             raise ValueError("UPSTOX_INCOMPLETE_RESEARCH_WINDOW")
         first = selected[0]
         if any(
-            not chunk.synthetic
-            or chunk.source != SOURCE
+            chunk.synthetic != first.synthetic
+            or chunk.source != first.source
             or chunk.master_hash != first.master_hash
             or chunk.symbol != first.symbol
             or chunk.instrument_token != first.instrument_token
@@ -377,11 +445,11 @@ class History:
         combined = Series(
             symbol=first.symbol,
             instrument_token=first.instrument_token,
-            source=SOURCE,
+            source=first.source,
             source_hash=sha(canonical([chunk.source_hash for chunk in selected])),
             master_hash=first.master_hash,
             calendar_hash=sha(canonical([chunk.calendar_hash for chunk in selected])),
-            synthetic=True,
+            synthetic=first.synthetic,
             as_of=max(chunk.as_of for chunk in selected),
             from_inclusive=window.start,
             to_exclusive=window.end,
@@ -390,7 +458,14 @@ class History:
             non_trading_days=tuple(day for chunk in selected for day in chunk.non_trading_days),
             bars=tuple(bar for chunk in selected for bar in chunk.bars),
         )
-        return _dataset(combined, version="UPSTOX_V3_MOCK_MONTHS_V1", source=SOURCE)
+        reviews = [chunk.corporate_action_evidence for chunk in included]
+        mock_fixture = first.synthetic and set(reviews) == {"SYNTHETIC_FIXTURE_ONLY"}
+        return _dataset(
+            combined,
+            version="UPSTOX_V3_MOCK_MONTHS_V1" if mock_fixture else "UPSTOX_V3_MONTHS_V1",
+            source=first.source,
+            review="SYNTHETIC_FIXTURE_ONLY" if mock_fixture else sha(canonical(reviews)),
+        )
 
 
 def acquire_mock_history(
