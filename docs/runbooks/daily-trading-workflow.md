@@ -1,0 +1,71 @@
+# Daily intraday workflow
+
+Upstox Historical Candle API V3 supplies the private research corpus. Python
+evaluates S01–S06 and emits signals. Java owns the Kite session, account and
+instrument checks, risk admission, orders, fills and reconciliation. Use the
+existing PostgreSQL state and Windows runtime. Research credentials and raw
+historical data stay in the private research environment.
+
+## Before the session
+
+1. Confirm the exact trading date and approved exchange calendar, including the
+   instrument's continuous-session close. Keep the runtime halted if the date,
+   opening ledger, prior close proof or unresolved reconciliation is uncertain.
+2. Use the established Windows startup procedure for the reviewed local runtime.
+   Run the daily preflight in PowerShell 7. It reads existing state from the already
+   running loopback application. A deployment exposing only base health will
+   return `HOLD` when the next status observation is unavailable.
+
+   ```powershell
+   .\scripts\Test-DailyTradingPreflight.ps1 -ObserveLocal
+   ```
+
+   The script reads application readiness, PAPER halt state and Java's existing
+   Kite authentication status once each, in that order. It stops at the first
+   blocking stage. `PAPER_PREFLIGHT_OK` and exit 0 mean these observations
+   support proceeding to PAPER review. `HOLD` and exit 2 identify the blocking
+   stage. Neither result authorizes orders or changes runtime state.
+3. For `OWNER_INTERACTIVE_LOGIN_REQUIRED`, use the established owner-driven
+   [Kite login flow](../../README.md#kite-authentication) in the reviewed
+   application. Keep the same registered callback and browser throughout the
+   interactive login. Review `KITE_INITIALIZATION_PENDING` in that Java
+   process before accepting its instrument registry. A different process's
+   diagnostic session or an earlier successful login is insufficient.
+4. Confirm the approved stock-wise qualification evidence and its exact
+   universe, strategy, window and provenance. Hold live decisions while the
+   genuine corpus, applicable data-use clearance, report approval, broker
+   compliance or production runtime acceptance is outstanding. Synthetic
+   results support PAPER review only.
+
+## During the session
+
+Check fresh market evidence, current account capacity and reconciliation before
+the existing Java risk and order gates admit a candidate. Use the documented
+[local order workflow](order-command-local.md) and retain bounded order,
+decision and fill evidence. Keep PAPER during rehearsal. A halt, stale or
+mismatched evidence, unresolved order status or lost broker acknowledgement
+requires review through the existing lifecycle and
+[reconciliation procedure](order-reconciliation.md). Preserve partial fills
+and resolve open exposure before reopening the gate.
+
+## Close and rollover
+
+Use the reviewed session schedule to stop new entries, cancel pending entries,
+and confirm actual reducing fills for owned positions. Verify the reconciled
+ledger, zero reservations or remaining inventory, and the dated close proof
+before rollover. Unresolved EOD or conflicting broker evidence requires review
+through the existing workflow. Keep the following session halted until its
+separate account and risk recovery checks pass.
+
+## Offline verification
+
+```powershell
+.\scripts\Test-DailyTradingPreflight.Tests.ps1
+```
+
+The tests inject responses for the existing Java endpoints. They exercise the
+passive check order, safe PAPER hold, missing or malformed observations, and the
+interactive login and initialization handoffs. They use no local service or
+provider. Durability, permitted production order types, account/session limits,
+market-data freshness and completed live operational acceptance remain separate
+release evidence.
