@@ -27,7 +27,10 @@ import java.util.UUID;
 
 /** Explicit in-process composition for one Java-reviewed intraday LIMIT candidate. */
 public final class CandidateOrderLifecycle {
-    public enum Operation { PLACE, MODIFY, CANCEL, RECONCILE_PLACEMENT, RECONCILE_MUTATION }
+    public enum Operation {
+        PLACE, MODIFY, CANCEL, RECONCILE_PLACEMENT, RECONCILE_MUTATION,
+        RECONCILE_PROTECTIVE_EXIT, READ_PROTECTIVE_EXIT
+    }
 
     public record Candidate(UUID accountId, UUID sessionId, OrderId orderId, PlaceOrder initialTerms) {
         public Candidate {
@@ -69,41 +72,35 @@ public final class CandidateOrderLifecycle {
     }
 
     private final Candidate candidate;
-    private final OrderRepository orders;
-    private final ExecutionSession session;
-    private final AccountApprovals approvals;
+    private final CandidateOrderScope scope;
     private final OperatorExecutionService placement;
     private final OrderReconciliationService placementReconciliation;
     private final OrderMutationService mutations;
     private final OrderMutationReconciler mutationReconciliation;
-    private final Clock clock;
 
     public CandidateOrderLifecycle(Candidate candidate, OrderRepository orders, ExecutionSession session,
                                    AccountApprovals approvals, OperatorExecutionService placement,
                                    OrderReconciliationService placementReconciliation, OrderMutationService mutations,
                                    OrderMutationReconciler mutationReconciliation, Clock clock) {
         this.candidate = Objects.requireNonNull(candidate);
-        this.orders = Objects.requireNonNull(orders);
-        this.session = Objects.requireNonNull(session);
-        this.approvals = Objects.requireNonNull(approvals);
+        this.scope = new CandidateOrderScope(candidate, orders, session, approvals, clock);
         this.placement = Objects.requireNonNull(placement);
         this.placementReconciliation = Objects.requireNonNull(placementReconciliation);
         this.mutations = Objects.requireNonNull(mutations);
         this.mutationReconciliation = Objects.requireNonNull(mutationReconciliation);
-        this.clock = Objects.requireNonNull(clock);
     }
 
     /** Submit the exact persisted, separately armed candidate, or return its committed placement state. */
     public OrderRecord place() {
-        var order = current();
+        var order = scope.current();
         var command = Optional.<OrderCommand>of(candidate.initialTerms());
-        authorize(order, Operation.PLACE, command);
+        scope.authorize(order, Operation.PLACE, command);
         return switch (order.state()) {
             case RISK_APPROVED -> {
                 if (!order.command().equals(candidate.initialTerms())) throw denied("CANDIDATE_TERMS_CHANGED");
                 yield placement.execute(candidate.orderId(), approved -> {
-                    requireSameOrder(order, approved);
-                    authorize(approved, Operation.PLACE, command);
+                    CandidateOrderScope.requireSameOrder(order, approved);
+                    scope.authorize(approved, Operation.PLACE, command);
                 });
             }
             case SUBMITTING, SUBMITTED, ACKNOWLEDGED, OPEN, PARTIALLY_FILLED, FILLED, CANCEL_PENDING, CANCELLED, FAILED -> order;
@@ -116,86 +113,26 @@ public final class CandidateOrderLifecycle {
     }
 
     public ReconciliationDecision reconcilePlacement() {
-        requireSession();
+        scope.requireSession();
         return placementReconciliation.reconcile(candidate.orderId(), order -> {
             if (order.state() != OrderState.SUBMITTING && order.state() != OrderState.SUBMITTED
                     && order.state() != OrderState.ACKNOWLEDGED) throw denied("CANDIDATE_PLACEMENT_NOT_PENDING");
-            authorize(order, Operation.RECONCILE_PLACEMENT, Optional.empty());
+            scope.authorize(order, Operation.RECONCILE_PLACEMENT, Optional.empty());
         });
     }
 
     public Attempt modify(ModifyOrder command) {
-        requireCandidate(command.orderId());
-        var request = Optional.<OrderCommand>of(command);
-        var before = current();
-        authorize(before, Operation.MODIFY, request);
-        return mutations.modify(command, order -> {
-            requireSameOrder(before, order);
-            authorize(order, Operation.MODIFY, request);
-        });
+        return scope.modify(mutations, command);
     }
 
     public Attempt cancel(CancelOrder command) {
-        requireCandidate(command.orderId());
-        var request = Optional.<OrderCommand>of(command);
-        var before = current();
-        authorize(before, Operation.CANCEL, request);
-        return mutations.cancel(command, order -> {
-            requireSameOrder(before, order);
-            authorize(order, Operation.CANCEL, request);
-        });
+        return scope.cancel(mutations, command);
     }
 
     public Attempt reconcileMutation(String key, OrderMutationReconciler.Observation evidence) {
-        authorize(current(), Operation.RECONCILE_MUTATION, Optional.empty());
+        scope.authorize(scope.current(), Operation.RECONCILE_MUTATION, Optional.empty());
         return mutationReconciliation.reconcile(candidate.orderId(), key, evidence,
-                order -> authorize(order, Operation.RECONCILE_MUTATION, Optional.empty()));
-    }
-
-    private OrderRecord current() {
-        requireSession();
-        return orders.find(candidate.orderId()).orElseThrow(() -> denied("CANDIDATE_ORDER_NOT_FOUND"));
-    }
-
-    private void authorize(OrderRecord order, Operation operation, Optional<OrderCommand> command) {
-        requireCandidate(order.id());
-        var initial = candidate.initialTerms();
-        var stored = order.command();
-        if (!stored.idempotencyKey().equals(initial.idempotencyKey()) || !stored.instrumentId().equals(initial.instrumentId())
-                || stored.side() != initial.side() || stored.product() != initial.product()
-                || stored.orderType() != initial.orderType() || stored.validity() != initial.validity()
-                || stored.variety() != initial.variety()) throw denied("CANDIDATE_SCOPE_CHANGED");
-        requireSession();
-
-        var request = new AccountRequest(candidate, order, operation, command);
-        AccountApproval approval;
-        try {
-            approval = approvals.approve(request).orElseThrow();
-        } catch (RuntimeException unavailable) {
-            throw denied("CANDIDATE_ACCOUNT_APPROVAL_UNAVAILABLE");
-        }
-        var now = clock.instant();
-        if (!approval.request().equals(request) || approval.observedAt().isBefore(order.updatedAt())
-                || approval.observedAt().isAfter(now) || !now.isBefore(approval.expiresAt()))
-            throw denied("CANDIDATE_ACCOUNT_APPROVAL_INVALID");
-        requireSession();
-    }
-
-    private void requireCandidate(OrderId orderId) {
-        if (!candidate.orderId().equals(orderId)) throw denied("CANDIDATE_ORDER_MISMATCH");
-    }
-
-    private static void requireSameOrder(OrderRecord expected, OrderRecord current) {
-        if (!expected.equals(current)) throw denied("CANDIDATE_ORDER_VERSION_CHANGED");
-    }
-
-    private void requireSession() {
-        try {
-            if (session.executionIdentity().filter(candidate.sessionId()::equals).isPresent()) return;
-        } catch (RuntimeException unavailable) {
-            throw denied("CANDIDATE_SESSION_UNAVAILABLE");
-        }
-        throw denied("CANDIDATE_SESSION_CHANGED");
+                order -> scope.authorize(order, Operation.RECONCILE_MUTATION, Optional.empty()));
     }
 
     private static OrderCommandValidationException denied(String reason) {

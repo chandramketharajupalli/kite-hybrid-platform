@@ -59,11 +59,12 @@ public final class ProtectiveExitReconciler {
         return store.reconcile(position, attempt -> inspect(position, attempt, observation));
     }
 
-    private Optional<ConfirmedFills> inspect(PositionKey position, Attempt attempt, Observation observation) {
+    Optional<ConfirmedFills> inspect(PositionKey position, Attempt attempt, Observation observation) {
         var reduction = attempt.reduction();
         var order = observation.order();
         var updatedAt = order.exchangeUpdatedAt().orElse(null);
-        if (!reduction.position().equals(position) || !reduction.sessionId().equals(observation.sessionId())
+        if (!position.accountId().equals(observation.accountId()) || !reduction.position().equals(position)
+                || !reduction.sessionId().equals(observation.sessionId())
                 || !current(observation) || updatedAt == null || updatedAt.isBefore(order.orderedAt())
                 || updatedAt.isAfter(observation.observedAt()) || order.orderedAt().isBefore(attempt.startedAt())
                 || !order.orderedAt().atZone(TradingCalendar.NSE_ZONE).toLocalDate().equals(position.tradingDate())

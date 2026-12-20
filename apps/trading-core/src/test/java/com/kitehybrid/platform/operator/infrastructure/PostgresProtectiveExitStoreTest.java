@@ -1,5 +1,6 @@
 package com.kitehybrid.platform.operator.infrastructure;
 
+import com.kitehybrid.platform.operator.application.GuardedProtectiveExitStore.Link;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Window;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
@@ -8,6 +9,14 @@ import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Attempt;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.ConfirmedFills;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Fill;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Reconciliation;
+import com.kitehybrid.platform.order.domain.OrderRecord;
+import com.kitehybrid.platform.order.domain.OrderState;
+import com.kitehybrid.platform.order.domain.command.OrderProduct;
+import com.kitehybrid.platform.order.domain.command.OrderSide;
+import com.kitehybrid.platform.order.domain.command.OrderType;
+import com.kitehybrid.platform.order.domain.command.OrderValidity;
+import com.kitehybrid.platform.order.domain.command.OrderVariety;
+import com.kitehybrid.platform.order.domain.command.PlaceOrder;
 import com.kitehybrid.platform.shared.domain.BrokerCorrelationId;
 import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
@@ -19,6 +28,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,6 +40,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -71,6 +82,15 @@ class PostgresProtectiveExitStoreTest {
     private static final String BEGIN = "UPDATE trading.protective_exit_claims SET correlation=";
     private static final String INSERT_FILL = "INSERT INTO trading.protective_exit_fills";
     private static final String CONFIRM = "UPDATE trading.protective_exit_claims SET broker_order_id=";
+    private static final String UPDATE_ORDER = "UPDATE trading.orders SET state=";
+    private static final OrderId EXIT = new OrderId(new UUID(0, 5));
+    private static final OrderRecord GUARDED_ENTRY = new OrderRecord(ENTRY, command("mock-protective-entry", OrderSide.BUY),
+            OrderState.FILLED, Optional.of("mock-entry-order"), Optional.of(new BrokerCorrelationId("0123456789abcdef0124")),
+            Optional.empty(), STARTED.minusSeconds(3), STARTED.minusSeconds(1), OWNED.entryVersion());
+    private static final OrderRecord GUARDED_EXIT = new OrderRecord(EXIT, command("mock-protective-exit", OrderSide.SELL),
+            OrderState.SUBMITTING, Optional.empty(), Optional.of(CORRELATION), Optional.empty(), STARTED, STARTED, 3);
+    private static final Link GUARDED_LINK = new Link(POSITION, GUARDED_ENTRY, SESSION, EXIT);
+    private static final ConfirmedFills PARTIAL = new ConfirmedFills(EXIT_ORDER, FIRST.filledAt(), List.of(FIRST));
 
     @Test
     void positionUniquenessKeepsTheFirstClaimAcrossRestartsAndChangedTerms() throws Exception {
@@ -254,6 +274,136 @@ class PostgresProtectiveExitStoreTest {
         verify(db.connection, never()).commit();
     }
 
+    @Test
+    void guardedPartialAndFullFillsAdvanceTheCanonicalExitAndReduceOnlyTheScopedPortfolio() throws Exception {
+        var db = new Fixture();
+        var guarded = db.guardedStore();
+        db.installClaim(true, Optional.empty());
+        db.installOrders(GUARDED_ENTRY, GUARDED_EXIT);
+        db.allowGuardedWrites();
+
+        assertEquals(Reconciliation.APPLIED, guarded.reconcileGuarded(GUARDED_LINK, before -> {
+            assertEquals(3L, before.remainingUnits());
+            assertEquals(GUARDED_EXIT, before.exitOrder());
+            return Optional.of(PARTIAL);
+        }));
+
+        var firstWrite = ArgumentCaptor.forClass(Object[].class);
+        var ordered = inOrder(db.connection, db.jdbc);
+        ordered.verify(db.connection).setAutoCommit(false);
+        ordered.verify(db.jdbc).query(contains("FROM trading.protective_exit_claims WHERE account_id=? AND instrument_id=? AND trading_date=? FOR UPDATE"),
+                ArgumentMatchers.<RowMapper<Object>>any(),
+                eq(ACCOUNT), eq(INSTRUMENT.value()), eq(DATE));
+        ordered.verify(db.jdbc).query(contains("SELECT order_id FROM trading.orders WHERE order_id=? FOR UPDATE"),
+                ArgumentMatchers.<RowMapper<UUID>>any(), eq(ENTRY.value()));
+        ordered.verify(db.jdbc).query(contains("SELECT order_id FROM trading.orders WHERE order_id=? FOR UPDATE"),
+                ArgumentMatchers.<RowMapper<UUID>>any(), eq(EXIT.value()));
+        ordered.verify(db.jdbc).update(contains(CONFIRM), any(Object[].class));
+        ordered.verify(db.jdbc).update(contains(INSERT_FILL), any(Object[].class));
+        ordered.verify(db.jdbc).update(contains(UPDATE_ORDER), firstWrite.capture());
+        ordered.verify(db.connection).commit();
+        assertEquals(Arrays.asList(OrderState.PARTIALLY_FILLED.name(), EXIT_ORDER, null, Timestamp.from(FIRST.filledAt()),
+                4L, EXIT.value(), 3L), Arrays.asList(firstWrite.getValue()));
+
+        var partialOrder = GUARDED_EXIT.reconcileTo(OrderState.PARTIALLY_FILLED, EXIT_ORDER, FIRST.filledAt());
+        db.installClaim(true, Optional.of(PARTIAL));
+        db.installOrders(GUARDED_ENTRY, partialOrder);
+        assertEquals(Reconciliation.REPLAY, guarded.reconcileGuarded(GUARDED_LINK, before -> Optional.of(PARTIAL)));
+        verify(db.jdbc, never()).update(anyString(), any(Object[].class));
+        clearInvocations(db.jdbc, db.connection);
+
+        assertEquals(Reconciliation.APPLIED, guarded.reconcileGuarded(GUARDED_LINK, before -> {
+            assertEquals(2L, before.remainingUnits());
+            assertEquals(partialOrder, before.exitOrder());
+            return Optional.of(CONFIRMED);
+        }));
+        var additionalFill = ArgumentCaptor.forClass(Object[].class);
+        verify(db.jdbc).update(contains(INSERT_FILL), additionalFill.capture());
+        assertEquals(List.of(ACCOUNT, INSTRUMENT.value(), DATE, SECOND.tradeId(), SECOND.quantity(), SECOND.price(),
+                Timestamp.from(SECOND.filledAt())), List.of(additionalFill.getValue()));
+        var finalWrite = ArgumentCaptor.forClass(Object[].class);
+        verify(db.jdbc).update(contains(UPDATE_ORDER), finalWrite.capture());
+        assertEquals(Arrays.asList(OrderState.FILLED.name(), EXIT_ORDER, null, Timestamp.from(UPDATED),
+                5L, EXIT.value(), 4L), Arrays.asList(finalWrite.getValue()));
+
+        var finalOrder = partialOrder.reconcileTo(OrderState.FILLED, EXIT_ORDER, UPDATED);
+        db.installClaim(true, Optional.of(CONFIRMED));
+        db.installOrders(GUARDED_ENTRY, finalOrder);
+        var flat = guarded.readGuarded(GUARDED_LINK).orElseThrow();
+        assertEquals(0L, flat.remainingUnits());
+        assertEquals(finalOrder, flat.exitOrder());
+        assertEquals(GUARDED_ENTRY, flat.link().entry());
+        verify(db.connection).setReadOnly(true);
+        verify(db.connection).setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+        verify(db.jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void guardedOrderCompareAndSetFailureRollsBackClaimAndFillWrites() throws Exception {
+        var db = new Fixture();
+        db.installClaim(true, Optional.empty());
+        db.installOrders(GUARDED_ENTRY, GUARDED_EXIT);
+        db.allowGuardedWrites();
+        when(db.jdbc.update(contains(UPDATE_ORDER), any(Object[].class))).thenReturn(0);
+
+        assertThrows(IllegalStateException.class,
+                () -> db.guardedStore().reconcileGuarded(GUARDED_LINK, before -> Optional.of(PARTIAL)));
+
+        var ordered = inOrder(db.jdbc, db.connection);
+        ordered.verify(db.jdbc).update(contains(CONFIRM), any(Object[].class));
+        ordered.verify(db.jdbc).update(contains(INSERT_FILL), any(Object[].class));
+        ordered.verify(db.jdbc).update(contains(UPDATE_ORDER), any(Object[].class));
+        ordered.verify(db.connection).rollback();
+        verify(db.connection, never()).commit();
+    }
+
+    @Test
+    void guardedReplayAndDisabledAdaptersNeverWrite() throws Exception {
+        var db = new Fixture();
+        var filled = GUARDED_EXIT.reconcileTo(OrderState.FILLED, EXIT_ORDER, UPDATED);
+        db.installClaim(true, Optional.of(CONFIRMED));
+        db.installOrders(GUARDED_ENTRY, filled);
+        var unavailable = mock(Runnable.class);
+
+        assertEquals(Reconciliation.REPLAY, db.guardedStore().reconcileGuarded(GUARDED_LINK, before -> {
+            assertEquals(0L, before.remainingUnits());
+            return Optional.of(CONFIRMED);
+        }));
+        assertEquals(Reconciliation.IGNORED, db.store().reconcileGuarded(GUARDED_LINK, before -> {
+            unavailable.run();
+            return Optional.of(CONFIRMED);
+        }));
+        assertEquals(Reconciliation.IGNORED, db.guardedStore().reconcile(POSITION, before -> {
+            unavailable.run();
+            return Optional.of(CONFIRMED);
+        }));
+        assertEquals(Optional.empty(), db.store().readGuarded(GUARDED_LINK));
+        verifyNoInteractions(unavailable);
+        verify(db.jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    @Test
+    void mismatchedCanonicalOrderAfterAStandaloneFillIsNeverAdvanced() throws Exception {
+        var db = new Fixture();
+        db.installClaim(true, Optional.of(PARTIAL));
+        db.installOrders(GUARDED_ENTRY, GUARDED_EXIT);
+        var inspect = mock(Runnable.class);
+        var guarded = db.guardedStore();
+
+        assertEquals(Reconciliation.IGNORED, guarded.reconcileGuarded(GUARDED_LINK, before -> {
+            inspect.run();
+            return Optional.of(CONFIRMED);
+        }));
+        assertEquals(Optional.empty(), guarded.readGuarded(GUARDED_LINK));
+        verifyNoInteractions(inspect);
+        verify(db.jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+    private static PlaceOrder command(String key, OrderSide side) {
+        return new PlaceOrder(key, INSTRUMENT, side, OWNED.quantity(), OrderType.LIMIT, OrderProduct.INTRADAY,
+                OrderValidity.DAY, Optional.of(BigDecimal.valueOf(100)), Optional.empty(), 0, OrderVariety.REGULAR);
+    }
+
     private static String flatten(String sql) {
         return sql.replaceAll("\\s+", " ").strip();
     }
@@ -271,6 +421,31 @@ class PostgresProtectiveExitStoreTest {
 
         private PostgresProtectiveExitStore store() {
             return new PostgresProtectiveExitStore(jdbc);
+        }
+
+        private PostgresProtectiveExitStore guardedStore() {
+            return PostgresProtectiveExitStore.forGuardedOrders(jdbc);
+        }
+
+        private void installOrders(OrderRecord entry, OrderRecord exit) {
+            when(jdbc.query(eq("SELECT order_id FROM trading.orders WHERE order_id=? FOR UPDATE"),
+                    ArgumentMatchers.<RowMapper<UUID>>any(), eq(entry.id().value()))).thenReturn(List.of(entry.id().value()));
+            when(jdbc.query(eq("SELECT order_id FROM trading.orders WHERE order_id=? FOR UPDATE"),
+                    ArgumentMatchers.<RowMapper<UUID>>any(), eq(exit.id().value()))).thenReturn(List.of(exit.id().value()));
+            when(jdbc.query(eq("SELECT * FROM trading.orders WHERE order_id=?"), ArgumentMatchers.<RowMapper<OrderRecord>>any(),
+                    eq(entry.id().value()))).thenReturn(List.of(entry));
+            when(jdbc.query(eq("SELECT * FROM trading.orders WHERE order_id=?"), ArgumentMatchers.<RowMapper<OrderRecord>>any(),
+                    eq(exit.id().value()))).thenReturn(List.of(exit));
+        }
+
+        private void allowGuardedWrites() {
+            for (var operation : List.of(CONFIRM, INSERT_FILL, UPDATE_ORDER)) {
+                when(jdbc.update(contains(operation), any(Object[].class))).thenAnswer(invocation -> {
+                    assertTrue(TransactionSynchronizationManager.isActualTransactionActive());
+                    assertTrue(TransactionSynchronizationManager.hasResource(dataSource));
+                    return 1;
+                });
+            }
         }
 
         private void installClaim(boolean begun, Optional<ConfirmedFills> confirmed) throws SQLException {
@@ -296,7 +471,7 @@ class PostgresProtectiveExitStoreTest {
                 when(row.getString("broker_order_id")).thenReturn(confirmed.get().brokerOrderId());
                 when(row.getTimestamp("exchange_updated_at")).thenReturn(Timestamp.from(confirmed.get().exchangeUpdatedAt()));
             }
-            when(jdbc.query(contains("FOR UPDATE"), ArgumentMatchers.<RowMapper<Object>>any(),
+            when(jdbc.query(contains("FROM trading.protective_exit_claims"), ArgumentMatchers.<RowMapper<Object>>any(),
                     eq(ACCOUNT), eq(INSTRUMENT.value()), eq(DATE))).thenAnswer(invocation ->
                             List.of(invocation.<RowMapper<Object>>getArgument(1).mapRow(row, 0)));
             if (confirmed.isPresent()) {

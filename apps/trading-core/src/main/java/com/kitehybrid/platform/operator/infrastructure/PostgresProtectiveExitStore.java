@@ -1,10 +1,12 @@
 package com.kitehybrid.platform.operator.infrastructure;
 
+import com.kitehybrid.platform.operator.application.GuardedProtectiveExitStore;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Window;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Reduction;
-import com.kitehybrid.platform.operator.application.ProtectiveExitStore;
+import com.kitehybrid.platform.order.domain.OrderRecord;
+import com.kitehybrid.platform.order.infrastructure.PostgresOrderRepository;
 import com.kitehybrid.platform.shared.domain.BrokerCorrelationId;
 import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
 import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
@@ -23,11 +25,12 @@ import java.util.function.Function;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Isolated PostgreSQL claims and atomic reconciliation of correlated reducing-only fills. */
-public final class PostgresProtectiveExitStore implements ProtectiveExitStore {
+public final class PostgresProtectiveExitStore implements GuardedProtectiveExitStore {
     private static final String POSITION = "account_id=? AND instrument_id=? AND trading_date=?";
     private static final String ELIGIBLE_ENTRY = """
             entry.order_id=? AND entry.instrument_id=? AND entry.version=?
@@ -43,12 +46,31 @@ public final class PostgresProtectiveExitStore implements ProtectiveExitStore {
     private final JdbcTemplate jdbc;
     private final DataSource dataSource;
     private final TransactionTemplate transaction;
+    private final TransactionTemplate reads;
+    private final PostgresOrderRepository orders;
+    private final boolean guardedOrders;
 
     public PostgresProtectiveExitStore(JdbcTemplate jdbc) {
+        this(jdbc, false);
+    }
+
+    /** Require exact platform order linkage for every fill posted through this instance. */
+    public static PostgresProtectiveExitStore forGuardedOrders(JdbcTemplate jdbc) {
+        return new PostgresProtectiveExitStore(jdbc, true);
+    }
+
+    private PostgresProtectiveExitStore(JdbcTemplate jdbc, boolean guardedOrders) {
         this.jdbc = Objects.requireNonNull(jdbc);
+        this.guardedOrders = guardedOrders;
         dataSource = Objects.requireNonNull(jdbc.getDataSource());
-        transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        var manager = new DataSourceTransactionManager(dataSource);
+        transaction = new TransactionTemplate(manager);
         transaction.setTimeout(10);
+        reads = new TransactionTemplate(manager);
+        reads.setReadOnly(true);
+        reads.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        reads.setTimeout(10);
+        orders = new PostgresOrderRepository(jdbc);
     }
 
     @Override
@@ -110,23 +132,77 @@ public final class PostgresProtectiveExitStore implements ProtectiveExitStore {
 
     @Override
     public Reconciliation reconcile(PositionKey position, Function<Attempt, Optional<ConfirmedFills>> inspect) {
+        if (guardedOrders) return Reconciliation.IGNORED;
         requireIndependentTransaction();
         Objects.requireNonNull(inspect);
         return Objects.requireNonNull(transaction.execute(status -> {
             jdbc.execute("SET LOCAL lock_timeout = '5s'");
-            var locked = jdbc.query("SELECT * FROM trading.protective_exit_claims WHERE " + POSITION + " FOR UPDATE",
-                    this::mapClaim, position.accountId(), position.instrumentId().value(), position.tradingDate());
-            if (locked.isEmpty() || locked.getFirst().correlation() == null) return Reconciliation.IGNORED;
-            var claim = locked.getFirst();
-            var prior = Optional.ofNullable(claim.brokerOrderId()).map(id ->
-                    new ConfirmedFills(id, claim.exchangeUpdatedAt(), readFills(position)));
-            var attempt = new Attempt(claim.reduction(), new BrokerCorrelationId(claim.correlation()),
-                    claim.startedAt(), prior);
-            return inspect.apply(attempt).map(next -> apply(position, attempt, next)).orElse(Reconciliation.IGNORED);
+            return readAttempt(position, true).flatMap(attempt -> inspect.apply(attempt)
+                    .map(next -> apply(position, attempt, next, () -> {}))).orElse(Reconciliation.IGNORED);
         }));
     }
 
-    private Reconciliation apply(PositionKey position, Attempt attempt, ConfirmedFills next) {
+    @Override
+    public Reconciliation reconcileGuarded(Link link, Function<Snapshot, Optional<ConfirmedFills>> inspect) {
+        if (!guardedOrders) return Reconciliation.IGNORED;
+        requireIndependentTransaction();
+        Objects.requireNonNull(link);
+        Objects.requireNonNull(inspect);
+        return Objects.requireNonNull(transaction.execute(status -> {
+            jdbc.execute("SET LOCAL lock_timeout = '5s'");
+            return readSnapshot(link, true).flatMap(snapshot -> inspect.apply(snapshot)
+                    .map(next -> apply(link.position(), snapshot.attempt(), next, () -> {
+                        if (!orders.compareAndSet(snapshot.exitOrder(), snapshot.advance(next))) {
+                            throw new IllegalStateException("Protective exit order update lost optimistic lock");
+                        }
+                    }))).orElse(Reconciliation.IGNORED);
+        }));
+    }
+
+    @Override
+    public Optional<Snapshot> readGuarded(Link link) {
+        if (!guardedOrders) return Optional.empty();
+        requireIndependentTransaction();
+        Objects.requireNonNull(link);
+        return Objects.requireNonNull(reads.execute(status -> readSnapshot(link, false)));
+    }
+
+    private Optional<Snapshot> readSnapshot(Link link, boolean lockRows) {
+        var attempt = readAttempt(link.position(), lockRows);
+        if (attempt.isEmpty() || lockOrReadOrder(link.entry().id(), lockRows).filter(link.entry()::equals).isEmpty()) {
+            return Optional.empty();
+        }
+        var exit = lockOrReadOrder(link.exitOrderId(), lockRows);
+        if (exit.isEmpty()) return Optional.empty();
+        try {
+            return Optional.of(new Snapshot(link, attempt.orElseThrow(), exit.orElseThrow()));
+        } catch (IllegalArgumentException inconsistent) {
+            return Optional.empty();
+        }
+    }
+
+    private Optional<OrderRecord> lockOrReadOrder(OrderId orderId, boolean lockRow) {
+        if (lockRow) {
+            var locked = jdbc.query("SELECT order_id FROM trading.orders WHERE order_id=? FOR UPDATE",
+                    (row, ignored) -> row.getObject("order_id", UUID.class), orderId.value());
+            if (locked.size() != 1 || !orderId.value().equals(locked.getFirst())) return Optional.empty();
+        }
+        return orders.find(orderId);
+    }
+
+    private Optional<Attempt> readAttempt(PositionKey position, boolean lockRow) {
+        var rows = jdbc.query("SELECT * FROM trading.protective_exit_claims WHERE " + POSITION
+                + (lockRow ? " FOR UPDATE" : ""), this::mapClaim,
+                position.accountId(), position.instrumentId().value(), position.tradingDate());
+        if (rows.isEmpty() || rows.getFirst().correlation() == null) return Optional.empty();
+        var claim = rows.getFirst();
+        var confirmed = Optional.ofNullable(claim.brokerOrderId()).map(id ->
+                new ConfirmedFills(id, claim.exchangeUpdatedAt(), readFills(position)));
+        return Optional.of(new Attempt(claim.reduction(), new BrokerCorrelationId(claim.correlation()),
+                claim.startedAt(), confirmed));
+    }
+
+    private Reconciliation apply(PositionKey position, Attempt attempt, ConfirmedFills next, Runnable advanceOrder) {
         var previous = attempt.confirmed().orElse(null);
         if (next.equals(previous)) return Reconciliation.REPLAY;
         if (!validCumulative(attempt, next) || (previous != null
@@ -152,6 +228,7 @@ public final class PostgresProtectiveExitStore implements ProtectiveExitStore {
                     """, position.accountId(), position.instrumentId().value(), position.tradingDate(),
                     fill.tradeId(), fill.quantity(), fill.price(), timestamp(fill.filledAt())));
         }
+        advanceOrder.run();
         return Reconciliation.APPLIED;
     }
 
