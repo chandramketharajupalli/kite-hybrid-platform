@@ -132,6 +132,16 @@ reuses the committed approval without adding entries or pins. The
 reader holds the close before settled-order or fill reads when the
 approval is missing, future, incomplete or mismatched.
 
+The V27 grant provisioner requires the exact isolated loopback database,
+schema owner and two dedicated `NOLOGIN` roles. The producer gets column
+`SELECT` and `INSERT` on the three approval tables and column `SELECT`
+on the order and decision fields used to validate settled BUY pins. The
+reader gets column `SELECT` on the approval tables and the order,
+decision and trade fields used by the frozen inventory read. Effective
+permissions must match the allowlist before the grant transaction commits.
+Owner readback uses catalog queries. V27 grant commissioning and login
+admission require separate runtime evidence.
+
 ## Offline verification
 
 ```powershell
