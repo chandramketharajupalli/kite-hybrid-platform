@@ -14,6 +14,7 @@ import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Acco
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApprovals;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountRequest;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
+import com.kitehybrid.platform.operator.application.GuardedProtectiveExitLifecycle.EodReadiness;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Observation;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Window;
@@ -248,6 +249,49 @@ class IntradayProtectiveExitServiceTest {
         assertEquals(1, fixture.claims.fillWrites);
         assertEquals(1, fixture.claims.orderCreates);
         assertEquals(Outcome.ALREADY_CLAIMED, fixture.guardedService().execute(SCOPE));
+        assertEquals(List.of(original), fixture.guardedSends);
+    }
+
+    @Test
+    void eodReadinessHoldsOnPartialSquareOffAndClearsOnlyAfterTheFinalReconciledFill() {
+        var fixture = new Fixture();
+        fixture.observe(at(15, 10), null, 3);
+        fixture.approveSellAt(EXIT_PRICE);
+        fixture.uncertainDispatch = true;
+        assertEquals(Outcome.DISPATCH_UNCERTAIN, fixture.guardedService().execute(SCOPE));
+        var original = fixture.guardedSends.getFirst();
+        var lifecycle = fixture.guardedLifecycle();
+
+        fixture.now = at(15, 12);
+        var first = exitTrade("eod-protective-first", 1, fixture.now);
+        var partial = fixture.exitObservation(1, List.of(first, first));
+        assertEquals(Reconciliation.APPLIED, lifecycle.reconcile(DATE, partial));
+        assertEquals(2, lifecycle.read(DATE).orElseThrow().remainingUnits());
+        assertEquals(EodReadiness.BEFORE_CLOSE, lifecycle.eodReadiness(DATE, CALENDAR));
+
+        fixture.now = at(15, 29);
+        var finalFill = exitTrade("eod-protective-final", 2, fixture.now);
+        var filledOrder = fixture.exitOrder(INSTRUMENT.id(), TradingReadTypes.Side.SELL, 3, 3,
+                original.brokerCorrelationId().orElseThrow());
+        fixture.now = at(15, 30).plusSeconds(1);
+        var complete = fixture.exitObservation(filledOrder, List.of(finalFill, first, finalFill));
+        assertEquals(EodReadiness.EXPOSURE_REMAINS, lifecycle.eodReadiness(DATE, CALENDAR));
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.guardedService().execute(SCOPE));
+
+        assertEquals(Reconciliation.APPLIED, lifecycle.reconcile(DATE, complete));
+        var flat = lifecycle.read(DATE).orElseThrow();
+        assertEquals(original.id(), flat.exitOrder().id());
+        assertEquals(OrderState.FILLED, flat.exitOrder().state());
+        assertEquals(0, flat.remainingUnits());
+        assertEquals(EodReadiness.FLAT_RECONCILED, lifecycle.eodReadiness(DATE, CALENDAR));
+
+        var replay = fixture.guardedLifecycle();
+        assertEquals(Reconciliation.REPLAY, replay.reconcile(DATE, complete));
+        assertEquals(EodReadiness.FLAT_RECONCILED, replay.eodReadiness(DATE, CALENDAR));
+        assertEquals(Outcome.ALREADY_CLAIMED, fixture.guardedService().execute(SCOPE));
+        assertEquals(flat, replay.read(DATE).orElseThrow());
+        assertEquals(1, fixture.claims.orderCreates);
+        assertEquals(2, fixture.claims.fillWrites);
         assertEquals(List.of(original), fixture.guardedSends);
     }
 

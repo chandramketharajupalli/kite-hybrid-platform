@@ -3,11 +3,13 @@ package com.kitehybrid.platform.operator.application;
 import com.kitehybrid.platform.broker.domain.read.BrokerOrder;
 import com.kitehybrid.platform.broker.domain.read.BrokerTrade;
 import com.kitehybrid.platform.broker.domain.read.TradingReadTypes;
+import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApproval;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApprovals;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountRequest;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Operation;
+import com.kitehybrid.platform.operator.application.GuardedProtectiveExitLifecycle.EodReadiness;
 import com.kitehybrid.platform.operator.application.GuardedProtectiveExitStore.Link;
 import com.kitehybrid.platform.operator.application.GuardedProtectiveExitStore.Snapshot;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
@@ -37,8 +39,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -68,13 +72,17 @@ class GuardedProtectiveExitLifecycleTest {
     private static final String BROKER_BUY = "mock-protective-entry";
     private static final String BROKER_SELL = "mock-protective-exit";
     private static final LocalDate DATE = LocalDate.of(2026, 12, 18);
+    private static final TradingCalendar CALENDAR = new TradingCalendar("eod-fixture", "mock NSE schedule",
+            Map.of(DATE, new TradingCalendar.Day(TradingCalendar.Status.EXPECTED_SESSION,
+                    List.of(new TradingCalendar.Session(LocalTime.of(9, 15), LocalTime.of(15, 30))))));
+    private static final Instant CLOSE = Instant.parse("2026-12-18T10:00:00Z");
     private static final Instant STARTED_AT = Instant.parse("2026-12-18T04:45:00Z");
     private static final Instant FIRST_AT = STARTED_AT.plusSeconds(1);
     private static final Instant SECOND_AT = STARTED_AT.plusSeconds(2);
     private static final Instant NOW = STARTED_AT.plusSeconds(3);
     private static final BigDecimal SELL_LIMIT = new BigDecimal("98.00");
     private static final PositionKey POSITION = new PositionKey(ACCOUNT, INSTRUMENT, DATE);
-    private static final Window WINDOW = new Window(DATE, "a".repeat(64),
+    private static final Window WINDOW = new Window(DATE, CALENDAR.fingerprint(),
             Instant.parse("2026-12-18T09:40:00Z"), Instant.parse("2026-12-18T09:45:00Z"));
     private static final PlaceOrder BUY_TERMS = terms("guarded-entry", OrderSide.BUY, 5, new BigDecimal("100"));
     private static final PlaceOrder SELL_TERMS = terms("guarded-exit", OrderSide.SELL, 3, SELL_LIMIT);
@@ -171,6 +179,39 @@ class GuardedProtectiveExitLifecycleTest {
     }
 
     @Test
+    void eodReadinessRequiresTheBoundCalendarAndAnAuthorizedCommittedPosition() {
+        var fixture = new Fixture(CLOSE);
+        var lifecycle = fixture.lifecycle();
+        var revisedCalendar = new TradingCalendar("revised", CALENDAR.source(), CALENDAR.days());
+
+        assertEquals(EodReadiness.EXPOSURE_REMAINS, lifecycle.eodReadiness(DATE, CALENDAR));
+        assertEquals(EodReadiness.UNVERIFIED, lifecycle.eodReadiness(DATE, revisedCalendar));
+        assertEquals(EodReadiness.UNVERIFIED, lifecycle.eodReadiness(DATE.plusDays(1), CALENDAR));
+        fixture.exit = null;
+        assertEquals(EodReadiness.UNVERIFIED, lifecycle.eodReadiness(DATE, CALENDAR));
+        fixture.exit = SUBMITTING_SELL;
+        doAnswer(call -> Optional.empty()).when(fixture.approvals).approve(any());
+        assertEquals(EodReadiness.UNVERIFIED, lifecycle.eodReadiness(DATE, CALENDAR));
+        assertEquals(0, fixture.fillWrites);
+        assertEquals(0, fixture.orderWrites);
+    }
+
+    @Test
+    void aReconciledFillOutsideTheApprovedTradingWindowCannotClearEodReadiness() {
+        var observedAt = CLOSE.plusSeconds(1);
+        var fixture = new Fixture(observedAt);
+        var lifecycle = fixture.lifecycle();
+        var full = observed(3, CLOSE, SELL_LIMIT, List.of(trade("mock-at-close", 3, CLOSE)));
+
+        assertEquals(Reconciliation.APPLIED, lifecycle.reconcile(DATE,
+                new Observation(ACCOUNT, SESSION, observedAt, full.order(), full.trades())));
+        assertEquals(0, lifecycle.read(DATE).orElseThrow().remainingUnits());
+        assertEquals(EodReadiness.UNVERIFIED, lifecycle.eodReadiness(DATE, CALENDAR));
+        assertEquals(1, fixture.fillWrites);
+        assertEquals(1, fixture.orderWrites);
+    }
+
+    @Test
     void readApprovalCannotAuthorizeAReconciliationWrite() {
         var fixture = new Fixture();
         var lifecycle = fixture.lifecycle();
@@ -246,7 +287,11 @@ class GuardedProtectiveExitLifecycleTest {
     }
 
     private static Optional<AccountApproval> approved(AccountRequest request) {
-        return Optional.of(new AccountApproval(request, NOW.minusSeconds(1), NOW.plusSeconds(10)));
+        return approved(request, NOW);
+    }
+
+    private static Optional<AccountApproval> approved(AccountRequest request, Instant now) {
+        return Optional.of(new AccountApproval(request, now.minusSeconds(1), now.plusSeconds(10)));
     }
 
     private static final class Fixture {
@@ -254,6 +299,7 @@ class GuardedProtectiveExitLifecycleTest {
         private final OrderRepository orders = mock(OrderRepository.class);
         private final ExecutionSession session = mock(ExecutionSession.class);
         private final AccountApprovals approvals = mock(AccountApprovals.class);
+        private final Clock clock;
         private Attempt attempt = new Attempt(new Reduction(POSITION, ENTRY_ID, BUY.version(), SESSION, 3,
                 Status.STOP_LOSS, WINDOW), EXIT_CORRELATION, STARTED_AT, Optional.empty());
         private OrderRecord exit = SUBMITTING_SELL;
@@ -261,16 +307,21 @@ class GuardedProtectiveExitLifecycleTest {
         private int orderWrites;
 
         private Fixture() {
+            this(NOW);
+        }
+
+        private Fixture(Instant now) {
+            clock = Clock.fixed(now, ZoneOffset.UTC);
             when(orders.find(ENTRY_ID)).thenReturn(Optional.of(BUY));
             when(session.executionIdentity()).thenReturn(Optional.of(SESSION));
-            when(approvals.approve(any())).thenAnswer(call -> approved(call.getArgument(0)));
+            when(approvals.approve(any())).thenAnswer(call -> approved(call.getArgument(0), now));
             when(store.readGuarded(any())).thenAnswer(call -> read(call.getArgument(0)));
             when(store.reconcileGuarded(any(), any())).thenAnswer(call -> reconcile(call.getArgument(0), call.getArgument(1)));
         }
 
         private GuardedProtectiveExitLifecycle lifecycle() {
             return new GuardedProtectiveExitLifecycle(CANDIDATE, EXIT_ID, orders, session, approvals, store,
-                    Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofSeconds(15));
+                    clock, Duration.ofSeconds(15));
         }
 
         private Optional<Snapshot> read(Link link) {

@@ -57,6 +57,10 @@ before rollover. Unresolved EOD or conflicting broker evidence requires review
 through the existing workflow. Keep the following session halted until its
 separate account and risk recovery checks pass.
 
+For a guarded protective SELL, use the lifecycle's dated close assessment.
+`FLAT_RECONCILED` confirms the reviewed position after the approved session
+closes. Complete the account-wide reconciliation and close proof before rollover.
+
 ## Offline verification
 
 ```powershell

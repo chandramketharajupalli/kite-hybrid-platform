@@ -1,5 +1,6 @@
 package com.kitehybrid.platform.operator.application;
 
+import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApprovals;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Operation;
@@ -21,11 +22,14 @@ import java.util.Optional;
 
 /** Internal guarded reconciliation of a separately admitted, correlated protective order. */
 public final class GuardedProtectiveExitLifecycle {
+    public enum EodReadiness { UNVERIFIED, BEFORE_CLOSE, EXPOSURE_REMAINS, FLAT_RECONCILED }
+
     private final Candidate entry;
     private final Optional<OrderId> exitOrderId;
     private final CandidateOrderScope scope;
     private final GuardedProtectiveExitStore store;
     private final ProtectiveExitReconciler reconciler;
+    private final Clock clock;
 
     public GuardedProtectiveExitLifecycle(Candidate entry, OrderId exitOrderId, OrderRepository orders,
                                         ExecutionSession session, AccountApprovals approvals,
@@ -46,6 +50,7 @@ public final class GuardedProtectiveExitLifecycle {
         this.exitOrderId = Objects.requireNonNull(exitOrderId);
         this.scope = new CandidateOrderScope(entry, orders, session, approvals, clock);
         this.store = Objects.requireNonNull(store);
+        this.clock = Objects.requireNonNull(clock);
         this.reconciler = new ProtectiveExitReconciler(store, session, clock, maxAge);
     }
 
@@ -75,6 +80,32 @@ public final class GuardedProtectiveExitLifecycle {
 
     public Optional<Snapshot> read(LocalDate tradingDate) {
         return link(tradingDate, Operation.READ_PROTECTIVE_EXIT).flatMap(this::read);
+    }
+
+    /** Close evidence for this reviewed position, based on one authorized committed snapshot. */
+    public EodReadiness eodReadiness(LocalDate tradingDate, TradingCalendar calendar) {
+        try {
+            var sessions = calendar.day(tradingDate).sessions();
+            if (sessions.size() != 1) return EodReadiness.UNVERIFIED;
+            var session = sessions.getFirst();
+            var open = tradingDate.atTime(session.open()).atZone(TradingCalendar.NSE_ZONE).toInstant();
+            var close = tradingDate.atTime(session.close()).atZone(TradingCalendar.NSE_ZONE).toInstant();
+            var snapshot = read(tradingDate).orElse(null);
+            if (snapshot == null) return EodReadiness.UNVERIFIED;
+            var attempt = snapshot.attempt();
+            var now = clock.instant();
+            if (!calendar.fingerprint().equals(attempt.reduction().window().calendarFingerprint())
+                    || attempt.startedAt().isBefore(open) || !attempt.startedAt().isBefore(close)
+                    || snapshot.exitOrder().updatedAt().isAfter(now)
+                    || attempt.confirmed().stream().flatMap(confirmed -> confirmed.fills().stream())
+                            .anyMatch(fill -> !fill.filledAt().isBefore(close))) {
+                return EodReadiness.UNVERIFIED;
+            }
+            if (now.isBefore(close)) return EodReadiness.BEFORE_CLOSE;
+            return snapshot.remainingUnits() == 0 ? EodReadiness.FLAT_RECONCILED : EodReadiness.EXPOSURE_REMAINS;
+        } catch (RuntimeException unavailable) {
+            return EodReadiness.UNVERIFIED;
+        }
     }
 
     private Optional<Snapshot> read(Link link) {
