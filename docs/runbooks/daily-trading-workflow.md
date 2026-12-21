@@ -66,8 +66,12 @@ positions already flat or still awaiting a SELL. The guarded assessment
 matches that version and quantity before treating a SELL as flat. The
 opt-in V26 PostgreSQL reader loads the capture, owned entries and position
 details in one read-only snapshot and holds on incomplete evidence. The
-reader is verified with mocked JDBC. Complete the account-wide
-reconciliation and dated close proof before rollover.
+Java publisher takes the independently enumerated account capture and saves
+all three parts in one transaction. It rejects incomplete or mismatched
+positions and accepts replay only when the entire committed capture matches.
+Capture timestamps must use PostgreSQL's microsecond precision. The
+reader and publisher are verified with mocked JDBC. Complete the
+account-wide reconciliation and dated close proof before rollover.
 
 ## Offline verification
 

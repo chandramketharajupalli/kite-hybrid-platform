@@ -67,13 +67,14 @@ public final class PostgresEodAccountCaptureSource implements EvidenceSource {
     public Optional<AccountEvidence> read(CloseScope scope) {
         if (scope == null) return Optional.empty();
         try {
-            return reads.execute(status -> readCapture(scope));
+            return reads.execute(status -> readCapture(jdbc, scope));
         } catch (RuntimeException unavailable) {
             return Optional.empty();
         }
     }
 
-    private Optional<AccountEvidence> readCapture(CloseScope scope) {
+    // Also used to compare a conflicting publication inside its existing transaction.
+    static Optional<AccountEvidence> readCapture(JdbcTemplate jdbc, CloseScope scope) {
         var args = new Object[] {scope.accountId(), scope.sessionId(), scope.tradingDate()};
         var captures = jdbc.query(CAPTURE, (row, index) -> readHeader(row, scope), args);
         if (captures.size() != 1) return Optional.empty();
