@@ -3,7 +3,9 @@ package com.kitehybrid.platform.operator.infrastructure;
 import com.kitehybrid.platform.config.TradingProperties;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness;
+import com.kitehybrid.platform.operator.application.GuardedEodCaptureHandoff;
 import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource;
+import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.EvidenceSource;
 import com.kitehybrid.platform.operator.infrastructure.PostgresEodAccountCaptureGrantProvisioner.Scope;
 import com.kitehybrid.platform.order.application.OrderExecutionProperties;
 import com.kitehybrid.platform.order.application.OrderRepository;
@@ -11,6 +13,7 @@ import com.kitehybrid.platform.shared.application.ExecutionSession;
 import com.kitehybrid.platform.shared.domain.TradingMode;
 import java.time.Clock;
 import java.util.Objects;
+import java.util.Optional;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -35,6 +38,12 @@ public class EodAccountCaptureConfiguration {
         }
     }
 
+    public record FrozenLedgerPort(EvidenceSource source) {
+        public FrozenLedgerPort {
+            Objects.requireNonNull(source);
+        }
+    }
+
     public record PublisherPorts(DataSource dataSource, Scope grantScope) {
         public PublisherPorts {
             Objects.requireNonNull(dataSource);
@@ -52,11 +61,17 @@ public class EodAccountCaptureConfiguration {
 
     @Bean
     @ConditionalOnProperty(prefix = READER, name = "enabled", havingValue = "true")
-    GuardedAccountEodReadiness guardedAccountEodReadiness(
+    JavaOwnedEodRosterSource eodAccountCaptureRoster(
             @Qualifier("eodAccountCaptureReader") PostgresEodAccountCaptureSource source, ReaderPorts ports,
             OrderRepository orders, ExecutionSession session, Clock clock) {
-        return new GuardedAccountEodReadiness(clock, new JavaOwnedEodRosterSource(source, orders, session,
-                ports.calendar(), clock));
+        return new JavaOwnedEodRosterSource(source, orders, session, ports.calendar(), clock);
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = READER, name = "enabled", havingValue = "true")
+    GuardedAccountEodReadiness guardedAccountEodReadiness(
+            @Qualifier("eodAccountCaptureRoster") JavaOwnedEodRosterSource roster, Clock clock) {
+        return new GuardedAccountEodReadiness(clock, roster);
     }
 
     @Bean
@@ -72,6 +87,23 @@ public class EodAccountCaptureConfiguration {
             }
         }
         return new PostgresEodAccountCapturePublisher(new JdbcTemplate(ports.dataSource()), ports.grantScope());
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "kite.operator-control.eod-capture",
+            name = {"reader.enabled", "publisher.enabled"}, havingValue = "true")
+    GuardedEodCaptureHandoff guardedEodCaptureHandoff(ObjectProvider<FrozenLedgerPort> ledgerPorts, ReaderPorts ports,
+            @Qualifier("eodAccountCaptureRoster") JavaOwnedEodRosterSource roster,
+            @Qualifier("eodAccountCapturePublisher") PostgresEodAccountCapturePublisher publisher, Clock clock) {
+        EvidenceSource frozenLedger = scope -> {
+            var ledger = ledgerPorts.getIfAvailable();
+            return ledger == null ? Optional.empty() : ledger.source().read(scope);
+        };
+        return new GuardedEodCaptureHandoff(frozenLedger,
+                (scope, capture) -> switch (publisher.publish(scope, capture)) {
+                    case PUBLISHED, REPLAYED -> true;
+                    case REJECTED -> false;
+                }, roster, ports.calendar(), clock);
     }
 
     private static void requireDedicatedPaperConnection(DataSource dedicated, JdbcTemplate primary,

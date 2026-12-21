@@ -73,8 +73,15 @@ public final class JavaOwnedEodRosterSource implements RosterSource {
         this.clock = Objects.requireNonNull(clock);
     }
 
+    record VerifiedCapture(AccountEvidence capture, Roster roster) {}
+
     @Override
     public Optional<Roster> read(CloseScope scope) {
+        return verifyCapture(scope, evidence).map(VerifiedCapture::roster);
+    }
+
+    /** Applies the same roster checks to trusted frozen ledger input before publication. */
+    Optional<VerifiedCapture> verifyCapture(CloseScope scope, EvidenceSource source) {
         try {
             var sessionId = Optional.of(scope.sessionId());
             var sessions = calendar.day(scope.tradingDate()).sessions();
@@ -85,7 +92,7 @@ public final class JavaOwnedEodRosterSource implements RosterSource {
             var close = scope.tradingDate().atTime(window.close()).atZone(TradingCalendar.NSE_ZONE).toInstant();
             if (clock.instant().isBefore(close)) return Optional.empty();
 
-            var capture = evidence.read(scope).orElse(null);
+            var capture = source.read(scope).orElse(null);
             var fingerprint = calendar.fingerprint();
             if (capture == null || !scope.equals(capture.scope()) || !fingerprint.equals(capture.calendarFingerprint())
                     || capture.capturedAt().isBefore(close) || capture.capturedAt().isAfter(clock.instant())
@@ -120,7 +127,7 @@ public final class JavaOwnedEodRosterSource implements RosterSource {
                 }
             }
             if (!sessionId.equals(session.executionIdentity())) return Optional.empty();
-            return Optional.of(new Roster(scope, fingerprint, capture.capturedAt(), entries));
+            return Optional.of(new VerifiedCapture(capture, new Roster(scope, fingerprint, capture.capturedAt(), entries)));
         } catch (RuntimeException unavailable) {
             return Optional.empty();
         }

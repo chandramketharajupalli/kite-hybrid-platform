@@ -92,6 +92,14 @@ effective grants in the transaction before accessing capture rows. An
 unverified reader holds EOD readiness and an unverified publisher
 rejects publication.
 
+The V26 frozen-ledger handoff uses both adapters and a trusted Java
+ledger port. It checks the frozen capture against committed BUY orders
+before publication and proceeds
+only after a committed publication or exact replay, then compares the
+durable roster with the frozen one before checking protective-exit
+evidence. Rejected publication or a missing or mismatched durable roster
+keeps the close unverified.
+
 ## Offline verification
 
 ```powershell
