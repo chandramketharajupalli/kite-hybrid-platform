@@ -27,6 +27,7 @@ function Invoke-EodOwnershipV27GrantNative55446 {
     $producer = 'eod_ownership_v27_producer'
     $reader = 'eod_ownership_v27_reader'
     $prefix = 'EOD_OWNERSHIP_V27_GRANT_55446'
+    $receiptFormat = 'EodOwnershipV27GrantNativeReceipt/v1'
     $port = 55446
     $session = $null
     $ownerSid = $null
@@ -90,7 +91,9 @@ function Invoke-EodOwnershipV27GrantNative55446 {
     }
 
     function Assert-JavaPayload {
-        $expected = @($jarNames | ForEach-Object { "lib/$_" }) + @('Launch.ps1', $nativeName, $javaName)
+        $entry = if ($isR2) { 'G.ps1' } else { 'Launch.ps1' }
+        $expected = @($jarNames | ForEach-Object { "lib/$_" }) + @($entry, $nativeName, $javaName)
+        if ($isR2) { $expected += 'handoff-no-match.json' }
         $actual = @(Get-ChildItem -LiteralPath (Assert-Local $lib $true) -Force | Select-Object -ExpandProperty Name)
         if (@($ownerBinding.Files.Keys).Count -ne $expected.Count -or
             @(Compare-Object -CaseSensitive $expected @($ownerBinding.Files.Keys)).Count -or
@@ -108,6 +111,25 @@ function Invoke-EodOwnershipV27GrantNative55446 {
         }
         foreach ($name in $javaRuntimeNames) {
             Assert-Hash (Join-Path $javaHome $name) $ownerBinding.JavaFiles[$name]
+        }
+    }
+
+    function Assert-OriginalGrantEvidenceR2 {
+        $originalName = 'eod-ownership-v27-grant-owner-55446-v1'
+        $originalSeal = 'EAB2B1B648908E2C711EBD8EDABD5B5E58BE23C07F54A1B23E2D75A445C02A4E'
+        $evidenceName = 'handoff-no-match.json'
+        if ($ownerBinding.OriginalGrantPacketName -cne $originalName -or
+            $ownerBinding.OriginalGrantManifestSHA256 -cne $originalSeal -or
+            $ownerBinding.NoMatchEvidenceSHA256 -cne $ownerBinding.Files[$evidenceName]) {
+            throw 'ORIGINAL_GRANT_EVIDENCE_SCOPE'
+        }
+        Assert-Hash (Join-Path $OwnerRoot $evidenceName) $ownerBinding.NoMatchEvidenceSHA256
+        $originalRoot = Join-Path $packetParent $originalName
+        $original = Read-SealedJson (Join-Path $originalRoot 'manifest.json') $originalSeal
+        if ((Test-Path -LiteralPath (Join-Path $originalRoot 'execution.claim.json')) -or
+            (Test-Path -LiteralPath (Join-Path $originalRoot 'execution'))) { throw 'ORIGINAL_GRANT_ALREADY_USED' }
+        foreach ($name in @($jarNames | ForEach-Object { "lib/$_" }) + @($javaName)) {
+            if ($ownerBinding.Files[$name] -cne $original.Files[$name]) { throw 'ORIGINAL_GRANT_JAVA_SCOPE' }
         }
     }
 
@@ -210,11 +232,16 @@ function Invoke-EodOwnershipV27GrantNative55446 {
     function Write-Receipt([string]$Directory, [string]$Name, [object]$Detail) {
         $file = Join-Path (Assert-Local $Directory $true) $Name
         $record = [ordered]@{
-            Format = 'EodOwnershipV27GrantNativeReceipt/v1'; Kind = $Name
+            Format = $receiptFormat; Kind = $Name
             ManifestSHA256 = $ManifestSHA256; BaselineManifestSHA256 = $baselineSeal
             PriorOwnerManifestSHA256 = $priorManifest; PriorBeginSHA256 = $priorBegin; PriorExitSHA256 = $priorExit
             Port = $port; LauncherPID = $PID; SystemIdentifier = $systemID
             RecordedUtc = [DateTime]::UtcNow.ToString('O'); Detail = $Detail
+        }
+        if ($isR2) {
+            $record['OriginalGrantPacketName'] = $ownerBinding.OriginalGrantPacketName
+            $record['OriginalGrantManifestSHA256'] = $ownerBinding.OriginalGrantManifestSHA256
+            $record['NoMatchEvidenceSHA256'] = $ownerBinding.NoMatchEvidenceSHA256
         }
         $bytes = $utf8.GetBytes(($record | ConvertTo-Json -Compress -Depth 9) + "`n")
         $stream = [IO.File]::Open($file, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read)
@@ -290,11 +317,18 @@ function Invoke-EodOwnershipV27GrantNative55446 {
         $baselineDirectory = Assert-Local $BaselineRoot $true
         $ownerPacket = Split-Path -Leaf $ownerDirectory
         $packetParent = Split-Path -Parent $ownerDirectory
+        $isR2 = $ownerPacket -cmatch '^v27-g2(?:-test-[0-9a-f]{32})?$'
         if ($ownerDirectory -ine $PSScriptRoot -or (Split-Path -Leaf $packetParent) -cne 'target' -or
-            $ownerPacket -cnotmatch '^eod-ownership-v27-grant-owner-55446-[a-z0-9]+(?:-[a-z0-9]+)*$' -or
+            (!$isR2 -and $ownerPacket -cnotmatch '^eod-ownership-v27-grant-owner-55446-[a-z0-9]+(?:-[a-z0-9]+)*$') -or
             $baselineDirectory -ine (Join-Path $packetParent $baselinePacket)) { throw 'PACKET_PATH_SCOPE' }
+        $bindingFormat = 'EodOwnershipV27GrantOwnerBinding/v1'
+        if ($isR2) {
+            $prefix = 'EOD_OWNERSHIP_V27_GRANT_R2_55446'
+            $receiptFormat = 'EodOwnershipV27GrantR2NativeReceipt/v1'
+            $bindingFormat = 'EodOwnershipV27GrantR2OwnerBinding/v1'
+        }
         $ownerBinding = Read-SealedJson (Join-Path $OwnerRoot 'manifest.json') $ManifestSHA256
-        if ($ownerBinding.Format -cne 'EodOwnershipV27GrantOwnerBinding/v1' -or
+        if ($ownerBinding.Format -cne $bindingFormat -or
             $ownerBinding.PacketName -cne $ownerPacket -or $ownerBinding.BaselinePacketName -cne $baselinePacket -or
             $ownerBinding.BaselineManifestSHA256 -cne $baselineSeal -or
             $ownerBinding.BaselineOwnerManifestSHA256 -cne $priorManifest -or
@@ -378,6 +412,7 @@ function Invoke-EodOwnershipV27GrantNative55446 {
         Assert-Hash (Join-Path $data 'global/pg_control') $stoppedControl
         $stage = 'PRE_CLAIM_PROTECTION'
         & $ProtectionCheck | Out-Null
+        if ($isR2) { Assert-OriginalGrantEvidenceR2 }
         if ((Test-Path -LiteralPath $execution) -or (Test-Path -LiteralPath (Join-Path $OwnerRoot 'execution.claim.json'))) {
             throw 'ATTEMPT_NOT_FRESH'
         }
