@@ -73,6 +73,14 @@ Capture timestamps must use PostgreSQL's microsecond precision. The
 reader and publisher are verified with mocked JDBC. Complete the
 account-wide reconciliation and dated close proof before rollover.
 
+The V26 grant provisioner expects an isolated database with V26 installed
+and two dedicated dormant roles that already have database CONNECT. It
+grants schema USAGE and column SELECT on the three capture tables to
+both roles. Only the publisher receives column INSERT. Catalog checks
+verify the explicit grants, reject broader effective privileges, and
+roll back the grant transaction if any check fails. The provisioner and
+catalog readback are verified with mocked JDBC.
+
 ## Offline verification
 
 ```powershell
