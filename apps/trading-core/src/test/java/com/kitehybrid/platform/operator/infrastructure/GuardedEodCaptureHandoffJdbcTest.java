@@ -2,6 +2,8 @@ package com.kitehybrid.platform.operator.infrastructure;
 
 import com.kitehybrid.platform.config.TradingProperties;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
+import com.kitehybrid.platform.operator.application.ApprovedEodLedgerSource;
+import com.kitehybrid.platform.operator.application.ApprovedEodLedgerSource.Ledger;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApproval;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApprovals;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountRequest;
@@ -18,7 +20,6 @@ import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.PositionKey;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Reduction;
 import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.AccountEvidence;
-import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.EvidenceSource;
 import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.Position;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Attempt;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.ConfirmedFills;
@@ -121,7 +122,7 @@ class GuardedEodCaptureHandoffJdbcTest {
             assertEquals(2, fixture.database.headerAttempts);
             assertEquals(4, fixture.database.childWrites);
             assertEquals(6, fixture.database.readerQueries);
-            verify(fixture.ledger, times(2)).read(CLOSE);
+            verify(fixture.ledger, times(2)).readApproved(CLOSE);
             verify(fixture.exitStore, times(4)).readGuarded(any());
             verifyNoMoreInteractions(fixture.exitStore);
             verifyNoInteractions(fixture.primary);
@@ -193,6 +194,71 @@ class GuardedEodCaptureHandoffJdbcTest {
         verifyNoInteractions(fixture.ledger, fixture.database.reader, fixture.database.writer, fixture.primary);
     }
 
+    @Test
+    void foreignApprovedAccountSessionOrTradingDateHoldsBeforeV26Access() throws SQLException {
+        var fixture = new Fixture();
+        var foreignId = new UUID(0, 9);
+        var foreignScopes = List.of(new CloseScope(foreignId, SESSION, DATE),
+                new CloseScope(ACCOUNT, foreignId, DATE), new CloseScope(ACCOUNT, SESSION, DATE.minusDays(1)));
+        fixture.both().run(context -> {
+            assertThat(context).hasNotFailed();
+            var handoff = context.getBean(GuardedEodCaptureHandoff.class);
+            for (var foreign : foreignScopes) {
+                fixture.capture = new AccountEvidence(foreign, CALENDAR.fingerprint(), CAPTURED_AT,
+                        fixture.capture.ownedEntryOrders(), fixture.capture.positions());
+                assertEquals(UNVERIFIED, handoff.assess(CLOSE, fixture.exits()));
+            }
+        });
+        verify(fixture.ledger, times(foreignScopes.size())).readApproved(CLOSE);
+        verifyNoMoreInteractions(fixture.ledger);
+        fixture.assertNoCaptureOrExitReads();
+    }
+
+    @Test
+    void independentlyApprovedCountDetectsJointlyTruncatedInventoryAndPositions() throws SQLException {
+        var fixture = new Fixture();
+        fixture.capture = new AccountEvidence(CLOSE, CALENDAR.fingerprint(), CAPTURED_AT,
+                Set.of(fixture.first.entry.id()), List.of(fixture.first.position));
+        fixture.both().run(context -> {
+            assertThat(context).hasNotFailed();
+            var handoff = context.getBean(GuardedEodCaptureHandoff.class);
+            assertEquals(UNVERIFIED, handoff.assess(CLOSE, fixture.exits()));
+        });
+        verify(fixture.ledger).readApproved(CLOSE);
+        fixture.assertNoCaptureOrExitReads();
+    }
+
+    @Test
+    void matchingCountsCannotHideASubstitutedOrDuplicatePosition() throws SQLException {
+        var fixture = new Fixture();
+        var unrelatedPosition = OwnedPosition.of(3, 1).position();
+        fixture.both().run(context -> {
+            assertThat(context).hasNotFailed();
+            var handoff = context.getBean(GuardedEodCaptureHandoff.class);
+            for (var invalid : List.of(unrelatedPosition, fixture.first.position)) {
+                fixture.capture = fixture.evidence(CAPTURED_AT, List.of(fixture.first.position, invalid));
+                assertEquals(UNVERIFIED, handoff.assess(CLOSE, fixture.exits()));
+            }
+        });
+        verify(fixture.ledger, times(2)).readApproved(CLOSE);
+        fixture.assertNoCaptureOrExitReads();
+    }
+
+    @Test
+    void absentApprovalOrUnavailableLedgerHoldsWithoutV26Access() throws SQLException {
+        var fixture = new Fixture();
+        when(fixture.ledger.readApproved(CLOSE)).thenReturn(Optional.empty())
+                .thenThrow(new IllegalStateException("Mock ledger unavailable"));
+        fixture.both().run(context -> {
+            assertThat(context).hasNotFailed();
+            var handoff = context.getBean(GuardedEodCaptureHandoff.class);
+            assertEquals(UNVERIFIED, handoff.assess(CLOSE, fixture.exits()));
+            assertEquals(UNVERIFIED, handoff.assess(CLOSE, fixture.exits()));
+        });
+        verify(fixture.ledger, times(2)).readApproved(CLOSE);
+        fixture.assertNoCaptureOrExitReads();
+    }
+
     private record OwnedPosition(Position position, OrderRecord entry, OrderId exit, BrokerCorrelationId exitCorrelation) {
         static OwnedPosition of(int id, long units) {
             var instrument = new InstrumentId(new UUID(1, id));
@@ -243,7 +309,7 @@ class GuardedEodCaptureHandoffJdbcTest {
         final ExecutionSession session = mock(ExecutionSession.class);
         final AccountApprovals approvals = mock(AccountApprovals.class);
         final GuardedProtectiveExitStore exitStore = mock(GuardedProtectiveExitStore.class);
-        final EvidenceSource ledger = mock(EvidenceSource.class);
+        final Ledger ledger = mock(Ledger.class);
         AccountEvidence capture = evidence(CAPTURED_AT, List.of(first.position, second.position));
         boolean secondFlat = true;
 
@@ -260,7 +326,12 @@ class GuardedEodCaptureHandoffJdbcTest {
                 return Optional.of(first.exit.equals(link.exitOrderId()) ? first.snapshot(link, true)
                         : second.snapshot(link, secondFlat));
             });
-            when(ledger.read(CLOSE)).thenAnswer(call -> Optional.of(capture));
+            when(ledger.readApproved(CLOSE)).thenAnswer(call -> Optional.of(new ApprovedEodLedgerSource.Snapshot(capture, 2)));
+        }
+
+        void assertNoCaptureOrExitReads() {
+            database.assertCommittedCounts(0, 0, 0);
+            verifyNoInteractions(database.reader, database.writer, primary, orders, approvals, exitStore);
         }
 
         AccountEvidence evidence(Instant capturedAt, List<Position> positions) {

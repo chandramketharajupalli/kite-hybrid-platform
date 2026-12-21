@@ -2,10 +2,11 @@ package com.kitehybrid.platform.operator.infrastructure;
 
 import com.kitehybrid.platform.config.TradingProperties;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
+import com.kitehybrid.platform.operator.application.ApprovedEodLedgerSource;
+import com.kitehybrid.platform.operator.application.ApprovedEodLedgerSource.Ledger;
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness;
 import com.kitehybrid.platform.operator.application.GuardedEodCaptureHandoff;
 import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource;
-import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.EvidenceSource;
 import com.kitehybrid.platform.operator.infrastructure.PostgresEodAccountCaptureGrantProvisioner.Scope;
 import com.kitehybrid.platform.order.application.OrderExecutionProperties;
 import com.kitehybrid.platform.order.application.OrderRepository;
@@ -38,9 +39,9 @@ public class EodAccountCaptureConfiguration {
         }
     }
 
-    public record FrozenLedgerPort(EvidenceSource source) {
+    public record FrozenLedgerPort(Ledger ledger) {
         public FrozenLedgerPort {
-            Objects.requireNonNull(source);
+            Objects.requireNonNull(ledger);
         }
     }
 
@@ -95,10 +96,10 @@ public class EodAccountCaptureConfiguration {
     GuardedEodCaptureHandoff guardedEodCaptureHandoff(ObjectProvider<FrozenLedgerPort> ledgerPorts, ReaderPorts ports,
             @Qualifier("eodAccountCaptureRoster") JavaOwnedEodRosterSource roster,
             @Qualifier("eodAccountCapturePublisher") PostgresEodAccountCapturePublisher publisher, Clock clock) {
-        EvidenceSource frozenLedger = scope -> {
-            var ledger = ledgerPorts.getIfAvailable();
-            return ledger == null ? Optional.empty() : ledger.source().read(scope);
-        };
+        var frozenLedger = new ApprovedEodLedgerSource(scope -> {
+            var port = ledgerPorts.getIfAvailable();
+            return port == null ? Optional.empty() : port.ledger().readApproved(scope);
+        });
         return new GuardedEodCaptureHandoff(frozenLedger,
                 (scope, capture) -> switch (publisher.publish(scope, capture)) {
                     case PUBLISHED, REPLAYED -> true;

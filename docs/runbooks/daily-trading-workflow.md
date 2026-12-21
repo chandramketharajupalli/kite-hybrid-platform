@@ -92,13 +92,15 @@ effective grants in the transaction before accessing capture rows. An
 unverified reader holds EOD readiness and an unverified publisher
 rejects publication.
 
-The V26 frozen-ledger handoff uses both adapters and a trusted Java
-ledger port. It checks the frozen capture against committed BUY orders
-before publication and proceeds
-only after a committed publication or exact replay, then compares the
-durable roster with the frozen one before checking protective-exit
-evidence. Rejected publication or a missing or mismatched durable roster
-keeps the close unverified.
+The V26 frozen-ledger handoff uses both adapters and an approved Java
+ledger port. The provider reads a single approved frozen revision for the
+exact account, execution session and trading date. Its independent count
+must match both the owned-entry inventory and position details, including
+already-flat entries and entries without a protective exit. The handoff
+verifies membership and committed BUY evidence before publication. After
+a commit or exact replay, it checks the durable roster against the
+frozen one before assessing protective exits. Missing, unapproved or
+inconsistent ledger evidence keeps the close unverified.
 
 ## Offline verification
 
