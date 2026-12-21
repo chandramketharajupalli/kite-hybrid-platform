@@ -124,10 +124,13 @@ their existing capture-table grants.
 `PostgresEodOwnershipReader` reads the approved ownership snapshot, its
 independent entry inventory and the matching settlement pins on that
 connection. The optional upstream schema lives in `db/eod-ownership`
-at V27. A trusted Java producer must commit the approval header, all
-owned entries and their pins in one transaction. A missing, future,
-incomplete or mismatched approval holds the close before settled-order
-or fill reads. Provisioning and the producer are separate steps.
+at V27. `PostgresEodOwnershipPublisher` commits the already approved
+header, owned entries and settlement pins in one transaction. Each new
+pin must match its committed BUY order, settled version and reconciliation
+decision. A failed pin rolls back the whole approval. Exact replay
+reuses the committed approval without adding entries or pins. The
+reader holds the close before settled-order or fill reads when the
+approval is missing, future, incomplete or mismatched.
 
 ## Offline verification
 

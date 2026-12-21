@@ -69,8 +69,20 @@ public final class PostgresEodOwnershipReader implements OwnershipReader {
         this.clock = Objects.requireNonNull(clock);
     }
 
+    public record Approval(UUID snapshotId, Instant approvedAt, OwnershipSnapshot ownership) {
+        public Approval {
+            Objects.requireNonNull(snapshotId);
+            Objects.requireNonNull(approvedAt);
+            Objects.requireNonNull(ownership);
+        }
+    }
+
     @Override
     public Optional<OwnershipSnapshot> readApproved(Connection connection, CloseScope scope) throws SQLException {
+        return readApproval(connection, scope).map(Approval::ownership);
+    }
+
+    Optional<Approval> readApproval(Connection connection, CloseScope scope) throws SQLException {
         if (scope == null) return Optional.empty();
         try {
             return readSnapshot(connection, scope);
@@ -79,7 +91,7 @@ public final class PostgresEodOwnershipReader implements OwnershipReader {
         }
     }
 
-    private Optional<OwnershipSnapshot> readSnapshot(Connection connection, CloseScope scope) throws SQLException {
+    private Optional<Approval> readSnapshot(Connection connection, CloseScope scope) throws SQLException {
         var headers = query(connection, HEADER, 1, PostgresEodOwnershipReader::readHeader,
                 scope.accountId(), scope.sessionId(), scope.tradingDate());
         if (headers.isEmpty()) return Optional.empty();
@@ -112,8 +124,9 @@ public final class PostgresEodOwnershipReader implements OwnershipReader {
                     || !validId(pin.reconciliationId()) || !decisions.add(pin.reconciliationId())) return Optional.empty();
             approved.add(new OwnedEntry(candidate, pin.settledVersion(), pin.reconciliationId(), pin.filledUnits()));
         }
-        return Optional.of(new OwnershipSnapshot(scope, header.calendarFingerprint(), header.capturedAt(),
-                header.ownedEntryCount(), approved));
+        var ownership = new OwnershipSnapshot(scope, header.calendarFingerprint(), header.capturedAt(),
+                header.ownedEntryCount(), approved);
+        return Optional.of(new Approval(header.snapshotId(), header.approvedAt(), ownership));
     }
 
     private static Header readHeader(ResultSet row) throws SQLException {
@@ -150,7 +163,7 @@ public final class PostgresEodOwnershipReader implements OwnershipReader {
         if (!snapshotId.equals(row.getObject("snapshot_id", UUID.class))) throw invalid();
     }
 
-    private static boolean validId(UUID id) {
+    static boolean validId(UUID id) {
         return id != null && (id.getMostSignificantBits() != 0 || id.getLeastSignificantBits() != 0);
     }
 
