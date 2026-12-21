@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
-/** Owner-side commissioning for the two dedicated, dormant V26 capture roles. */
+/** Commissioning and runtime verification for the two dedicated V26 capture roles. */
 public final class PostgresEodAccountCaptureGrantProvisioner {
     private static final String FAILURE = "EOD_CAPTURE_V26_GRANTS_UNVERIFIED";
 
@@ -35,8 +35,7 @@ public final class PostgresEodAccountCaptureGrantProvisioner {
             expected(table_name,column_name) AS (VALUES %s)
             """.formatted(EXPECTED_COLUMNS);
 
-    private static final String TARGET = """
-            /* EOD_CAPTURE_TARGET */
+    private static final String TARGET_SCOPE = """
             SELECT pg_catalog.current_database()=? AND pg_catalog.inet_server_port()=?
                 AND pg_catalog.inet_server_addr() IN ('127.0.0.1'::inet,'::1'::inet)
                 AND pg_catalog.current_setting('server_version_num')::integer >= 170000
@@ -44,11 +43,17 @@ public final class PostgresEodAccountCaptureGrantProvisioner {
                 AND current_user=?
             """;
 
-    private static final String SCHEMA = "/* EOD_CAPTURE_SCHEMA */\n" + CAPTURE_SCOPE + """
+    private static final String TARGET = "/* EOD_CAPTURE_TARGET */\n" + TARGET_SCOPE;
+    private static final String RUNTIME_TARGET = "/* EOD_CAPTURE_RUNTIME_TARGET */\n" + TARGET_SCOPE + """
+                AND session_user=current_user
+                AND (pg_catalog.current_setting('transaction_read_only')='on')=?
+            """;
+
+    private static final String INSTALLED_SCHEMA = CAPTURE_SCOPE + """
             SELECT db.datdba=owner.oid AND db.datallowconn AND NOT db.datistemplate AND ns.nspowner=owner.oid
               AND (SELECT count(*)=2 FROM runtime)
               AND NOT EXISTS (
-                SELECT FROM runtime AS r WHERE r.rolcanlogin OR r.rolinherit OR r.rolsuper OR r.rolcreatedb
+                SELECT FROM runtime AS r WHERE r.rolinherit OR r.rolsuper OR r.rolcreatedb
                   OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls
                   OR pg_catalog.has_parameter_privilege(r.oid,'session_replication_role','SET')
                   OR NOT pg_catalog.has_database_privilege(r.oid,db.oid,'CONNECT')
@@ -56,9 +61,6 @@ public final class PostgresEodAccountCaptureGrantProvisioner {
               )
               AND NOT EXISTS (SELECT FROM pg_catalog.pg_auth_members AS m
                   WHERE m.member IN (SELECT oid FROM runtime) OR m.roleid IN (SELECT oid FROM runtime))
-              AND (SELECT count(*)=1 AND bool_and(success AND type='SQL' AND checksum IS NOT NULL
-                    AND script='V26__eod_account_captures.sql')
-                   FROM public.flyway_schema_history WHERE version='26')
               AND guard.proowner=owner.oid AND NOT guard.prosecdef AND NOT guard.proretset
               AND guard.prorettype='pg_catalog.trigger'::regtype AND guard.prokind='f' AND guard.provolatile='v'
               AND guard.proconfig=ARRAY['search_path=pg_catalog']::text[] AND lang.lanname='plpgsql'
@@ -93,6 +95,18 @@ public final class PostgresEodAccountCaptureGrantProvisioner {
                  pg_catalog.pg_proc AS guard, pg_catalog.pg_language AS lang
             WHERE db.datname=pg_catalog.current_database() AND owner.rolname=scope.owner_name AND ns.nspname='trading'
               AND guard.oid=pg_catalog.to_regprocedure('trading.eod_account_capture_append_only()') AND lang.oid=guard.prolang
+            """;
+
+    private static final String SCHEMA = "/* EOD_CAPTURE_SCHEMA */\n" + INSTALLED_SCHEMA + """
+              AND NOT EXISTS (SELECT FROM runtime AS r WHERE r.rolcanlogin)
+              AND (SELECT count(*)=1 AND bool_and(success AND type='SQL' AND checksum IS NOT NULL
+                    AND script='V26__eod_account_captures.sql')
+                   FROM public.flyway_schema_history WHERE version='26')
+            """;
+
+    // Runtime credentials have no access to the owner's Flyway history.
+    private static final String RUNTIME_SCHEMA = "/* EOD_CAPTURE_RUNTIME_SCHEMA */\n" + INSTALLED_SCHEMA + """
+              AND EXISTS (SELECT FROM runtime AS r WHERE r.rolname=current_user AND r.rolcanlogin)
             """;
 
     private static final String PRIVILEGES = "/* EOD_CAPTURE_PRIVILEGES */\n" + CAPTURE_SCOPE + """
@@ -216,6 +230,21 @@ public final class PostgresEodAccountCaptureGrantProvisioner {
     public static boolean verifyDormant(Connection owner, Scope scope) throws SQLException {
         Objects.requireNonNull(scope);
         return matchesInstalledScope(owner, scope) && matchesPrivileges(owner, scope);
+    }
+
+    static boolean verifyReader(Connection connection, Scope scope) throws SQLException {
+        return verifyRuntime(connection, scope, scope.reader(), true);
+    }
+
+    static boolean verifyPublisher(Connection connection, Scope scope) throws SQLException {
+        return verifyRuntime(connection, scope, scope.publisher(), false);
+    }
+
+    private static boolean verifyRuntime(Connection connection, Scope scope, String role, boolean readOnly)
+            throws SQLException {
+        return yes(connection, RUNTIME_TARGET, scope.database(), scope.port(), role, readOnly)
+                && yes(connection, RUNTIME_SCHEMA, scope.owner(), scope.publisher(), scope.reader())
+                && matchesPrivileges(connection, scope);
     }
 
     private static boolean matchesInstalledScope(Connection connection, Scope scope) throws SQLException {

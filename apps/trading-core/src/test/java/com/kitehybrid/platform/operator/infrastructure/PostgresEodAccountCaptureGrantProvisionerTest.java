@@ -156,6 +156,64 @@ class PostgresEodAccountCaptureGrantProvisionerTest {
     }
 
     @Test
+    void verifiesReaderAsTheLoginRoleInAReadOnlyTransaction() throws SQLException {
+        var db = new Database();
+
+        assertThat(PostgresEodAccountCaptureGrantProvisioner.verifyReader(db.connection, SCOPE)).isTrue();
+
+        assertRuntimeScope(db, READER, true);
+    }
+
+    @Test
+    void verifiesPublisherAsTheLoginRoleInAWritableTransaction() throws SQLException {
+        var db = new Database();
+
+        assertThat(PostgresEodAccountCaptureGrantProvisioner.verifyPublisher(db.connection, SCOPE)).isTrue();
+
+        assertRuntimeScope(db, PUBLISHER, false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Check.class, names = {"RUNTIME_TARGET", "RUNTIME_SCHEMA", "PRIVILEGES"})
+    void deniesUnverifiedRuntimeRoleWithoutMovingPastTheFailedCheck(Check check) throws SQLException {
+        for (boolean readOnly : new boolean[] {true, false}) {
+            var db = new Database();
+            db.answers.put(check, Answer.WRONG);
+
+            assertThat(verifyRuntime(db, readOnly)).isFalse();
+
+            var checks = List.of(Check.RUNTIME_TARGET, Check.RUNTIME_SCHEMA, Check.PRIVILEGES);
+            assertThat(db.events).containsExactlyElementsOf(checks.subList(0, checks.indexOf(check) + 1));
+            assertCatalogReadsOnly(db);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Answer.class, names = {"NULL", "MISSING", "DUPLICATE"})
+    void deniesIncompleteOrAmbiguousRuntimePrivilegeEvidence(Answer response) throws SQLException {
+        for (boolean readOnly : new boolean[] {true, false}) {
+            var db = new Database();
+            db.answers.put(Check.PRIVILEGES, response);
+
+            assertThat(verifyRuntime(db, readOnly)).isFalse();
+
+            assertRuntimeScope(db, readOnly ? READER : PUBLISHER, readOnly);
+        }
+    }
+
+    @Test
+    void propagatesRuntimeCatalogFailureWithoutApprovingTheRole() throws SQLException {
+        var db = new Database();
+        db.failQuery = Check.RUNTIME_SCHEMA;
+
+        assertThatThrownBy(() -> PostgresEodAccountCaptureGrantProvisioner.verifyPublisher(db.connection, SCOPE))
+                .isInstanceOf(SQLException.class);
+
+        assertThat(db.events).containsExactly(Check.RUNTIME_TARGET, Check.RUNTIME_SCHEMA);
+        assertCatalogReadsOnly(db);
+    }
+
+    @Test
     void rejectsUnsafeScopeIdentifiersDuplicateRolesAndMainPort() {
         for (var port : List.of(0, 5432, 65536)) {
             assertThatIllegalArgumentException().isThrownBy(() -> new Scope(DATABASE, port, OWNER, PUBLISHER, READER));
@@ -167,6 +225,44 @@ class PostgresEodAccountCaptureGrantProvisionerTest {
         assertThatIllegalArgumentException().isThrownBy(() -> new Scope(DATABASE, PORT, OWNER, "writer\"; malformed", READER));
         assertThatIllegalArgumentException().isThrownBy(() -> new Scope(DATABASE, PORT, OWNER, PUBLISHER, "public"));
         assertThatIllegalArgumentException().isThrownBy(() -> new Scope(DATABASE, PORT, OWNER, PUBLISHER, "pg_read_all_data"));
+    }
+
+    private static boolean verifyRuntime(Database db, boolean readOnly) throws SQLException {
+        return readOnly ? PostgresEodAccountCaptureGrantProvisioner.verifyReader(db.connection, SCOPE)
+                : PostgresEodAccountCaptureGrantProvisioner.verifyPublisher(db.connection, SCOPE);
+    }
+
+    private static void assertRuntimeScope(Database db, String expectedRole, boolean readOnly) throws SQLException {
+        assertThat(db.events).containsExactly(Check.RUNTIME_TARGET, Check.RUNTIME_SCHEMA, Check.PRIVILEGES);
+        var target = db.catalog.getFirst();
+        verify(target.statement()).setObject(1, DATABASE);
+        verify(target.statement()).setObject(2, PORT);
+        verify(target.statement()).setObject(3, expectedRole);
+        verify(target.statement()).setObject(4, readOnly);
+        assertThat(target.sql()).contains("pg_catalog.current_database()=?", "pg_catalog.inet_server_port()=?",
+                "'127.0.0.1'::inet", "'::1'::inet", "pg_catalog.current_setting('server_version_num')::integer >= 170000",
+                "pg_catalog.current_setting('session_replication_role')='origin'", "current_user=?",
+                "session_user=current_user", "(pg_catalog.current_setting('transaction_read_only')='on')=?");
+        for (var call : db.catalog.subList(1, 3)) {
+            verify(call.statement()).setObject(1, OWNER);
+            verify(call.statement()).setObject(2, PUBLISHER);
+            verify(call.statement()).setObject(3, READER);
+            assertThat(call.sql()).doesNotContain("flyway_schema_history");
+        }
+        assertThat(db.catalog.get(1).sql()).contains("r.rolname=current_user AND r.rolcanlogin",
+                "pg_catalog.pg_auth_members", "g.tgfoid=guard.oid AND g.tgtype=58");
+        assertThat(db.catalog.getLast().sql()).contains("WHERE p.privilege='SELECT' OR r.can_insert",
+                "pg_catalog.has_column_privilege(r.oid,c.oid,c.attnum,p.privilege)<>EXISTS");
+        assertCatalogReadsOnly(db);
+    }
+
+    private static void assertCatalogReadsOnly(Database db) throws SQLException {
+        assertThat(db.commands).isEmpty();
+        verify(db.connection, never()).createStatement();
+        verify(db.connection, never()).setAutoCommit(false);
+        verify(db.connection, never()).commit();
+        verify(db.connection, never()).rollback();
+        verify(db.connection, never()).close();
     }
 
     private static void assertCatalogScope(Database db) throws SQLException {
@@ -197,7 +293,7 @@ class PostgresEodAccountCaptureGrantProvisionerTest {
         return "GRANT INSERT (" + columns + ") ON TABLE trading." + table + " TO \"" + PUBLISHER + "\"";
     }
 
-    private enum Check { TARGET, SCHEMA, PRIVILEGES }
+    private enum Check { TARGET, SCHEMA, RUNTIME_TARGET, RUNTIME_SCHEMA, PRIVILEGES }
 
     private enum Answer { MATCH, WRONG, NULL, MISSING, DUPLICATE }
 
@@ -214,6 +310,7 @@ class PostgresEodAccountCaptureGrantProvisionerTest {
         private final List<String> commands = new ArrayList<>();
         private final List<Object> events = new ArrayList<>();
         private int failGrant;
+        private Check failQuery;
 
         private Database() throws SQLException {
             when(source.getConnection()).thenReturn(connection);
@@ -232,6 +329,7 @@ class PostgresEodAccountCaptureGrantProvisionerTest {
                 when(statement.executeQuery()).thenAnswer(query -> {
                     catalog.add(new CatalogCall(check, sql, statement));
                     events.add(check);
+                    if (check == failQuery) throw new SQLException("simulated catalog failure");
                     return rows;
                 });
                 return statement;

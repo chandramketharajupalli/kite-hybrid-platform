@@ -81,6 +81,17 @@ verify the explicit grants, reject broader effective privileges, and
 roll back the grant transaction if any check fails. The provisioner and
 catalog readback are verified with mocked JDBC.
 
+The reader and publisher each default to disabled. Enable an individual
+adapter with `kite.operator-control.eod-capture.reader.enabled` or
+`kite.operator-control.eod-capture.publisher.enabled` and supply its Java
+ports. Operator control must be enabled, with execution disabled in PAPER.
+Use a dedicated connection for each adapter. If both are enabled, they
+must refer to the same V26 grant scope. The reader also requires the
+approved trading calendar. Each operation checks its exact login and
+effective grants in the transaction before accessing capture rows. An
+unverified reader holds EOD readiness and an unverified publisher
+rejects publication.
+
 ## Offline verification
 
 ```powershell

@@ -2,13 +2,16 @@ package com.kitehybrid.platform.operator.infrastructure;
 
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.CloseScope;
 import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.AccountEvidence;
+import com.kitehybrid.platform.operator.infrastructure.PostgresEodAccountCaptureGrantProvisioner.Scope;
 import com.kitehybrid.platform.order.domain.command.OrderSide;
 import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -37,9 +40,19 @@ public final class PostgresEodAccountCapturePublisher {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate writes;
+    private final Optional<Scope> grantScope;
 
     public PostgresEodAccountCapturePublisher(JdbcTemplate jdbc) {
+        this(jdbc, Optional.empty());
+    }
+
+    PostgresEodAccountCapturePublisher(JdbcTemplate jdbc, Scope grantScope) {
+        this(jdbc, Optional.of(grantScope));
+    }
+
+    private PostgresEodAccountCapturePublisher(JdbcTemplate jdbc, Optional<Scope> grantScope) {
         this.jdbc = Objects.requireNonNull(jdbc);
+        this.grantScope = grantScope;
         var manager = new DataSourceTransactionManager(Objects.requireNonNull(jdbc.getDataSource()));
         manager.setRollbackOnCommitFailure(true);
         writes = new TransactionTemplate(manager);
@@ -57,6 +70,11 @@ public final class PostgresEodAccountCapturePublisher {
         if (!isComplete(scope, capture)) return PublishResult.REJECTED;
         try {
             return writes.execute(status -> {
+                if (grantScope.isPresent() && !Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) connection ->
+                        PostgresEodAccountCaptureGrantProvisioner.verifyPublisher(connection, grantScope.orElseThrow())))) {
+                    status.setRollbackOnly();
+                    return PublishResult.REJECTED;
+                }
                 int inserted = jdbc.update(INSERT_CAPTURE, scope.accountId(), scope.sessionId(), scope.tradingDate(),
                         capture.calendarFingerprint(), capture.capturedAt().atOffset(ZoneOffset.UTC),
                         capture.ownedEntryOrders().size());

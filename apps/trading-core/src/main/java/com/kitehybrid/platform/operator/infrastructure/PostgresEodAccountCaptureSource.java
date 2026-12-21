@@ -7,6 +7,7 @@ import com.kitehybrid.platform.operator.application.IntradayProtectiveExitServic
 import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.AccountEvidence;
 import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.EvidenceSource;
 import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.Position;
+import com.kitehybrid.platform.operator.infrastructure.PostgresEodAccountCaptureGrantProvisioner.Scope;
 import com.kitehybrid.platform.order.domain.command.OrderProduct;
 import com.kitehybrid.platform.order.domain.command.OrderSide;
 import com.kitehybrid.platform.order.domain.command.OrderType;
@@ -24,6 +25,7 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -50,9 +52,19 @@ public final class PostgresEodAccountCaptureSource implements EvidenceSource {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate reads;
+    private final Optional<Scope> grantScope;
 
     public PostgresEodAccountCaptureSource(JdbcTemplate jdbc) {
+        this(jdbc, Optional.empty());
+    }
+
+    PostgresEodAccountCaptureSource(JdbcTemplate jdbc, Scope grantScope) {
+        this(jdbc, Optional.of(grantScope));
+    }
+
+    private PostgresEodAccountCaptureSource(JdbcTemplate jdbc, Optional<Scope> grantScope) {
         this.jdbc = Objects.requireNonNull(jdbc);
+        this.grantScope = grantScope;
         var manager = new DataSourceTransactionManager(Objects.requireNonNull(jdbc.getDataSource()));
         manager.setEnforceReadOnly(true);
         manager.setRollbackOnCommitFailure(true);
@@ -67,7 +79,14 @@ public final class PostgresEodAccountCaptureSource implements EvidenceSource {
     public Optional<AccountEvidence> read(CloseScope scope) {
         if (scope == null) return Optional.empty();
         try {
-            return reads.execute(status -> readCapture(jdbc, scope));
+            return reads.execute(status -> {
+                if (grantScope.isPresent() && !Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) connection ->
+                        PostgresEodAccountCaptureGrantProvisioner.verifyReader(connection, grantScope.orElseThrow())))) {
+                    status.setRollbackOnly();
+                    return Optional.empty();
+                }
+                return readCapture(jdbc, scope);
+            });
         } catch (RuntimeException unavailable) {
             return Optional.empty();
         }
