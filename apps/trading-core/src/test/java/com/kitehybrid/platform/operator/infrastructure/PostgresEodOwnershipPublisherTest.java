@@ -2,6 +2,7 @@ package com.kitehybrid.platform.operator.infrastructure;
 
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.CloseScope;
+import com.kitehybrid.platform.operator.infrastructure.PostgresEodOwnershipGrantProvisioner.Scope;
 import com.kitehybrid.platform.operator.infrastructure.PostgresEodOwnershipReader.Approval;
 import com.kitehybrid.platform.operator.infrastructure.PostgresFrozenEodInventorySource.OwnedEntry;
 import com.kitehybrid.platform.operator.infrastructure.PostgresFrozenEodInventorySource.OwnershipSnapshot;
@@ -79,6 +80,12 @@ class PostgresEodOwnershipPublisherTest {
     private static final String READ_HEADER = "eod_approved_ownership_header";
     private static final String READ_ENTRIES = "eod_approved_ownership_entries";
     private static final String READ_PINS = "eod_approved_settlement_pins";
+    private static final String TARGET = "eod_ownership_runtime_target";
+    private static final String SCHEMA = "eod_ownership_runtime_schema";
+    private static final String PRIVILEGES = "eod_ownership_privileges";
+    private static final List<String> ROLE_CHECKS = List.of(TARGET, SCHEMA, PRIVILEGES);
+    private static final Scope GRANTS = new Scope("ownership_runtime_fixture", 55486,
+            "ownership_owner_fixture", "ownership_producer_fixture", "ownership_reader_fixture");
 
     @Test
     void publishesExactApprovalInventoryAndPinsInOneTransaction() throws SQLException {
@@ -105,6 +112,70 @@ class PostgresEodOwnershipPublisherTest {
         verify(fixture.connection).setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
         verify(fixture.connection).setAutoCommit(true);
         verify(fixture.connection, never()).rollback();
+    }
+
+    @Test
+    void verifiesTheProducerConnectionBeforeEveryPublicationAndReplay() throws SQLException {
+        var fixture = new Fixture(GRANTS);
+
+        assertEquals(PUBLISHED, fixture.publisher.publish(SCOPE, APPROVAL));
+
+        assertEquals(List.of(TARGET, SCHEMA, PRIVILEGES, INSERT_HEADER, INSERT_ENTRY, INSERT_ENTRY,
+                INSERT_PIN, INSERT_PIN), fixture.markers());
+        assertEquals(List.of(GRANTS.database(), GRANTS.port(), GRANTS.producer(), false),
+                fixture.parameters(TARGET).getFirst());
+        for (var check : List.of(SCHEMA, PRIVILEGES)) {
+            assertEquals(List.of(GRANTS.owner(), GRANTS.producer(), GRANTS.reader()), fixture.parameters(check).getFirst());
+        }
+        var order = inOrder(fixture.connection);
+        order.verify(fixture.connection).setAutoCommit(false);
+        order.verify(fixture.connection, times(8)).prepareStatement(anyString());
+        order.verify(fixture.connection).commit();
+        verify(fixture.dataSource).getConnection();
+
+        fixture.calls.clear();
+        fixture.headerCount = 0;
+        assertEquals(REPLAYED, fixture.publisher.publish(SCOPE, APPROVAL));
+        assertEquals(List.of(TARGET, SCHEMA, PRIVILEGES, INSERT_HEADER, READ_HEADER, READ_ENTRIES, READ_PINS),
+                fixture.markers());
+
+        fixture.calls.clear();
+        fixture.catalog.put(PRIVILEGES, CatalogResult.FALSE);
+        assertEquals(REJECTED, fixture.publisher.publish(SCOPE, APPROVAL));
+        assertEquals(ROLE_CHECKS, fixture.markers());
+        verify(fixture.dataSource, times(3)).getConnection();
+        verify(fixture.connection, times(2)).commit();
+        verify(fixture.connection).rollback();
+    }
+
+    @Test
+    void rejectsWrongProducerTargetSchemaOrUnverifiedPrivilegesBeforeOwnershipSql() throws SQLException {
+        for (var check : ROLE_CHECKS) {
+            var fixture = new Fixture(GRANTS);
+            fixture.catalog.put(check, CatalogResult.FALSE);
+
+            assertEquals(REJECTED, fixture.publisher.publish(SCOPE, APPROVAL));
+
+            assertEquals(ROLE_CHECKS.subList(0, ROLE_CHECKS.indexOf(check) + 1), fixture.markers());
+            verify(fixture.connection).rollback();
+            verify(fixture.connection, never()).commit();
+            verify(fixture.connection).close();
+        }
+    }
+
+    @Test
+    void rejectsMissingNullDuplicateOrFailedPrivilegeReadbackBeforeOwnershipSql() throws SQLException {
+        for (var result : List.of(CatalogResult.MISSING, CatalogResult.NULL, CatalogResult.DUPLICATE, CatalogResult.ERROR)) {
+            var fixture = new Fixture(GRANTS);
+            fixture.catalog.put(PRIVILEGES, result);
+
+            assertEquals(REJECTED, fixture.publisher.publish(SCOPE, APPROVAL));
+
+            assertEquals(ROLE_CHECKS, fixture.markers());
+            verify(fixture.connection).rollback();
+            verify(fixture.connection, never()).commit();
+            verify(fixture.connection).close();
+        }
     }
 
     @Test
@@ -287,11 +358,14 @@ class PostgresEodOwnershipPublisherTest {
 
     private record SqlCall(String marker, List<Object> parameters) {}
 
+    private enum CatalogResult { TRUE, FALSE, MISSING, NULL, DUPLICATE, ERROR }
+
     private static final class Fixture {
         private final DataSource dataSource = mock(DataSource.class);
         private final Connection connection = mock(Connection.class);
         private final PostgresEodOwnershipPublisher publisher;
         private final List<SqlCall> calls = new ArrayList<>();
+        private final Map<String, CatalogResult> catalog = new HashMap<>();
         private final Map<String, List<Map<String, Object>>> rows = new HashMap<>(Map.of(
                 READ_HEADER, List.of(Map.of("snapshot_id", SNAPSHOT, "account_id", ACCOUNT, "session_id", SESSION,
                         "trading_date", DATE, "calendar_fingerprint", FINGERPRINT, "captured_at", CAPTURED_AT,
@@ -303,13 +377,18 @@ class PostgresEodOwnershipPublisherTest {
         private UUID badEntry;
 
         private Fixture() throws SQLException {
+            this(null);
+        }
+
+        private Fixture(Scope grantScope) throws SQLException {
             when(dataSource.getConnection()).thenReturn(connection);
             when(connection.getAutoCommit()).thenReturn(true);
             when(connection.getTransactionIsolation()).thenReturn(Connection.TRANSACTION_SERIALIZABLE);
             when(connection.prepareStatement(anyString())).thenAnswer(call -> statement(call.getArgument(0, String.class)));
             var jdbc = new JdbcTemplate(dataSource);
             jdbc.setExceptionTranslator(new SQLStateSQLExceptionTranslator());
-            publisher = new PostgresEodOwnershipPublisher(jdbc, CLOCK);
+            publisher = grantScope == null ? new PostgresEodOwnershipPublisher(jdbc, CLOCK)
+                    : new PostgresEodOwnershipPublisher(jdbc, CLOCK, grantScope);
         }
 
         private static Map<String, Object> entryRow(OwnedEntry entry) {
@@ -330,8 +409,17 @@ class PostgresEodOwnershipPublisherTest {
         private PreparedStatement statement(String rawSql) {
             var sql = rawSql.strip().toLowerCase(Locale.ROOT);
             var compact = sql.replaceAll("\\s+", "");
-            var marker = List.of(INSERT_HEADER, INSERT_ENTRY, INSERT_PIN, READ_HEADER, READ_ENTRIES, READ_PINS).stream()
+            var marker = List.of(TARGET, SCHEMA, PRIVILEGES, INSERT_HEADER, INSERT_ENTRY, INSERT_PIN,
+                            READ_HEADER, READ_ENTRIES, READ_PINS).stream()
                     .filter(name -> sql.contains("/* " + name + " */")).findFirst().orElseThrow();
+            if (marker.equals(TARGET)) {
+                assertTrue(compact.contains("current_database()=?") && compact.contains("inet_server_port()=?")
+                        && compact.contains("current_user=?") && compact.contains("session_user=current_user")
+                        && compact.contains("inet_server_addr()") && compact.contains("'transaction_read_only'"));
+            }
+            if (ROLE_CHECKS.contains(marker)) {
+                assertTrue(compact.contains("pg_catalog.") && !compact.contains("flyway_schema_history"));
+            }
             if (marker.equals(INSERT_HEADER)) {
                 assertTrue(compact.contains("onconflict(account_id,session_id,trading_date)donothing"));
             }
@@ -359,12 +447,21 @@ class PostgresEodOwnershipPublisherTest {
                     return 1;
                 }
                 if (method.equals("executeQuery")) {
-                    assertTrue(rows.containsKey(marker));
                     calls.add(new SqlCall(marker, List.copyOf(parameters.values())));
+                    if (ROLE_CHECKS.contains(marker)) return catalogRows(catalog.getOrDefault(marker, CatalogResult.TRUE));
+                    assertTrue(rows.containsKey(marker));
                     return resultSet(rows.get(marker));
                 }
                 return Answers.RETURNS_DEFAULTS.answer(call);
             });
+        }
+
+        private static ResultSet catalogRows(CatalogResult result) throws SQLException {
+            if (result == CatalogResult.ERROR) throw new SQLException("mocked catalog query failure", "42501");
+            var rows = mock(ResultSet.class);
+            when(rows.next()).thenReturn(result != CatalogResult.MISSING, result == CatalogResult.DUPLICATE, false);
+            when(rows.getObject(1, Boolean.class)).thenReturn(result == CatalogResult.NULL ? null : result != CatalogResult.FALSE);
+            return rows;
         }
 
         private List<String> markers() {

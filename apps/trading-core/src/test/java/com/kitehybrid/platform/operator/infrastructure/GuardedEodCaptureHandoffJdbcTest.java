@@ -200,6 +200,45 @@ class GuardedEodCaptureHandoffJdbcTest {
     }
 
     @Test
+    void selectedV27ReaderDeniesTheHandoffWithoutUsingThePrimaryLegacyLedger() throws SQLException {
+        var fixture = new Fixture();
+        var reader = mock(DataSource.class);
+        var connection = mock(Connection.class);
+        var transaction = mock(Statement.class);
+        var target = mock(PreparedStatement.class);
+        var result = mock(ResultSet.class);
+        when(reader.getConnection()).thenReturn(connection);
+        when(connection.getAutoCommit()).thenReturn(true);
+        when(connection.createStatement()).thenReturn(transaction);
+        when(connection.prepareStatement(anyString())).thenAnswer(invocation -> {
+            assertTrue(invocation.getArgument(0, String.class).startsWith("/* EOD_OWNERSHIP_RUNTIME_TARGET */"));
+            return target;
+        });
+        when(target.executeQuery()).thenReturn(result);
+        when(result.next()).thenReturn(true);
+        when(result.getObject(1, Boolean.class)).thenReturn(false);
+        var v27Scope = new PostgresEodOwnershipGrantProvisioner.Scope("mock_ownership", 55447,
+                "ownership_owner", "ownership_producer", "ownership_reader");
+
+        fixture.context().withUserConfiguration(EodOwnershipConfiguration.class)
+                .withPropertyValues(READER, PUBLISHER, EodOwnershipConfiguration.READER + ".enabled=true")
+                .withBean(EodOwnershipConfiguration.ReaderPorts.class,
+                        () -> new EodOwnershipConfiguration.ReaderPorts(reader, v27Scope, CALENDAR))
+                .withBean("legacyFrozenLedger", FrozenLedgerPort.class, () -> new FrozenLedgerPort(fixture.ledger),
+                        definition -> definition.setPrimary(true))
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    verifyNoInteractions(reader);
+                    assertEquals(UNVERIFIED, context.getBean(GuardedEodCaptureHandoff.class).assess(CLOSE, fixture.exits()));
+                });
+
+        verify(target).setObject(3, v27Scope.reader());
+        verify(connection).rollback();
+        verifyNoInteractions(fixture.ledger);
+        fixture.assertNoCaptureOrExitReads();
+    }
+
+    @Test
     void foreignApprovedAccountSessionOrTradingDateHoldsBeforeV26Access() throws SQLException {
         var fixture = new Fixture();
         var foreignId = new UUID(0, 9);

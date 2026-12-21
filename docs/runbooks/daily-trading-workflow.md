@@ -142,6 +142,23 @@ permissions must match the allowlist before the grant transaction commits.
 Owner readback uses catalog queries. V27 grant commissioning and login
 admission require separate runtime evidence.
 
+The V27 reader and producer default to disabled. Enable them independently
+with `kite.operator-control.eod-ownership.reader.enabled=true` and
+`kite.operator-control.eod-ownership.producer.enabled=true` under operator
+control, in PAPER mode with execution disabled. Supply the matching
+`EodOwnershipConfiguration.ReaderPorts` and `ProducerPorts` beans with
+dedicated data sources and the exact V27 grant scope. The reader also
+needs the approved trading calendar. When both adapters are enabled,
+they require distinct data sources with the same grant scope.
+
+Each operation verifies the loopback target, authenticated login,
+transaction mode, installed objects and exact grants on its own
+connection before accessing business rows. The reader uses read-only
+repeatable read across approval, settlement and fills. The producer
+uses writable read committed for publication and replay. When V26
+handoff and the V27 reader are enabled, approval comes from V27.
+Missing or unauthorized V27 evidence holds the close.
+
 ## Offline verification
 
 ```powershell

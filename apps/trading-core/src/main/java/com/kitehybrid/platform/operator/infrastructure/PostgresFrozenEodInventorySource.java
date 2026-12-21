@@ -9,6 +9,7 @@ import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.C
 import com.kitehybrid.platform.operator.application.ReconciledEodInventory.FrozenInventory;
 import com.kitehybrid.platform.operator.application.ReconciledEodInventory.ReconciledEntry;
 import com.kitehybrid.platform.operator.application.ReconciledEodInventory.Source;
+import com.kitehybrid.platform.operator.infrastructure.PostgresEodOwnershipGrantProvisioner.Scope;
 import com.kitehybrid.platform.order.domain.OrderRecord;
 import com.kitehybrid.platform.order.domain.OrderState;
 import com.kitehybrid.platform.order.domain.command.OrderProduct;
@@ -91,11 +92,21 @@ public final class PostgresFrozenEodInventorySource implements Source {
 
     private final JdbcTemplate jdbc;
     private final OwnershipReader ownership;
+    private final Optional<Scope> grantScope;
     private final TransactionTemplate reads;
 
     public PostgresFrozenEodInventorySource(JdbcTemplate jdbc, OwnershipReader ownership) {
+        this(jdbc, ownership, Optional.empty());
+    }
+
+    PostgresFrozenEodInventorySource(JdbcTemplate jdbc, OwnershipReader ownership, Scope grantScope) {
+        this(jdbc, ownership, Optional.of(grantScope));
+    }
+
+    private PostgresFrozenEodInventorySource(JdbcTemplate jdbc, OwnershipReader ownership, Optional<Scope> grantScope) {
         this.jdbc = Objects.requireNonNull(jdbc);
         this.ownership = Objects.requireNonNull(ownership);
+        this.grantScope = grantScope;
         var manager = new DataSourceTransactionManager(Objects.requireNonNull(jdbc.getDataSource()));
         manager.setEnforceReadOnly(true);
         manager.setRollbackOnCommitFailure(true);
@@ -121,8 +132,13 @@ public final class PostgresFrozenEodInventorySource implements Source {
     }
 
     private Optional<FrozenInventory> readSnapshot(CloseScope scope) {
-        var approved = jdbc.execute((ConnectionCallback<Optional<OwnershipSnapshot>>) connection ->
-                ownership.readApproved(connection, scope)).orElse(null);
+        var approved = jdbc.execute((ConnectionCallback<Optional<OwnershipSnapshot>>) connection -> {
+            if (grantScope.isPresent()
+                    && !PostgresEodOwnershipGrantProvisioner.verifyReader(connection, grantScope.orElseThrow())) {
+                return Optional.empty();
+            }
+            return ownership.readApproved(connection, scope);
+        }).orElse(null);
         if (!validInventory(scope, approved)) return Optional.empty();
 
         var entries = new ArrayList<ReconciledEntry>();

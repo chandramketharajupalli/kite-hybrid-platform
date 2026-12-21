@@ -6,6 +6,7 @@ import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.CloseScope;
 import com.kitehybrid.platform.operator.application.ReconciledEodInventory;
+import com.kitehybrid.platform.operator.infrastructure.PostgresEodOwnershipGrantProvisioner.Scope;
 import com.kitehybrid.platform.operator.infrastructure.PostgresFrozenEodInventorySource.OwnedEntry;
 import com.kitehybrid.platform.operator.infrastructure.PostgresFrozenEodInventorySource.OwnershipReader;
 import com.kitehybrid.platform.operator.infrastructure.PostgresFrozenEodInventorySource.OwnershipSnapshot;
@@ -48,9 +49,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -82,6 +86,8 @@ class PostgresFrozenEodInventorySourceTest {
     private static final Map<String, Object> FINAL = fill("trade-2", 4, SETTLED.minusSeconds(1),
             SETTLED, SETTLED_VERSION - 1, "FILLED");
     private static final List<Map<String, Object>> TRADES = List.of(EARLIER, FINAL);
+    private static final Scope GRANTS = new Scope("ownership_runtime_fixture", 55486,
+            "ownership_owner_fixture", "ownership_producer_fixture", "ownership_reader_fixture");
 
     @Test
     void readsOwnershipAndEarlierCommittedFillsInOneEnforcedReadOnlySnapshot() throws SQLException {
@@ -136,6 +142,81 @@ class PostgresFrozenEodInventorySourceTest {
             verify(statement, never()).executeUpdate();
             verify(statement).close();
         }
+    }
+
+    @Test
+    void verifiesTheReaderInsideItsReadOnlySnapshotAndRechecksOnNextUse() throws SQLException {
+        var db = new Fixture(Optional.of(ownership(SCOPE, 1, List.of(OWNED))), List.of(CHECKPOINT), TRADES, GRANTS);
+
+        var frozen = db.source.readApproved(SCOPE).orElseThrow();
+
+        assertEquals(List.of(BUY), frozen.ownedEntries());
+        assertEquals(6, frozen.reconciledEntries().getFirst().filledUnits());
+        var sequence = inOrder(db.control, db.target, db.schema, db.privileges, db.owned, db.settled, db.fills, db.connection);
+        sequence.verify(db.control).executeUpdate("SET TRANSACTION READ ONLY");
+        sequence.verify(db.target).executeQuery();
+        sequence.verify(db.schema).executeQuery();
+        sequence.verify(db.privileges).executeQuery();
+        sequence.verify(db.owned).executeQuery();
+        sequence.verify(db.settled).executeQuery();
+        sequence.verify(db.fills).executeQuery();
+        sequence.verify(db.connection).commit();
+        verify(db.dataSource).getConnection();
+        for (var statement : List.of(db.target, db.schema, db.privileges, db.owned, db.settled, db.fills)) {
+            verify(statement, never()).executeUpdate();
+        }
+        verify(db.target).setObject(1, GRANTS.database());
+        verify(db.target).setObject(2, GRANTS.port());
+        verify(db.target).setObject(3, GRANTS.reader());
+        verify(db.target).setObject(4, true);
+        for (var statement : List.of(db.schema, db.privileges)) {
+            verify(statement).setObject(1, GRANTS.owner());
+            verify(statement).setObject(2, GRANTS.producer());
+            verify(statement).setObject(3, GRANTS.reader());
+        }
+
+        doReturn(catalogRows(false, true, false)).when(db.privileges).executeQuery();
+        assertTrue(db.source.readApproved(SCOPE).isEmpty());
+        verify(db.dataSource, times(2)).getConnection();
+        for (var statement : List.of(db.target, db.schema, db.privileges)) verify(statement, times(2)).executeQuery();
+        for (var statement : List.of(db.owned, db.settled, db.fills)) verify(statement).executeQuery();
+        verify(db.connection).rollback();
+        verify(db.connection).commit();
+    }
+
+    @Test
+    void rejectsWrongReaderTargetOrSchemaAndInvalidPrivilegesBeforeAnyDomainRead() throws SQLException {
+        for (int index = 0; index < 3; index++) {
+            var db = new Fixture(Optional.of(ownership(SCOPE, 1, List.of(OWNED))), List.of(CHECKPOINT), TRADES, GRANTS);
+            var checks = List.of(db.target, db.schema, db.privileges);
+            doReturn(catalogRows(false, true, false)).when(checks.get(index)).executeQuery();
+
+            assertTrue(db.source.readApproved(SCOPE).isEmpty());
+
+            for (var attempted : checks.subList(0, index + 1)) verify(attempted).executeQuery();
+            for (var skipped : checks.subList(index + 1, checks.size())) verifyNoInteractions(skipped);
+            verifyNoInteractions(db.ownership, db.owned, db.settled, db.fills);
+            db.verifyRollback();
+        }
+    }
+
+    @Test
+    void rejectsIncompleteOrUnavailableReaderPrivilegeEvidence() throws SQLException {
+        var malformedRows = List.of(catalogRows(true, false, false), catalogRows(null, true, false),
+                catalogRows(true, true, true));
+        for (var rows : malformedRows) {
+            var db = new Fixture(Optional.of(ownership(SCOPE, 1, List.of(OWNED))), List.of(CHECKPOINT), TRADES, GRANTS);
+            doReturn(rows).when(db.privileges).executeQuery();
+            assertTrue(db.source.readApproved(SCOPE).isEmpty());
+            verifyNoInteractions(db.ownership, db.owned, db.settled, db.fills);
+            db.verifyRollback();
+        }
+
+        var db = new Fixture(Optional.of(ownership(SCOPE, 1, List.of(OWNED))), List.of(CHECKPOINT), TRADES, GRANTS);
+        doThrow(new SQLException("mocked catalog query failure", "42501")).when(db.schema).executeQuery();
+        assertTrue(db.source.readApproved(SCOPE).isEmpty());
+        verifyNoInteractions(db.privileges, db.ownership, db.owned, db.settled, db.fills);
+        db.verifyRollback();
     }
 
     @Test
@@ -302,6 +383,13 @@ class PostgresFrozenEodInventorySourceTest {
         });
     }
 
+    private static ResultSet catalogRows(Boolean value, boolean first, boolean duplicate) throws SQLException {
+        var rows = mock(ResultSet.class);
+        when(rows.next()).thenReturn(first, duplicate, false);
+        when(rows.getObject(1, Boolean.class)).thenReturn(value);
+        return rows;
+    }
+
     private static UUID id(long value) {
         return new UUID(0, value);
     }
@@ -311,6 +399,9 @@ class PostgresFrozenEodInventorySourceTest {
         private final DataSource dataSource = mock(DataSource.class);
         private final Connection connection = mock(Connection.class);
         private final Statement control = mock(Statement.class);
+        private final PreparedStatement target = mock(PreparedStatement.class);
+        private final PreparedStatement schema = mock(PreparedStatement.class);
+        private final PreparedStatement privileges = mock(PreparedStatement.class);
         private final PreparedStatement owned = mock(PreparedStatement.class);
         private final PreparedStatement settled = mock(PreparedStatement.class);
         private final PreparedStatement fills = mock(PreparedStatement.class);
@@ -319,6 +410,11 @@ class PostgresFrozenEodInventorySourceTest {
 
         private Fixture(Optional<OwnershipSnapshot> snapshot, List<Map<String, Object>> checkpoints,
                         List<Map<String, Object>> trades) throws SQLException {
+            this(snapshot, checkpoints, trades, null);
+        }
+
+        private Fixture(Optional<OwnershipSnapshot> snapshot, List<Map<String, Object>> checkpoints,
+                        List<Map<String, Object>> trades, Scope grantScope) throws SQLException {
             when(dataSource.getConnection()).thenReturn(connection);
             when(connection.getAutoCommit()).thenReturn(true);
             when(connection.getTransactionIsolation()).thenReturn(Connection.TRANSACTION_READ_COMMITTED);
@@ -326,6 +422,17 @@ class PostgresFrozenEodInventorySourceTest {
             when(connection.prepareStatement(anyString())).thenAnswer(call -> {
                 var sql = call.getArgument(0, String.class);
                 var compact = sql.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
+                if (sql.contains("/* EOD_OWNERSHIP_RUNTIME_TARGET */")) {
+                    assertTrue(compact.contains("current_database()=?") && compact.contains("inet_server_port()=?")
+                            && compact.contains("current_user=?") && compact.contains("session_user=current_user")
+                            && compact.contains("inet_server_addr()") && compact.contains("'transaction_read_only'"));
+                    return target;
+                }
+                if (sql.contains("/* EOD_OWNERSHIP_RUNTIME_SCHEMA */")) {
+                    assertTrue(compact.contains("rolcanlogin") && !compact.contains("flyway_schema_history"));
+                    return schema;
+                }
+                if (sql.contains("/* EOD_OWNERSHIP_PRIVILEGES */")) return privileges;
                 if (sql.equals(OWNERSHIP_SQL)) return owned;
                 if (sql.contains("/* EOD_INVENTORY_SETTLED_ENTRY */")) {
                     assertTrue(compact.contains("select") && compact.contains("trading.orders")
@@ -339,6 +446,9 @@ class PostgresFrozenEodInventorySourceTest {
                 }
                 throw new AssertionError("Unexpected snapshot query");
             });
+            for (var statement : List.of(target, schema, privileges)) {
+                when(statement.executeQuery()).thenAnswer(call -> catalogRows(true, true, false));
+            }
             when(ownership.readApproved(any(Connection.class), eq(SCOPE))).thenAnswer(call -> {
                 try (var statement = call.getArgument(0, Connection.class).prepareStatement(OWNERSHIP_SQL)) {
                     var scope = call.getArgument(1, CloseScope.class);
@@ -355,7 +465,8 @@ class PostgresFrozenEodInventorySourceTest {
             when(fills.executeQuery()).thenReturn(rows(trades));
             var jdbc = new JdbcTemplate(dataSource);
             jdbc.setExceptionTranslator(new SQLStateSQLExceptionTranslator());
-            source = new PostgresFrozenEodInventorySource(jdbc, ownership);
+            source = grantScope == null ? new PostgresFrozenEodInventorySource(jdbc, ownership)
+                    : new PostgresFrozenEodInventorySource(jdbc, ownership, grantScope);
         }
 
         private void verifyRollback() throws SQLException {

@@ -1,6 +1,7 @@
 package com.kitehybrid.platform.operator.infrastructure;
 
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.CloseScope;
+import com.kitehybrid.platform.operator.infrastructure.PostgresEodOwnershipGrantProvisioner.Scope;
 import com.kitehybrid.platform.operator.infrastructure.PostgresEodOwnershipReader.Approval;
 import com.kitehybrid.platform.order.domain.command.OrderSide;
 import com.kitehybrid.platform.shared.domain.Identifiers.InstrumentId;
@@ -65,12 +66,22 @@ public final class PostgresEodOwnershipPublisher {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final PostgresEodOwnershipReader reader;
+    private final Optional<Scope> grantScope;
     private final TransactionTemplate writes;
 
     public PostgresEodOwnershipPublisher(JdbcTemplate jdbc, Clock clock) {
+        this(jdbc, clock, Optional.empty());
+    }
+
+    PostgresEodOwnershipPublisher(JdbcTemplate jdbc, Clock clock, Scope grantScope) {
+        this(jdbc, clock, Optional.of(grantScope));
+    }
+
+    private PostgresEodOwnershipPublisher(JdbcTemplate jdbc, Clock clock, Optional<Scope> grantScope) {
         this.jdbc = Objects.requireNonNull(jdbc);
         this.clock = Objects.requireNonNull(clock);
         this.reader = new PostgresEodOwnershipReader(clock);
+        this.grantScope = grantScope;
         var manager = new DataSourceTransactionManager(Objects.requireNonNull(jdbc.getDataSource()));
         manager.setRollbackOnCommitFailure(true);
         writes = new TransactionTemplate(manager);
@@ -85,6 +96,11 @@ public final class PostgresEodOwnershipPublisher {
         try {
             if (!isComplete(scope, approval, clock.instant())) return PublishResult.REJECTED;
             return writes.execute(status -> {
+                if (grantScope.isPresent() && !Boolean.TRUE.equals(jdbc.execute((ConnectionCallback<Boolean>) connection ->
+                        PostgresEodOwnershipGrantProvisioner.verifyProducer(connection, grantScope.orElseThrow())))) {
+                    status.setRollbackOnly();
+                    return PublishResult.REJECTED;
+                }
                 var ownership = approval.ownership();
                 int inserted = jdbc.update(INSERT_HEADER, approval.snapshotId(), scope.accountId(), scope.sessionId(),
                         scope.tradingDate(), ownership.calendarFingerprint(), ownership.capturedAt().atOffset(ZoneOffset.UTC),

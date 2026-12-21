@@ -93,11 +93,16 @@ public class EodAccountCaptureConfiguration {
     @Bean
     @ConditionalOnProperty(prefix = "kite.operator-control.eod-capture",
             name = {"reader.enabled", "publisher.enabled"}, havingValue = "true")
-    GuardedEodCaptureHandoff guardedEodCaptureHandoff(ObjectProvider<FrozenLedgerPort> ledgerPorts, ReaderPorts ports,
+    GuardedEodCaptureHandoff guardedEodCaptureHandoff(ObjectProvider<FrozenLedgerPort> ledgerPorts,
+            @Qualifier("eodOwnershipFrozenLedger") ObjectProvider<FrozenLedgerPort> ownershipLedgerPorts,
+            ReaderPorts ports,
             @Qualifier("eodAccountCaptureRoster") JavaOwnedEodRosterSource roster,
-            @Qualifier("eodAccountCapturePublisher") PostgresEodAccountCapturePublisher publisher, Clock clock) {
+            @Qualifier("eodAccountCapturePublisher") PostgresEodAccountCapturePublisher publisher, Clock clock,
+            Environment environment) {
+        var selectedLedger = "true".equalsIgnoreCase(environment.getProperty(EodOwnershipConfiguration.READER + ".enabled"))
+                ? ownershipLedgerPorts.getObject() : null;
         var frozenLedger = new ApprovedEodLedgerSource(scope -> {
-            var port = ledgerPorts.getIfAvailable();
+            var port = selectedLedger == null ? ledgerPorts.getIfAvailable() : selectedLedger;
             return port == null ? Optional.empty() : port.ledger().readApproved(scope);
         });
         return new GuardedEodCaptureHandoff(frozenLedger,

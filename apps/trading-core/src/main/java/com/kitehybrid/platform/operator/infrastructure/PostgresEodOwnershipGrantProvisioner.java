@@ -48,19 +48,28 @@ public final class PostgresEodOwnershipGrantProvisioner {
             ), expected(table_name,column_name,producer_select,producer_insert) AS (VALUES %s)
             """.formatted(EXPECTED);
 
-    private static final String TARGET = """
-            /* EOD_OWNERSHIP_TARGET */
+    private static final String TARGET_SCOPE = """
             SELECT pg_catalog.current_database()=? AND pg_catalog.inet_server_port()=? AND current_user=?
               AND pg_catalog.inet_server_addr() IN ('127.0.0.1'::inet,'::1'::inet)
               AND pg_catalog.current_setting('server_version_num')::integer>=170000
               AND pg_catalog.current_setting('session_replication_role')='origin'
             """;
 
-    private static final String SCHEMA = "/* EOD_OWNERSHIP_SCHEMA */\n" + SCOPE + """
+    private static final String TARGET = "/* EOD_OWNERSHIP_TARGET */\n" + TARGET_SCOPE;
+    private static final String RUNTIME_TARGET = "/* EOD_OWNERSHIP_RUNTIME_TARGET */\n" + TARGET_SCOPE + """
+              AND session_user=current_user
+              AND (pg_catalog.current_setting('transaction_read_only')='on')=?
+              AND pg_catalog.current_setting('transaction_isolation')=
+                CASE pg_catalog.current_setting('transaction_read_only')
+                  WHEN 'on' THEN 'repeatable read' ELSE 'read committed'
+                END
+            """;
+
+    private static final String INSTALLED_SCHEMA = SCOPE + """
             SELECT db.datdba=owner.oid AND db.datallowconn AND NOT db.datistemplate AND ns.nspowner=owner.oid
               AND (SELECT count(*)=2 FROM runtime)
               AND NOT EXISTS (
-                SELECT FROM runtime AS r WHERE r.rolcanlogin OR r.rolinherit OR r.rolsuper OR r.rolcreatedb
+                SELECT FROM runtime AS r WHERE r.rolinherit OR r.rolsuper OR r.rolcreatedb
                   OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls
                   OR pg_catalog.has_parameter_privilege(r.oid,'session_replication_role','SET')
                   OR NOT pg_catalog.has_database_privilege(r.oid,db.oid,'CONNECT')
@@ -68,8 +77,6 @@ public final class PostgresEodOwnershipGrantProvisioner {
               )
               AND NOT EXISTS (SELECT FROM pg_catalog.pg_auth_members AS m
                   WHERE m.member IN (SELECT oid FROM runtime) OR m.roleid IN (SELECT oid FROM runtime))
-              AND (SELECT count(*)=1 AND bool_and(success AND type='SQL' AND checksum IS NOT NULL
-                    AND script='V27__approved_eod_ownership.sql') FROM public.flyway_schema_history WHERE version='27')
               AND guard.proowner=owner.oid AND NOT guard.prosecdef AND NOT guard.proretset
               AND guard.prorettype='pg_catalog.trigger'::regtype AND guard.prokind='f' AND guard.provolatile='v'
               AND guard.proconfig=ARRAY['search_path=pg_catalog']::text[] AND lang.lanname='plpgsql'
@@ -108,6 +115,17 @@ public final class PostgresEodOwnershipGrantProvisioner {
             WHERE db.datname=pg_catalog.current_database() AND owner.rolname=scope.owner_name AND ns.nspname='trading'
               AND guard.oid=pg_catalog.to_regprocedure('trading.eod_approved_ownership_append_only()')
               AND lang.oid=guard.prolang
+            """;
+
+    private static final String SCHEMA = "/* EOD_OWNERSHIP_SCHEMA */\n" + INSTALLED_SCHEMA + """
+              AND NOT EXISTS (SELECT FROM runtime AS r WHERE r.rolcanlogin)
+              AND (SELECT count(*)=1 AND bool_and(success AND type='SQL' AND checksum IS NOT NULL
+                    AND script='V27__approved_eod_ownership.sql') FROM public.flyway_schema_history WHERE version='27')
+            """;
+
+    // The runtime roles have no access to the owner's migration history.
+    private static final String RUNTIME_SCHEMA = "/* EOD_OWNERSHIP_RUNTIME_SCHEMA */\n" + INSTALLED_SCHEMA + """
+              AND EXISTS (SELECT FROM runtime AS r WHERE r.rolname=current_user AND r.rolcanlogin)
             """;
 
     private static final String PRIVILEGES = "/* EOD_OWNERSHIP_PRIVILEGES */\n" + SCOPE + """
@@ -240,6 +258,21 @@ public final class PostgresEodOwnershipGrantProvisioner {
     public static boolean verifyDormant(Connection owner, Scope scope) throws SQLException {
         Objects.requireNonNull(scope);
         return matchesInstalledScope(owner, scope) && matchesPrivileges(owner, scope);
+    }
+
+    static boolean verifyReader(Connection connection, Scope scope) throws SQLException {
+        return verifyRuntime(connection, scope, scope.reader(), true);
+    }
+
+    static boolean verifyProducer(Connection connection, Scope scope) throws SQLException {
+        return verifyRuntime(connection, scope, scope.producer(), false);
+    }
+
+    private static boolean verifyRuntime(Connection connection, Scope scope, String role, boolean readOnly)
+            throws SQLException {
+        return yes(connection, RUNTIME_TARGET, scope.database(), scope.port(), role, readOnly)
+                && yes(connection, RUNTIME_SCHEMA, scope.owner(), scope.producer(), scope.reader())
+                && matchesPrivileges(connection, scope);
     }
 
     private static Stream<String> expectedRows(List<Table> tables, boolean producerSelect, boolean producerInsert) {
