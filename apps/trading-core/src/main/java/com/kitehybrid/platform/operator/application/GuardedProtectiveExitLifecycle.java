@@ -82,6 +82,10 @@ public final class GuardedProtectiveExitLifecycle {
         return link(tradingDate, Operation.READ_PROTECTIVE_EXIT).flatMap(this::read);
     }
 
+    Candidate candidate() {
+        return entry;
+    }
+
     /** Close evidence for this reviewed position, based on one authorized committed snapshot. */
     public EodReadiness eodReadiness(LocalDate tradingDate, TradingCalendar calendar) {
         try {

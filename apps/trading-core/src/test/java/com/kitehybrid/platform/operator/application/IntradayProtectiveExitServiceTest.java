@@ -14,6 +14,8 @@ import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Acco
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountApprovals;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountRequest;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
+import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.CloseScope;
+import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.Roster;
 import com.kitehybrid.platform.operator.application.GuardedProtectiveExitLifecycle.EodReadiness;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Observation;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
@@ -52,6 +54,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -88,10 +91,7 @@ class IntradayProtectiveExitServiceTest {
     private static final TradingCalendar CALENDAR = new TradingCalendar("protective-exit-fixture", "mock NSE schedule",
             Map.of(DATE, new TradingCalendar.Day(TradingCalendar.Status.EXPECTED_SESSION,
                     List.of(new TradingCalendar.Session(LocalTime.of(9, 15), LocalTime.of(15, 30))))));
-    private static final Scope SCOPE = new Scope(new Candidate(ACCOUNT, SESSION, ENTRY_ID,
-            new PlaceOrder("protective-exit-fixture", INSTRUMENT.id(), OrderSide.BUY, 5, OrderType.LIMIT,
-                    OrderProduct.INTRADAY, OrderValidity.DAY, Optional.of(LIMIT_PRICE), Optional.empty(), 0,
-                    OrderVariety.REGULAR)), INSTRUMENT, CALENDAR, new Window(DATE, CALENDAR.fingerprint(), at(15, 10), at(15, 15)));
+    private static final Scope SCOPE = scopeFor(INSTRUMENT, ENTRY_ID, "protective-exit-fixture");
     private static final PositionKey POSITION = new PositionKey(ACCOUNT, INSTRUMENT.id(), DATE);
 
     @ParameterizedTest
@@ -293,6 +293,83 @@ class IntradayProtectiveExitServiceTest {
         assertEquals(1, fixture.claims.orderCreates);
         assertEquals(2, fixture.claims.fillWrites);
         assertEquals(List.of(original), fixture.guardedSends);
+    }
+
+    @Test
+    void accountCloseHoldsUntilBothGuardedPositionsAreFlatAndReplayNeverResends() {
+        var secondInstrument = Instrument.create(new BrokerInstrumentId("fixture", "tcs-fixture"),
+                "TCS", "NSE", "CASH", InstrumentType.CASH, Optional.empty(), Optional.empty(), new BigDecimal("0.05"), 1);
+        var secondScope = scopeFor(secondInstrument,
+                new OrderId(UUID.fromString("faf75802-0371-43d4-a142-80160eabb3d3")), "protective-exit-fixture-second");
+        var claims = new MockStore();
+        var first = new Fixture(SCOPE, BROKER_ENTRY, BROKER_EXIT, CORRELATION, claims);
+        var second = new Fixture(secondScope, "mock-second-entry", "mock-second-exit",
+                new BrokerCorrelationId("fixturecorrelation03"), claims);
+        for (var fixture : List.of(first, second)) {
+            fixture.observe(at(15, 10), null, 3);
+            fixture.approveSellAt(EXIT_PRICE);
+            assertEquals(Outcome.DISPATCHED, fixture.guardedService().execute(fixture.scope));
+        }
+        var firstSell = first.guardedSends.getFirst();
+        var secondSell = second.guardedSends.getFirst();
+        var firstLifecycle = first.guardedLifecycle();
+        var secondLifecycle = second.guardedLifecycle();
+
+        first.now = at(15, 12);
+        var firstFill = exitTrade("account-first", 3, first.now);
+        var firstComplete = first.exitObservation(3, List.of(firstFill));
+        assertEquals(Reconciliation.APPLIED, firstLifecycle.reconcile(DATE, firstComplete));
+
+        second.now = at(15, 13);
+        var partialFill = exitTrade(secondInstrument.id(), second.brokerExit, "account-partial", 1, second.now);
+        assertEquals(Reconciliation.APPLIED,
+                secondLifecycle.reconcile(DATE, second.exitObservation(1, List.of(partialFill))));
+        second.now = at(15, 29);
+        var lastFill = exitTrade(secondInstrument.id(), second.brokerExit, "account-final", 2, second.now);
+        var completedSell = second.exitOrder(secondInstrument.id(), TradingReadTypes.Side.SELL, 3, 3,
+                secondSell.brokerCorrelationId().orElseThrow());
+
+        var close = at(15, 30);
+        first.now = close.plusSeconds(1);
+        second.now = first.now;
+        var closeScope = new CloseScope(ACCOUNT, SESSION, DATE);
+        var roster = new Roster(closeScope, CALENDAR.fingerprint(), close, Set.of(SCOPE.entry(), secondScope.entry()));
+        var readiness = new GuardedAccountEodReadiness(first.clock, requested -> {
+            assertEquals(closeScope, requested);
+            return Optional.of(roster);
+        });
+        assertEquals(0, firstLifecycle.read(DATE).orElseThrow().remainingUnits());
+        assertEquals(2, secondLifecycle.read(DATE).orElseThrow().remainingUnits());
+        assertEquals(EodReadiness.EXPOSURE_REMAINS,
+                readiness.assess(closeScope, CALENDAR, List.of(firstLifecycle, secondLifecycle)));
+
+        var secondComplete = second.exitObservation(completedSell, List.of(partialFill, lastFill));
+        assertEquals(Reconciliation.APPLIED, secondLifecycle.reconcile(DATE, secondComplete));
+        assertEquals(EodReadiness.FLAT_RECONCILED,
+                readiness.assess(closeScope, CALENDAR, List.of(firstLifecycle, secondLifecycle)));
+        var firstFlat = firstLifecycle.read(DATE).orElseThrow();
+        var secondFlat = secondLifecycle.read(DATE).orElseThrow();
+        assertEquals(firstSell.id(), firstFlat.exitOrder().id());
+        assertEquals(secondSell.id(), secondFlat.exitOrder().id());
+        assertEquals(0, secondFlat.remainingUnits());
+        assertEquals(3, claims.fillWrites);
+        assertEquals(2, claims.orderCreates);
+
+        var firstReplay = first.guardedLifecycle();
+        var secondReplay = second.guardedLifecycle();
+        assertEquals(Reconciliation.REPLAY, firstReplay.reconcile(DATE,
+                first.exitObservation(firstComplete.order(), firstComplete.trades())));
+        assertEquals(Reconciliation.REPLAY, secondReplay.reconcile(DATE, secondComplete));
+        assertEquals(Outcome.ALREADY_CLAIMED, first.guardedService().execute(SCOPE));
+        assertEquals(Outcome.ALREADY_CLAIMED, second.guardedService().execute(secondScope));
+        assertEquals(EodReadiness.FLAT_RECONCILED,
+                readiness.assess(closeScope, CALENDAR, List.of(firstReplay, secondReplay)));
+        assertEquals(firstFlat, firstReplay.read(DATE).orElseThrow());
+        assertEquals(secondFlat, secondReplay.read(DATE).orElseThrow());
+        assertEquals(3, claims.fillWrites);
+        assertEquals(2, claims.orderCreates);
+        assertEquals(List.of(firstSell), first.guardedSends);
+        assertEquals(List.of(secondSell), second.guardedSends);
     }
 
     @Test
@@ -530,11 +607,16 @@ class IntradayProtectiveExitServiceTest {
     }
 
     private static final class Fixture {
+        private final Scope scope;
+        private final String brokerEntry;
+        private final String brokerExit;
+        private final BrokerCorrelationId entryCorrelation;
+        private final PositionKey position;
         private volatile Instant now;
         private volatile Snapshot snapshot;
         private volatile Function<Reduction, Optional<Approval>> approval = this::approve;
         private final RuntimeTradingHalt halt = new RuntimeTradingHalt(() -> false);
-        private final MockStore claims = new MockStore();
+        private final MockStore claims;
         private final List<Reduction> sends = new CopyOnWriteArrayList<>();
         private final List<OrderRecord> guardedSends = new CopyOnWriteArrayList<>();
         private final IntradayProtectiveExitReview review;
@@ -543,6 +625,17 @@ class IntradayProtectiveExitServiceTest {
         private boolean uncertainDispatch;
 
         private Fixture() {
+            this(SCOPE, BROKER_ENTRY, BROKER_EXIT, CORRELATION, new MockStore());
+        }
+
+        private Fixture(Scope scope, String brokerEntry, String brokerExit,
+                        BrokerCorrelationId entryCorrelation, MockStore claims) {
+            this.scope = scope;
+            this.brokerEntry = brokerEntry;
+            this.brokerExit = brokerExit;
+            this.entryCorrelation = entryCorrelation;
+            this.claims = claims;
+            position = new PositionKey(scope.entry().accountId(), scope.instrument().id(), scope.window().date());
             observe(at(10, 15), "98", 3);
             when(clock.instant()).thenAnswer(invocation -> now);
             when(session.executionIdentity()).thenReturn(Optional.of(SESSION));
@@ -577,11 +670,11 @@ class IntradayProtectiveExitServiceTest {
 
         private GuardedProtectiveExitLifecycle guardedLifecycle() {
             var orders = mock(OrderRepository.class);
-            when(orders.find(ENTRY_ID)).thenReturn(Optional.of(snapshot.reconciled()));
+            when(orders.find(scope.entry().orderId())).thenReturn(Optional.of(snapshot.reconciled()));
             var approvals = mock(AccountApprovals.class);
             when(approvals.approve(any())).thenAnswer(invocation -> Optional.of(new AccountApproval(
                     invocation.<AccountRequest>getArgument(0), now, now.plusSeconds(2))));
-            return new GuardedProtectiveExitLifecycle(SCOPE.entry(), orders, session, approvals, claims,
+            return new GuardedProtectiveExitLifecycle(scope.entry(), orders, session, approvals, claims,
                     clock, Duration.ofSeconds(10));
         }
 
@@ -590,8 +683,8 @@ class IntradayProtectiveExitServiceTest {
         }
 
         private ProtectiveExitReconciler.Observation exitObservation(long filled, List<BrokerTrade> trades) {
-            var attempt = claims.attempt();
-            return exitObservation(exitOrder(INSTRUMENT.id(), TradingReadTypes.Side.SELL,
+            var attempt = claims.attempt(position);
+            return exitObservation(exitOrder(scope.instrument().id(), TradingReadTypes.Side.SELL,
                     attempt.reduction().quantity(), filled, attempt.correlation()), trades);
         }
 
@@ -602,10 +695,10 @@ class IntradayProtectiveExitServiceTest {
         private BrokerOrder exitOrder(InstrumentId instrumentId, TradingReadTypes.Side side,
                                       long quantity, long filled, BrokerCorrelationId correlation) {
             var status = quantity == filled ? TradingReadTypes.OrderStatus.FILLED : TradingReadTypes.OrderStatus.PARTIALLY_FILLED;
-            return new BrokerOrder(BROKER_EXIT, Optional.empty(), Optional.empty(), instrumentId,
+            return new BrokerOrder(brokerExit, Optional.empty(), Optional.empty(), instrumentId,
                     side, TradingReadTypes.OrderType.LIMIT, TradingReadTypes.Product.INTRADAY, TradingReadTypes.Validity.DAY,
                     TradingReadTypes.Variety.REGULAR, status, quantity, filled, quantity - filled, 0, 0,
-                    EXIT_PRICE, BigDecimal.ZERO, EXIT_PRICE, claims.attempt().startedAt(),
+                    EXIT_PRICE, BigDecimal.ZERO, EXIT_PRICE, claims.attempt(position).startedAt(),
                     Optional.empty(), Optional.of(correlation), Optional.of(now));
         }
 
@@ -620,18 +713,19 @@ class IntradayProtectiveExitServiceTest {
 
         private void observe(Instant observationAt, String mark, long positionUnits) {
             now = observationAt;
-            var local = new OrderRecord(ENTRY_ID, SCOPE.entry().initialTerms(), OrderState.CANCELLED,
-                    Optional.of(BROKER_ENTRY), Optional.of(CORRELATION), Optional.empty(), ENTRY_AT, FILL_AT, 5);
-            var broker = new BrokerOrder(BROKER_ENTRY, Optional.empty(), Optional.empty(), INSTRUMENT.id(),
+            var instrument = scope.instrument().id();
+            var local = new OrderRecord(scope.entry().orderId(), scope.entry().initialTerms(), OrderState.CANCELLED,
+                    Optional.of(brokerEntry), Optional.of(entryCorrelation), Optional.empty(), ENTRY_AT, FILL_AT, 5);
+            var broker = new BrokerOrder(brokerEntry, Optional.empty(), Optional.empty(), instrument,
                     TradingReadTypes.Side.BUY, TradingReadTypes.OrderType.LIMIT, TradingReadTypes.Product.INTRADAY,
                     TradingReadTypes.Validity.DAY, TradingReadTypes.Variety.REGULAR, TradingReadTypes.OrderStatus.CANCELLED,
                     5, 3, 0, 2, 0, LIMIT_PRICE, BigDecimal.ZERO, BASIS, ENTRY_AT,
-                    Optional.empty(), Optional.of(CORRELATION), Optional.of(FILL_AT));
-            var trade = new BrokerTrade("mock-protective-fill", BROKER_ENTRY, Optional.empty(), INSTRUMENT.id(),
+                    Optional.empty(), Optional.of(entryCorrelation), Optional.of(FILL_AT));
+            var trade = new BrokerTrade("mock-protective-fill", brokerEntry, Optional.empty(), instrument,
                     TradingReadTypes.Side.BUY, TradingReadTypes.Product.INTRADAY, 3, BASIS, FILL_AT, Optional.empty());
-            var tick = Optional.ofNullable(mark).map(price -> new Tick(INSTRUMENT.id(), new BigDecimal(price), observationAt,
+            var tick = Optional.ofNullable(mark).map(price -> new Tick(instrument, new BigDecimal(price), observationAt,
                     Optional.of(observationAt), Optional.empty(), Optional.empty()));
-            snapshot = new Snapshot(local, new Observation(ACCOUNT, SESSION, observationAt, position(positionUnits),
+            snapshot = new Snapshot(local, new Observation(ACCOUNT, SESSION, observationAt, position(instrument, positionUnits),
                     List.of(broker), List.of(trade, trade), tick));
         }
     }
@@ -647,9 +741,9 @@ class IntradayProtectiveExitServiceTest {
         private int orderCreates;
         private boolean rejectGuardedCommit;
 
-        private Attempt attempt() {
-            var guardedSnapshot = guarded.get(POSITION);
-            return guardedSnapshot == null ? attempts.get(POSITION) : guardedSnapshot.attempt();
+        private Attempt attempt(PositionKey position) {
+            var guardedSnapshot = guarded.get(position);
+            return guardedSnapshot == null ? attempts.get(position) : guardedSnapshot.attempt();
         }
 
         @Override
@@ -732,17 +826,29 @@ class IntradayProtectiveExitServiceTest {
     }
 
     private static BrokerTrade exitTrade(String tradeId, long units, Instant filledAt) {
-        return new BrokerTrade(tradeId, BROKER_EXIT, Optional.empty(), INSTRUMENT.id(), TradingReadTypes.Side.SELL,
+        return exitTrade(INSTRUMENT.id(), BROKER_EXIT, tradeId, units, filledAt);
+    }
+
+    private static BrokerTrade exitTrade(InstrumentId instrument, String brokerExit, String tradeId, long units,
+                                        Instant filledAt) {
+        return new BrokerTrade(tradeId, brokerExit, Optional.empty(), instrument, TradingReadTypes.Side.SELL,
                 TradingReadTypes.Product.INTRADAY, units, EXIT_PRICE, filledAt, Optional.empty());
     }
 
-    private static BrokerPositions position(long quantity) {
+    private static BrokerPositions position(InstrumentId instrument, long quantity) {
         var buys = new BrokerPosition.SideTotals(quantity, BASIS, BASIS.multiply(BigDecimal.valueOf(quantity)));
         var sells = new BrokerPosition.SideTotals(0, BigDecimal.ZERO, BigDecimal.ZERO);
-        var net = new BrokerPosition(INSTRUMENT.id(), TradingReadTypes.Product.INTRADAY, quantity, 0, BigDecimal.ONE,
+        var net = new BrokerPosition(instrument, TradingReadTypes.Product.INTRADAY, quantity, 0, BigDecimal.ONE,
                 BASIS, BigDecimal.ZERO, new BigDecimal("98"), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                 BigDecimal.ZERO, BigDecimal.ZERO, buys, sells, buys, sells);
         return new BrokerPositions(List.of(net), List.of());
+    }
+
+    private static Scope scopeFor(Instrument instrument, OrderId entry, String key) {
+        return new Scope(new Candidate(ACCOUNT, SESSION, entry,
+                new PlaceOrder(key, instrument.id(), OrderSide.BUY, 5, OrderType.LIMIT,
+                        OrderProduct.INTRADAY, OrderValidity.DAY, Optional.of(LIMIT_PRICE), Optional.empty(), 0,
+                        OrderVariety.REGULAR)), instrument, CALENDAR, new Window(DATE, CALENDAR.fingerprint(), at(15, 10), at(15, 15)));
     }
 
     private static Instant at(int hour, int minute) {
