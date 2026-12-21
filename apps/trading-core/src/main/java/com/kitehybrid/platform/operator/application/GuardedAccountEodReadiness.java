@@ -10,9 +10,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /** Read-only aggregation of guarded position evidence for a dated account close. */
@@ -25,12 +25,19 @@ public final class GuardedAccountEodReadiness {
         }
     }
 
-    public record Roster(CloseScope scope, String calendarFingerprint, Instant capturedAt, Set<Candidate> entries) {
+    /** The committed entry version and its total reconciled BUY units in the close inventory. */
+    public record EntryBasis(long entryVersion, long openedUnits) {
+        public EntryBasis {
+            if (entryVersion < 0 || openedUnits <= 0) throw new IllegalArgumentException("Invalid close entry basis");
+        }
+    }
+
+    public record Roster(CloseScope scope, String calendarFingerprint, Instant capturedAt, Map<Candidate, EntryBasis> entries) {
         public Roster {
             Objects.requireNonNull(scope);
             Objects.requireNonNull(calendarFingerprint);
             Objects.requireNonNull(capturedAt);
-            entries = Set.copyOf(entries);
+            entries = Map.copyOf(entries);
         }
     }
 
@@ -68,7 +75,7 @@ public final class GuardedAccountEodReadiness {
             }
 
             var lifecycles = List.copyOf(exits);
-            var unmatched = new HashSet<>(roster.entries());
+            var unmatched = new HashSet<>(roster.entries().keySet());
             var instruments = new HashSet<InstrumentId>();
             var entryOrders = new HashSet<OrderId>();
             for (var lifecycle : lifecycles) {
@@ -83,7 +90,8 @@ public final class GuardedAccountEodReadiness {
 
             var result = EodReadiness.FLAT_RECONCILED;
             for (var lifecycle : lifecycles) {
-                var position = lifecycle.eodReadiness(scope.tradingDate(), calendar);
+                var basis = roster.entries().get(lifecycle.candidate());
+                var position = lifecycle.eodReadiness(scope.tradingDate(), calendar, basis.entryVersion(), basis.openedUnits());
                 if (position == EodReadiness.EXPOSURE_REMAINS) {
                     result = EodReadiness.EXPOSURE_REMAINS;
                 } else if (position != EodReadiness.FLAT_RECONCILED) {

@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /** Internal guarded reconciliation of a separately admitted, correlated protective order. */
 public final class GuardedProtectiveExitLifecycle {
@@ -88,6 +89,15 @@ public final class GuardedProtectiveExitLifecycle {
 
     /** Close evidence for this reviewed position, based on one authorized committed snapshot. */
     public EodReadiness eodReadiness(LocalDate tradingDate, TradingCalendar calendar) {
+        return eodReadiness(tradingDate, calendar, snapshot -> true);
+    }
+
+    EodReadiness eodReadiness(LocalDate tradingDate, TradingCalendar calendar, long entryVersion, long openedUnits) {
+        return eodReadiness(tradingDate, calendar, snapshot -> snapshot.link().entry().version() == entryVersion
+                && snapshot.attempt().reduction().quantity() == openedUnits);
+    }
+
+    private EodReadiness eodReadiness(LocalDate tradingDate, TradingCalendar calendar, Predicate<Snapshot> matchesEntry) {
         try {
             var sessions = calendar.day(tradingDate).sessions();
             if (sessions.size() != 1) return EodReadiness.UNVERIFIED;
@@ -95,7 +105,7 @@ public final class GuardedProtectiveExitLifecycle {
             var open = tradingDate.atTime(session.open()).atZone(TradingCalendar.NSE_ZONE).toInstant();
             var close = tradingDate.atTime(session.close()).atZone(TradingCalendar.NSE_ZONE).toInstant();
             var snapshot = read(tradingDate).orElse(null);
-            if (snapshot == null) return EodReadiness.UNVERIFIED;
+            if (snapshot == null || !matchesEntry.test(snapshot)) return EodReadiness.UNVERIFIED;
             var attempt = snapshot.attempt();
             var now = clock.instant();
             if (!calendar.fingerprint().equals(attempt.reduction().window().calendarFingerprint())

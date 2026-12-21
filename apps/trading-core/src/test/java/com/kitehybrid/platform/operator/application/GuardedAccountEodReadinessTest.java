@@ -3,6 +3,7 @@ package com.kitehybrid.platform.operator.application;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.CloseScope;
+import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.EntryBasis;
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.Roster;
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.RosterSource;
 import com.kitehybrid.platform.operator.application.GuardedProtectiveExitLifecycle.EodReadiness;
@@ -20,14 +21,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -47,6 +50,8 @@ class GuardedAccountEodReadinessTest {
     private static final CloseScope SCOPE = new CloseScope(ACCOUNT, SESSION, DATE);
     private static final Candidate FIRST = candidate(ACCOUNT, SESSION, 3, 4);
     private static final Candidate SECOND = candidate(ACCOUNT, SESSION, 5, 6);
+    private static final EntryBasis FIRST_BASIS = new EntryBasis(7, 3);
+    private static final EntryBasis SECOND_BASIS = new EntryBasis(8, 2);
 
     @Test
     void beforeCloseDoesNotReadTheRosterOrThePositions() {
@@ -67,17 +72,18 @@ class GuardedAccountEodReadinessTest {
         var unavailable = afterClose(scope -> { throw new IllegalStateException("Mock roster unavailable"); });
         assertEquals(EodReadiness.UNVERIFIED, unavailable.assess(SCOPE, CALENDAR, positions));
 
+        var entries = Map.of(FIRST, FIRST_BASIS);
         for (var invalid : List.of(
-                new Roster(SCOPE, CALENDAR.fingerprint(), CLOSE.minusNanos(1), Set.of(FIRST)),
-                new Roster(SCOPE, CALENDAR.fingerprint(), NOW.plusNanos(1), Set.of(FIRST)),
-                new Roster(new CloseScope(ACCOUNT, SESSION, DATE.minusDays(1)), CALENDAR.fingerprint(), CLOSE, Set.of(FIRST)),
-                new Roster(new CloseScope(new UUID(0, 7), SESSION, DATE), CALENDAR.fingerprint(), CLOSE, Set.of(FIRST)),
-                new Roster(new CloseScope(ACCOUNT, new UUID(0, 7), DATE), CALENDAR.fingerprint(), CLOSE, Set.of(FIRST)),
-                new Roster(SCOPE, "0".repeat(64), CLOSE, Set.of(FIRST)),
+                new Roster(SCOPE, CALENDAR.fingerprint(), CLOSE.minusNanos(1), entries),
+                new Roster(SCOPE, CALENDAR.fingerprint(), NOW.plusNanos(1), entries),
+                new Roster(new CloseScope(ACCOUNT, SESSION, DATE.minusDays(1)), CALENDAR.fingerprint(), CLOSE, entries),
+                new Roster(new CloseScope(new UUID(0, 7), SESSION, DATE), CALENDAR.fingerprint(), CLOSE, entries),
+                new Roster(new CloseScope(ACCOUNT, new UUID(0, 7), DATE), CALENDAR.fingerprint(), CLOSE, entries),
+                new Roster(SCOPE, "0".repeat(64), CLOSE, entries),
                 roster())) {
             assertEquals(EodReadiness.UNVERIFIED, assess(invalid, positions));
         }
-        verify(position, never()).eodReadiness(DATE, CALENDAR);
+        verifyNoInteractions(position);
     }
 
     @Test
@@ -89,7 +95,7 @@ class GuardedAccountEodReadinessTest {
         assertEquals(EodReadiness.UNVERIFIED, assess(roster(FIRST, SECOND), List.of(first)));
         assertEquals(EodReadiness.UNVERIFIED, assess(roster(FIRST), List.of(first, second)));
         assertEquals(EodReadiness.UNVERIFIED, assess(roster(FIRST, SECOND), List.of(first, substitution)));
-        verify(first, never()).eodReadiness(DATE, CALENDAR);
+        verify(first, never()).eodReadiness(any(), any(), anyLong(), anyLong());
     }
 
     @Test
@@ -103,7 +109,7 @@ class GuardedAccountEodReadinessTest {
             assertEquals(EodReadiness.UNVERIFIED,
                     assess(roster(FIRST, invalid), List.of(first, lifecycle(invalid, EodReadiness.FLAT_RECONCILED))));
         }
-        verify(first, never()).eodReadiness(DATE, CALENDAR);
+        verify(first, never()).eodReadiness(any(), any(), anyLong(), anyLong());
     }
 
     @Test
@@ -124,8 +130,8 @@ class GuardedAccountEodReadinessTest {
         assertEquals(EodReadiness.FLAT_RECONCILED, afterClose(source).assess(SCOPE, CALENDAR, List.of(second, first)));
         verify(source).read(SCOPE);
         verifyNoMoreInteractions(source);
-        verify(first).eodReadiness(DATE, CALENDAR);
-        verify(second).eodReadiness(DATE, CALENDAR);
+        verify(first).eodReadiness(DATE, CALENDAR, FIRST_BASIS.entryVersion(), FIRST_BASIS.openedUnits());
+        verify(second).eodReadiness(DATE, CALENDAR, SECOND_BASIS.entryVersion(), SECOND_BASIS.openedUnits());
     }
 
     private static GuardedAccountEodReadiness afterClose(RosterSource source) {
@@ -133,7 +139,11 @@ class GuardedAccountEodReadinessTest {
     }
 
     private static Roster roster(Candidate... entries) {
-        return new Roster(SCOPE, CALENDAR.fingerprint(), CLOSE, Set.of(entries));
+        var basis = new HashMap<Candidate, EntryBasis>();
+        for (var entry : entries) {
+            basis.put(entry, basisFor(entry));
+        }
+        return new Roster(SCOPE, CALENDAR.fingerprint(), CLOSE, basis);
     }
 
     private static EodReadiness assess(Roster roster, List<GuardedProtectiveExitLifecycle> positions) {
@@ -143,8 +153,13 @@ class GuardedAccountEodReadinessTest {
     private static GuardedProtectiveExitLifecycle lifecycle(Candidate candidate, EodReadiness readiness) {
         var lifecycle = mock(GuardedProtectiveExitLifecycle.class);
         when(lifecycle.candidate()).thenReturn(candidate);
-        when(lifecycle.eodReadiness(DATE, CALENDAR)).thenReturn(readiness);
+        var basis = basisFor(candidate);
+        when(lifecycle.eodReadiness(DATE, CALENDAR, basis.entryVersion(), basis.openedUnits())).thenReturn(readiness);
         return lifecycle;
+    }
+
+    private static EntryBasis basisFor(Candidate candidate) {
+        return SECOND.equals(candidate) ? SECOND_BASIS : FIRST_BASIS;
     }
 
     private static Candidate candidate(UUID account, UUID session, long order, long instrument) {

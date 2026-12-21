@@ -15,7 +15,7 @@ import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Acco
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.AccountRequest;
 import com.kitehybrid.platform.operator.application.CandidateOrderLifecycle.Candidate;
 import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.CloseScope;
-import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.Roster;
+import com.kitehybrid.platform.operator.application.GuardedAccountEodReadiness.EntryBasis;
 import com.kitehybrid.platform.operator.application.GuardedProtectiveExitLifecycle.EodReadiness;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Observation;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitReview.Status;
@@ -27,6 +27,8 @@ import com.kitehybrid.platform.operator.application.IntradayProtectiveExitServic
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Scope;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.SellTerms;
 import com.kitehybrid.platform.operator.application.IntradayProtectiveExitService.Snapshot;
+import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.AccountEvidence;
+import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.Position;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Attempt;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.ConfirmedFills;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Fill;
@@ -284,6 +286,10 @@ class IntradayProtectiveExitServiceTest {
         assertEquals(OrderState.FILLED, flat.exitOrder().state());
         assertEquals(0, flat.remainingUnits());
         assertEquals(EodReadiness.FLAT_RECONCILED, lifecycle.eodReadiness(DATE, CALENDAR));
+        var entryVersion = flat.link().entry().version();
+        assertEquals(EodReadiness.FLAT_RECONCILED, lifecycle.eodReadiness(DATE, CALENDAR, entryVersion, 3));
+        assertEquals(EodReadiness.UNVERIFIED, lifecycle.eodReadiness(DATE, CALENDAR, entryVersion, 4));
+        assertEquals(EodReadiness.UNVERIFIED, lifecycle.eodReadiness(DATE, CALENDAR, entryVersion + 1, 3));
 
         var replay = fixture.guardedLifecycle();
         assertEquals(Reconciliation.REPLAY, replay.reconcile(DATE, complete));
@@ -333,11 +339,20 @@ class IntradayProtectiveExitServiceTest {
         first.now = close.plusSeconds(1);
         second.now = first.now;
         var closeScope = new CloseScope(ACCOUNT, SESSION, DATE);
-        var roster = new Roster(closeScope, CALENDAR.fingerprint(), close, Set.of(SCOPE.entry(), secondScope.entry()));
-        var readiness = new GuardedAccountEodReadiness(first.clock, requested -> {
+        var firstEntry = first.snapshot.reconciled();
+        var secondEntry = second.snapshot.reconciled();
+        var orders = mock(OrderRepository.class);
+        when(orders.find(firstEntry.id())).thenReturn(Optional.of(firstEntry));
+        when(orders.find(secondEntry.id())).thenReturn(Optional.of(secondEntry));
+        var accountEvidence = new AccountEvidence(closeScope, CALENDAR.fingerprint(), close,
+                Set.of(firstEntry.id(), secondEntry.id()), List.of(
+                        new Position(first.position, SCOPE.entry(), new EntryBasis(firstEntry.version(), 3)),
+                        new Position(second.position, secondScope.entry(), new EntryBasis(secondEntry.version(), 3))));
+        var rosters = new JavaOwnedEodRosterSource(requested -> {
             assertEquals(closeScope, requested);
-            return Optional.of(roster);
-        });
+            return Optional.of(accountEvidence);
+        }, orders, first.session, CALENDAR, first.clock);
+        var readiness = new GuardedAccountEodReadiness(first.clock, rosters);
         assertEquals(0, firstLifecycle.read(DATE).orElseThrow().remainingUnits());
         assertEquals(2, secondLifecycle.read(DATE).orElseThrow().remainingUnits());
         assertEquals(EodReadiness.EXPOSURE_REMAINS,

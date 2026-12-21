@@ -60,10 +60,12 @@ separate account and risk recovery checks pass.
 For a guarded protective SELL, use the lifecycle's dated close assessment.
 `FLAT_RECONCILED` confirms the reviewed position after the approved session
 closes. The account assessment requires a complete close roster for the
-same account, session, date and calendar. It clears guarded exposure only
-when every exact roster entry has reconciled flat. Its roster input is
-verified with mocks. Complete the account-wide reconciliation and dated
-close proof before rollover.
+same account, session, date and calendar. Java verifies every frozen
+account entry against its committed BUY and total opened units, including
+positions already flat or still awaiting a SELL. The guarded assessment
+matches that version and quantity before treating a SELL as flat. The
+account evidence input is verified with mocks. Complete the account-wide
+reconciliation and dated close proof before rollover.
 
 ## Offline verification
 

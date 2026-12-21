@@ -72,12 +72,7 @@ final class CandidateOrderScope {
 
     void authorize(OrderRecord order, Operation operation, Optional<OrderCommand> command) {
         requireCandidate(order.id());
-        var initial = candidate.initialTerms();
-        var stored = order.command();
-        if (!stored.idempotencyKey().equals(initial.idempotencyKey()) || !stored.instrumentId().equals(initial.instrumentId())
-                || stored.side() != initial.side() || stored.product() != initial.product()
-                || stored.orderType() != initial.orderType() || stored.validity() != initial.validity()
-                || stored.variety() != initial.variety()) throw denied("CANDIDATE_SCOPE_CHANGED");
+        if (!matchesCandidateTerms(candidate, order)) throw denied("CANDIDATE_SCOPE_CHANGED");
         requireSession();
 
         var request = new AccountRequest(candidate, order, operation, command);
@@ -92,6 +87,15 @@ final class CandidateOrderScope {
                 || approval.observedAt().isAfter(now) || !now.isBefore(approval.expiresAt()))
             throw denied("CANDIDATE_ACCOUNT_APPROVAL_INVALID");
         requireSession();
+    }
+
+    static boolean matchesCandidateTerms(Candidate candidate, OrderRecord order) {
+        var initial = candidate.initialTerms();
+        var stored = order.command();
+        return order.id().equals(candidate.orderId()) && stored.idempotencyKey().equals(initial.idempotencyKey())
+                && stored.instrumentId().equals(initial.instrumentId()) && stored.side() == initial.side()
+                && stored.product() == initial.product() && stored.orderType() == initial.orderType()
+                && stored.validity() == initial.validity() && stored.variety() == initial.variety();
     }
 
     void requireSession() {
