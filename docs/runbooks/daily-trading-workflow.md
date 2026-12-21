@@ -121,6 +121,14 @@ dedicated upstream read connection with the approved ownership and
 order/reconciliation access. The V26 output reader and publisher keep
 their existing capture-table grants.
 
+`PostgresEodOwnershipReader` reads the approved ownership snapshot, its
+independent entry inventory and the matching settlement pins on that
+connection. The optional upstream schema lives in `db/eod-ownership`
+at V27. A trusted Java producer must commit the approval header, all
+owned entries and their pins in one transaction. A missing, future,
+incomplete or mismatched approval holds the close before settled-order
+or fill reads. Provisioning and the producer are separate steps.
+
 ## Offline verification
 
 ```powershell
