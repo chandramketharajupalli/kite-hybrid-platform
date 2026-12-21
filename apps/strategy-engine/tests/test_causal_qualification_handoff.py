@@ -1,5 +1,6 @@
 """Regenerate the causal qualification and signal fixtures for Java paper replay."""
 
+import argparse
 import hashlib
 import json
 from datetime import UTC, datetime, timedelta
@@ -192,7 +193,7 @@ def causal_signal_fixture(fingerprints: dict[tuple[str, int], str]) -> dict[str,
     }
 
 
-def test_causal_signal_fixture_matches_actual_exporter_output() -> None:
+def export_causal_signal_fixture() -> dict[str, object]:
     fixture = json.loads(SIGNAL_FIXTURE_PATH.read_text(encoding="utf-8"))
     # The Java replay independently projects the backtester metrics and checks each fingerprint.
     symbols = {synthetic_instrument(symbol): symbol for symbol in ("INFY", "TCS")}
@@ -203,4 +204,19 @@ def test_causal_signal_fixture_matches_actual_exporter_output() -> None:
         ): envelope["qualification_fingerprint"]
         for envelope in fixture["signals"]
     }
-    assert causal_signal_fixture(fingerprints) == fixture
+    return causal_signal_fixture(fingerprints)
+
+
+def test_causal_signal_fixture_matches_actual_exporter_output() -> None:
+    reviewed = json.loads(SIGNAL_FIXTURE_PATH.read_text(encoding="utf-8"))
+    assert export_causal_signal_fixture() == reviewed
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Export synthetic signals for Java PAPER replay.")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    signals = export_causal_signal_fixture()
+    with args.output.open("x", encoding="utf-8", newline="\n") as output:
+        json.dump(signals, output, separators=(",", ":"))
+        output.write("\n")

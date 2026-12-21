@@ -168,12 +168,15 @@ public final class OrderMutationReconciler {
 
     private static Optional<List<BrokerTrade>> confirmedFills(Observation evidence) {
         var broker = evidence.order();
+        var checkpoint = broker.exchangeUpdatedAt().orElseThrow();
         var unique = new LinkedHashMap<String, BrokerTrade>();
         long quantity = 0;
         for (var fill : evidence.trades()) {
             if (!fill.brokerOrderId().equals(broker.brokerOrderId()) || !fill.instrumentId().equals(broker.instrumentId())
                     || fill.side() != broker.side() || fill.product() != broker.product()
-                    || fill.filledAt().isBefore(broker.orderedAt()) || fill.filledAt().isAfter(evidence.observedAt())
+                    || fill.filledAt().isBefore(broker.orderedAt()) || fill.filledAt().isAfter(checkpoint)
+                    || fill.exchangeTimestamp().filter(at -> at.isBefore(broker.orderedAt()) || at.isAfter(checkpoint))
+                            .isPresent()
                     || (fill.exchangeOrderId().isPresent() && broker.exchangeOrderId().isPresent()
                         && !fill.exchangeOrderId().equals(broker.exchangeOrderId()))) return Optional.empty();
             var previous = unique.putIfAbsent(fill.brokerTradeId(), fill);

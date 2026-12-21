@@ -181,6 +181,22 @@ class OrderMutationReconcilerTest {
     }
 
     @Test
+    void fillOrExchangeTimestampAfterTheBrokerCancellationCannotSettleTheRemainder() {
+        var fixture = new Fixture(CANCEL);
+        var broker = broker(OrderStatus.CANCELLED, 10, "100", 3, Optional.of(UPDATED));
+        var later = UPDATED.plusSeconds(1);
+        var laterFill = new BrokerTrade("late-fill", BROKER_ORDER, Optional.empty(), INSTRUMENT,
+                TradingReadTypes.Side.BUY, TradingReadTypes.Product.INTRADAY, 3, ORIGINAL_PRICE, later, Optional.empty());
+        var laterExchangeTime = new BrokerTrade("late-exchange", BROKER_ORDER, Optional.empty(), INSTRUMENT,
+                TradingReadTypes.Side.BUY, TradingReadTypes.Product.INTRADAY, 3, ORIGINAL_PRICE, UPDATED, Optional.of(later));
+
+        fixture.assertPending(new Observation(broker, List.of(laterFill), OBSERVED));
+        fixture.assertPending(new Observation(broker, List.of(laterExchangeTime), OBSERVED));
+        assertEquals(Status.APPLIED, fixture.reconciler.reconcile(CANCEL.idempotencyKey(),
+                new Observation(broker, List.of(trade("bounded", 3, ORIGINAL_PRICE)), OBSERVED)).status());
+    }
+
+    @Test
     void contradictoryOpenOrTerminalQuantitiesCannotResolve() {
         var open = broker(OrderStatus.OPEN, 12, "101.25", 0, Optional.of(UPDATED));
         new Fixture(MODIFY).assertPending(new Observation(withQuantities(open, 11, 0), List.of(), OBSERVED));
