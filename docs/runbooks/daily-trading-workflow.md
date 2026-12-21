@@ -102,6 +102,14 @@ a commit or exact replay, it checks the durable roster against the
 frozen one before assessing protective exits. Missing, unapproved or
 inconsistent ledger evidence keeps the close unverified.
 
+`ReconciledEodInventory` builds the approved ledger snapshot from Java's
+independent acquisition inventory and complete settled BUY fills. It
+includes already-flat positions and positions without protective claims.
+The settled order version and exact cumulative filled units form each
+position's entry basis. Missing or foreign reconciliation evidence,
+duplicate trades within an order, and inconsistent fill quantities hold
+publication.
+
 ## Offline verification
 
 ```powershell

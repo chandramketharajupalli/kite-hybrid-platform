@@ -1,5 +1,7 @@
 package com.kitehybrid.platform.operator.infrastructure;
 
+import com.kitehybrid.platform.broker.domain.read.BrokerTrade;
+import com.kitehybrid.platform.broker.domain.read.TradingReadTypes;
 import com.kitehybrid.platform.config.TradingProperties;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.operator.application.ApprovedEodLedgerSource;
@@ -24,6 +26,9 @@ import com.kitehybrid.platform.operator.application.JavaOwnedEodRosterSource.Pos
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Attempt;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.ConfirmedFills;
 import com.kitehybrid.platform.operator.application.ProtectiveExitStore.Fill;
+import com.kitehybrid.platform.operator.application.ReconciledEodInventory;
+import com.kitehybrid.platform.operator.application.ReconciledEodInventory.FrozenInventory;
+import com.kitehybrid.platform.operator.application.ReconciledEodInventory.ReconciledEntry;
 import com.kitehybrid.platform.operator.infrastructure.EodAccountCaptureConfiguration.FrozenLedgerPort;
 import com.kitehybrid.platform.operator.infrastructure.EodAccountCaptureConfiguration.PublisherPorts;
 import com.kitehybrid.platform.operator.infrastructure.EodAccountCaptureConfiguration.ReaderPorts;
@@ -259,6 +264,64 @@ class GuardedEodCaptureHandoffJdbcTest {
         fixture.assertNoCaptureOrExitReads();
     }
 
+    @Test
+    void reconciledOwnershipPublishesAnUnclaimedPositionAndReplaysAfterItsExactExitIsAvailable() throws SQLException {
+        var fixture = new Fixture();
+        var source = mock(ReconciledEodInventory.Source.class);
+        when(source.readApproved(CLOSE)).thenReturn(Optional.of(
+                fixture.inventory(List.of(fixture.first.reconciled(), fixture.second.reconciled()))));
+        var inventory = new ReconciledEodInventory(source, CALENDAR, CLOCK);
+        var second = fixture.second;
+        when(fixture.exitStore.boundExitOrder(second.position.position(), second.entry.id(), second.entry.version(), SESSION))
+                .thenReturn(Optional.empty(), Optional.of(second.exit));
+        var exits = List.of(fixture.lifecycle(fixture.first),
+                new GuardedProtectiveExitLifecycle(second.position.entry(), fixture.orders, fixture.session,
+                        fixture.approvals, fixture.exitStore, CLOCK, Duration.ofSeconds(10)));
+
+        fixture.both(inventory).run(context -> {
+            assertThat(context).hasNotFailed();
+            var handoff = context.getBean(GuardedEodCaptureHandoff.class);
+
+            assertEquals(UNVERIFIED, handoff.assess(CLOSE, exits));
+            fixture.database.assertCommittedCounts(1, 2, 2);
+            assertEquals(1, fixture.database.writerCommits);
+            assertEquals(3, fixture.database.readerQueries);
+
+            assertEquals(FLAT_RECONCILED, handoff.assess(CLOSE, exits));
+            fixture.database.assertCommittedCounts(1, 2, 2);
+            assertEquals(2, fixture.database.headerAttempts);
+            assertEquals(4, fixture.database.childWrites);
+            assertEquals(6, fixture.database.readerQueries);
+        });
+
+        verify(source, times(2)).readApproved(CLOSE);
+        verify(fixture.exitStore, times(2))
+                .boundExitOrder(second.position.position(), second.entry.id(), second.entry.version(), SESSION);
+        verify(fixture.exitStore, times(3)).readGuarded(any());
+        verifyNoMoreInteractions(fixture.exitStore);
+        verifyNoInteractions(fixture.primary);
+    }
+
+    @Test
+    void fillForAnotherOwnedEntryHoldsBeforeAnyCaptureOrExitAccess() throws SQLException {
+        var fixture = new Fixture();
+        var source = mock(ReconciledEodInventory.Source.class);
+        var second = fixture.second.reconciled();
+        var mismatched = new ReconciledEntry(CLOSE, second.order(), second.reconciledAt(), second.filledUnits(),
+                fixture.first.reconciled().fills());
+        when(source.readApproved(CLOSE)).thenReturn(Optional.of(
+                fixture.inventory(List.of(fixture.first.reconciled(), mismatched))));
+        var inventory = new ReconciledEodInventory(source, CALENDAR, CLOCK);
+
+        fixture.both(inventory).run(context -> {
+            assertThat(context).hasNotFailed();
+            assertEquals(UNVERIFIED, context.getBean(GuardedEodCaptureHandoff.class).assess(CLOSE, fixture.exits()));
+        });
+
+        verify(source).readApproved(CLOSE);
+        fixture.assertNoCaptureOrExitReads();
+    }
+
     private record OwnedPosition(Position position, OrderRecord entry, OrderId exit, BrokerCorrelationId exitCorrelation) {
         static OwnedPosition of(int id, long units) {
             var instrument = new InstrumentId(new UUID(1, id));
@@ -270,6 +333,14 @@ class GuardedEodCaptureHandoffJdbcTest {
                     STARTED_AT.minusSeconds(10), STARTED_AT.minusSeconds(5), 4);
             return new OwnedPosition(new Position(new PositionKey(ACCOUNT, instrument, DATE), candidate,
                     new EntryBasis(entry.version(), units)), entry, new OrderId(new UUID(3, id)), correlation(20 + id));
+        }
+
+        ReconciledEntry reconciled() {
+            long units = position.basis().openedUnits();
+            var fill = new BrokerTrade("entry-fill", entry.brokerOrderId().orElseThrow(), Optional.empty(),
+                    entry.command().instrumentId(), TradingReadTypes.Side.BUY, TradingReadTypes.Product.INTRADAY,
+                    units, BUY_PRICE, entry.updatedAt().minusSeconds(1), Optional.empty());
+            return new ReconciledEntry(CLOSE, entry, entry.updatedAt(), units, List.of(fill));
         }
 
         Snapshot snapshot(Link link, boolean flat) {
@@ -353,8 +424,17 @@ class GuardedEodCaptureHandoffJdbcTest {
         }
 
         ApplicationContextRunner both() {
+            return both(ledger);
+        }
+
+        ApplicationContextRunner both(Ledger approvedLedger) {
             return context().withPropertyValues(READER, PUBLISHER)
-                    .withBean(FrozenLedgerPort.class, () -> new FrozenLedgerPort(ledger));
+                    .withBean(FrozenLedgerPort.class, () -> new FrozenLedgerPort(approvedLedger));
+        }
+
+        FrozenInventory inventory(List<ReconciledEntry> entries) {
+            return new FrozenInventory(CLOSE, CALENDAR.fingerprint(), CAPTURED_AT, 2,
+                    List.of(first.position.entry(), second.position.entry()), entries);
         }
 
         List<GuardedProtectiveExitLifecycle> exits() {

@@ -133,7 +133,7 @@ public final class JavaOwnedEodRosterSource implements RosterSource {
         }
     }
 
-    private static boolean matchesEntry(Candidate entry, EntryBasis basis, OrderRecord order,
+    static boolean matchesEntry(Candidate entry, EntryBasis basis, OrderRecord order,
                                         Instant open, Instant close, Instant capturedAt) {
         return order != null && basis.entryVersion() == order.version()
                 && CandidateOrderScope.matchesCandidateTerms(entry, order)
