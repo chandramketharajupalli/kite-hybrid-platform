@@ -62,10 +62,10 @@ public final class PostgresOrderRepository implements OrderRepository {
                 Timestamp.from(r.createdAt()), Timestamp.from(r.updatedAt()), r.version());
     }
     @Override public Optional<OrderRecord> find(OrderId id) {
-        return jdbc.query("SELECT * FROM trading.orders WHERE order_id=?", this::map, id.value()).stream().findFirst();
+        return jdbc.query("SELECT * FROM trading.orders WHERE order_id=?", PostgresOrderRepository::readRow, id.value()).stream().findFirst();
     }
     @Override public Optional<OrderRecord> findByIdempotencyKey(String key) {
-        return jdbc.query("SELECT o.* FROM trading.orders o JOIN trading.order_idempotency i ON i.order_id=o.order_id WHERE i.idempotency_key=?", this::map, key).stream().findFirst();
+        return jdbc.query("SELECT o.* FROM trading.orders o JOIN trading.order_idempotency i ON i.order_id=o.order_id WHERE i.idempotency_key=?", PostgresOrderRepository::readRow, key).stream().findFirst();
     }
     @Override public boolean compareAndSet(OrderRecord expected, OrderRecord next) { return update(expected, next); }
     @Override public void requireIndependentExecution() {
@@ -105,7 +105,8 @@ public final class PostgresOrderRepository implements OrderRepository {
                 """, next.state().name(), next.brokerOrderId().orElse(null), next.failureCategory().orElse(null),
                 Timestamp.from(next.updatedAt()), next.version(), expected.id().value(), expected.version()) == 1;
     }
-    private OrderRecord map(ResultSet rs, int ignored) throws SQLException {
+    /** Decode the persisted order columns consistently for point reads and joined snapshots. */
+    public static OrderRecord readRow(ResultSet rs, int ignored) throws SQLException {
         var command = new PlaceOrder(rs.getString("idempotency_key"), new InstrumentId(rs.getObject("instrument_id", java.util.UUID.class)),
                 OrderSide.valueOf(rs.getString("side")), rs.getLong("quantity"), OrderType.valueOf(rs.getString("order_type")),
                 OrderProduct.valueOf(rs.getString("product")), OrderValidity.valueOf(rs.getString("validity")),

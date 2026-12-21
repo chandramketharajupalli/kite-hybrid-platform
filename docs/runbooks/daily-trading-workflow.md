@@ -110,6 +110,17 @@ position's entry basis. Missing or foreign reconciliation evidence,
 duplicate trades within an order, and inconsistent fill quantities hold
 publication.
 
+`PostgresFrozenEodInventorySource` binds that input to committed
+PostgreSQL evidence. The explicitly supplied Java ownership reader uses
+the same read-only repeatable-read connection as the settled-order
+and reconciliation queries. It supplies the independent inventory count,
+original BUY terms, exact settled checkpoint and cumulative filled units.
+The binding reads fills across all reconciliation decisions for each
+approved order and rejects incomplete or conflicting evidence. Use a
+dedicated upstream read connection with the approved ownership and
+order/reconciliation access. The V26 output reader and publisher keep
+their existing capture-table grants.
+
 ## Offline verification
 
 ```powershell
