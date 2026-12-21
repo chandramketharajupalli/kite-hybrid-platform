@@ -64,7 +64,9 @@ same account, session, date and calendar. Java verifies every frozen
 account entry against its committed BUY and total opened units, including
 positions already flat or still awaiting a SELL. The guarded assessment
 matches that version and quantity before treating a SELL as flat. The
-account evidence input is verified with mocks. Complete the account-wide
+opt-in V26 PostgreSQL reader loads the capture, owned entries and position
+details in one read-only snapshot and holds on incomplete evidence. The
+reader is verified with mocked JDBC. Complete the account-wide
 reconciliation and dated close proof before rollover.
 
 ## Offline verification
