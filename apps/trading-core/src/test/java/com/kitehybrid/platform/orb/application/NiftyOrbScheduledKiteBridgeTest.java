@@ -453,7 +453,11 @@ class NiftyOrbScheduledKiteBridgeTest {
             verifyPartialFillProtection(runner, feed, option, market, remainderFilled, writes);
             verifyEodProtection(runner, feed, option, market,
                     remainderFilled ? Optional.of("next-stop") : Optional.empty(), current, writes);
-            verifyRollover(side, rolloverRemainder, fixture, option, writes);
+            var rollover = verifyRollover(side, remainderFilled, rolloverRemainder, fixture, option, writes);
+            if (side == OptionSide.PE) {
+                verifyRollover(side, rolloverRemainder == RolloverRemainder.FILLED, RolloverRemainder.NO_ENTRY,
+                        rollover, rollover.state().contract(), writes);
+            }
             assertThat(sends).hasValue(1);
             assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
             verify(reviews, atLeastOnce()).findCurrent(request);
@@ -465,21 +469,22 @@ class NiftyOrbScheduledKiteBridgeTest {
         wire.server().verify();
     }
 
-    private static void verifyRollover(OptionSide side, RolloverRemainder remainder, Fixture previous,
-                                       Instrument previousOption, AtomicInteger writes) {
+    private static Fixture verifyRollover(OptionSide side, boolean flat, RolloverRemainder remainder, Fixture previous,
+                                          Instrument previousOption, AtomicInteger writes) {
         var eod = previous.state();
-        boolean flat = side == OptionSide.PE;
         assertThat(eod.closed()).isEqualTo(flat);
+        assertThat(eod.confirmsFlat()).isEqualTo(flat);
         assertThat(eod.ownedUnits()).isEqualTo(flat ? 0 : 13);
         var day = eod.scope().tradingDay().plusDays(1);
-        var option = nextContract(previousOption, side, day.plusDays(2), flat ? "502" : "501");
+        String token = Long.toString(Long.parseLong(previousOption.brokerId().value()) + 100);
+        var option = nextContract(previousOption, side, day.plusDays(2), token);
         var fixture = new Fixture(true, day, previous.store, List.of(option));
         var wire = MockKiteOrderTransport.withInstruments(List.of(option), fixture.now());
         var scope = new Scope(eod.scope().accountId(), wire.session().executionIdentity().orElseThrow(), day);
         assertThat(scope.sessionId()).isNotEqualTo(eod.scope().sessionId());
         var feed = new Rehearsal(fixture, Optional.empty(), scope);
-        var breakout = feed.entryEvidence(option, flat ? "24993" : "25007");
-        // Verify PE readiness with empty books, then replay a neutral market observation without a new signal.
+        var breakout = feed.entryEvidence(option, side == OptionSide.PE ? "24993" : "25007");
+        // Assess readiness without dispatching from the flat-session replay.
         var scheduledEvidence = flat ? feed.entryEvidence(option, "25000") : breakout;
         var market = new AtomicReference<>(scheduledEvidence);
         var request = new Request(scope, option);
@@ -514,8 +519,8 @@ class NiftyOrbScheduledKiteBridgeTest {
             });
         }
         verifyNoInteractions(reviews, brokerEvidence);
-        if (flat) {
-            assertThat(remainder).isNotEqualTo(RolloverRemainder.NO_ENTRY);
+        if (remainder != RolloverRemainder.NO_ENTRY) {
+            assertThat(flat).isTrue();
             boolean remainderFilled = remainder == RolloverRemainder.FILLED;
             fixture.tick("09:35:01");
             current.set(approval(request, 2, fixture.now()));
@@ -527,6 +532,7 @@ class NiftyOrbScheduledKiteBridgeTest {
             verify(brokerEvidence, times(remainderFilled ? 4 : 2)).capture(scope, option);
         }
         wire.server().verify();
+        return fixture;
     }
 
     private static void verifyRolloverEntryAndProtection(ApplicationContextRunner runner, MockKiteOrderTransport wire,
