@@ -457,10 +457,10 @@ class NiftyOrbScheduledKiteBridgeTest {
             verifyPartialFillProtection(runner, feed, option, market, remainderFilled, writes);
             verifyEodProtection(runner, feed, option, market,
                     remainderFilled ? Optional.of("next-stop") : Optional.empty(), current, writes);
-            var rollover = verifyRollover(side, remainderFilled, rolloverAction, true, fixture, option, writes);
+            var rollover = verifyRollover(side, remainderFilled, rolloverAction, fixture, option, writes);
             if (side == OptionSide.PE) {
                 boolean flatAfterRollover = rolloverAction == RolloverAction.FILLED_REMAINDER;
-                verifyRollover(side, flatAfterRollover, postRolloverAction, false,
+                verifyRollover(side, flatAfterRollover, postRolloverAction,
                         rollover, rollover.state().contract(), writes);
             }
             assertThat(sends).hasValue(1);
@@ -474,7 +474,7 @@ class NiftyOrbScheduledKiteBridgeTest {
         wire.server().verify();
     }
 
-    private static Fixture verifyRollover(OptionSide side, boolean flat, RolloverAction action, boolean throughEod,
+    private static Fixture verifyRollover(OptionSide side, boolean flat, RolloverAction action,
                                           Fixture previous, Instrument previousOption, AtomicInteger writes) {
         var eod = previous.state();
         assertThat(eod.closed()).isEqualTo(flat);
@@ -531,14 +531,10 @@ class NiftyOrbScheduledKiteBridgeTest {
             market.set(feed.entryEvidence(option, "24993"));
             boolean remainderFilled = action == RolloverAction.FILLED_REMAINDER;
             var stopBrokerId = verifyRolloverEntryAndProtection(runner, wire, feed, option, market,
-                    remainderFilled, throughEod, writes);
-            int dispatches = remainderFilled ? 3 : 2;
-            if (throughEod) {
-                verifyEodProtection(runner, feed, option, market, stopBrokerId, current, writes);
-                if (remainderFilled) dispatches++;
-            }
+                    remainderFilled, writes);
+            verifyEodProtection(runner, feed, option, market, stopBrokerId, current, writes);
             verify(reviews, atLeastOnce()).findCurrent(request);
-            verify(brokerEvidence, times(dispatches)).capture(scope, option);
+            verify(brokerEvidence, times(remainderFilled ? 4 : 2)).capture(scope, option);
         }
         wire.server().verify();
         return fixture;
@@ -546,7 +542,7 @@ class NiftyOrbScheduledKiteBridgeTest {
 
     private static Optional<String> verifyRolloverEntryAndProtection(ApplicationContextRunner runner,
             MockKiteOrderTransport wire, Rehearsal feed, Instrument option, AtomicReference<Evidence> market,
-            boolean remainderFilled, boolean throughEod, AtomicInteger writes) {
+            boolean remainderFilled, AtomicInteger writes) {
         var fixture = feed.fixture;
         var eod = fixture.state();
         var sends = new AtomicInteger();
@@ -570,7 +566,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                         assertThat(fixture.order(ENTRY).status()).isEqualTo(NiftyOrbSession.Status.FILLED);
                         protectiveSends.incrementAndGet();
                     }).andRespond(acknowledge(stopBrokerId));
-            if (throughEod) expectCancellation(wire, fixture, STOP, stopBrokerId);
+            expectCancellation(wire, fixture, STOP, stopBrokerId);
         }
 
         runner.run(context -> {
@@ -774,6 +770,10 @@ class NiftyOrbScheduledKiteBridgeTest {
                 assertThat(fixture.state().closed()).isFalse();
                 assertThat(writes).hasValue(beforeEodWrites + 1);
             }
+            var settled = fixture.state();
+            assertThat(tick(context, callback)).isEqualTo(protectedLot ? FLAT : ESCALATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(settled);
+            assertThat(writes).hasValue(beforeEodWrites + (protectedLot ? 2 : 1));
         });
 
         var finalState = fixture.state();
