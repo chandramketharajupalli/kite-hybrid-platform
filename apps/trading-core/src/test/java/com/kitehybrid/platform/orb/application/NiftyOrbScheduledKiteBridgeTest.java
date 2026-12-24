@@ -105,7 +105,7 @@ class NiftyOrbScheduledKiteBridgeTest {
     private enum ReleaseState { MISSING, WITHDRAWN, WITHDRAWN_DURING_CAPTURE, APPROVED }
     private enum OptionSide { CE, PE }
     private enum NextReview { STALE, FRESH }
-    private enum RolloverAction { READINESS_ONLY, CANCELLED_REMAINDER, FILLED_REMAINDER }
+    private enum RolloverAction { READINESS_ONLY, ENTRY_ONLY, CANCELLED_REMAINDER, FILLED_REMAINDER }
 
     @ParameterizedTest
     @ValueSource(strings = {"paper", "test"})
@@ -475,7 +475,8 @@ class NiftyOrbScheduledKiteBridgeTest {
                             postRollover, postRollover.state().contract(), writes);
                     if (latestRolloverAction != RolloverAction.READINESS_ONLY) {
                         boolean flatAfterLatest = latestRolloverAction == RolloverAction.FILLED_REMAINDER;
-                        verifyRollover(side, flatAfterLatest, RolloverAction.READINESS_ONLY,
+                        var nextAction = flatAfterLatest ? RolloverAction.ENTRY_ONLY : RolloverAction.READINESS_ONLY;
+                        verifyRollover(side, flatAfterLatest, nextAction,
                                 latest, latest.state().contract(), writes);
                     }
                 }
@@ -546,12 +547,14 @@ class NiftyOrbScheduledKiteBridgeTest {
             fixture.tick("09:35:01");
             current.set(approval(request, 2, fixture.now()));
             market.set(feed.entryEvidence(option, "24993"));
-            boolean remainderFilled = action == RolloverAction.FILLED_REMAINDER;
-            var stopBrokerId = verifyRolloverEntryAndProtection(runner, wire, feed, option, market,
-                    remainderFilled, writes);
-            verifyEodProtection(runner, feed, option, market, stopBrokerId, current, writes);
+            var stopBrokerId = verifyRolloverEntryAndProtection(runner, wire, feed, option, market, action, writes);
+            int expectedCaptures = 1;
+            if (action != RolloverAction.ENTRY_ONLY) {
+                verifyEodProtection(runner, feed, option, market, stopBrokerId, current, writes);
+                expectedCaptures = stopBrokerId.isPresent() ? 4 : 2;
+            }
             verify(reviews, atLeastOnce()).findCurrent(request);
-            verify(brokerEvidence, times(remainderFilled ? 4 : 2)).capture(scope, option);
+            verify(brokerEvidence, times(expectedCaptures)).capture(scope, option);
         }
         wire.server().verify();
         return fixture;
@@ -559,8 +562,10 @@ class NiftyOrbScheduledKiteBridgeTest {
 
     private static Optional<String> verifyRolloverEntryAndProtection(ApplicationContextRunner runner,
             MockKiteOrderTransport wire, Rehearsal feed, Instrument option, AtomicReference<Evidence> market,
-            boolean remainderFilled, AtomicInteger writes) {
+            RolloverAction action, AtomicInteger writes) {
         var fixture = feed.fixture;
+        boolean protectFill = action != RolloverAction.ENTRY_ONLY;
+        boolean remainderFilled = action == RolloverAction.FILLED_REMAINDER;
         var eod = fixture.state();
         var sends = new AtomicInteger();
         var protectiveSends = new AtomicInteger();
@@ -574,7 +579,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                     assertThat(writes).hasValue(closedWrites + 1);
                     sends.incrementAndGet();
                 }).andRespond(acknowledge(entryBrokerId));
-        expectCancellation(wire, fixture, ENTRY, entryBrokerId);
+        if (protectFill) expectCancellation(wire, fixture, ENTRY, entryBrokerId);
         if (remainderFilled) {
             expectPlacement(wire, fixture, option, STOP, Map.of(
                     "transaction_type", "SELL", "order_type", "SL", "price", "76.55", "trigger_price", "76.6"),
@@ -628,7 +633,9 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(writes).hasValue(closedWrites + 2);
             assertThat(sends).hasValue(1);
         });
-        verifyPartialFillProtection(runner, feed, option, market, remainderFilled, writes);
+        if (protectFill) {
+            verifyPartialFillProtection(runner, feed, option, market, remainderFilled, writes);
+        }
         assertThat(sends).hasValue(1);
         assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
         return remainderFilled ? Optional.of(stopBrokerId) : Optional.empty();
