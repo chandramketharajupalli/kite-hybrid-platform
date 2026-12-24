@@ -18,6 +18,7 @@ import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Review;
 import com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome;
 import com.kitehybrid.platform.orb.application.NiftyOrbRuntimeTest.Fixture;
 import com.kitehybrid.platform.orb.application.NiftyOrbSession.Leg;
+import com.kitehybrid.platform.orb.domain.NiftyOrbContractSelector;
 import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Limits;
 import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Scope;
 import com.kitehybrid.platform.orb.infrastructure.NiftyOrbSyntheticPaperScheduler;
@@ -42,9 +43,12 @@ import org.springframework.util.LinkedMultiValueMap;
 import javax.sql.DataSource;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -89,6 +93,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class NiftyOrbScheduledKiteBridgeTest {
+    private static final DateTimeFormatter OPTION_MONTH = DateTimeFormatter.ofPattern("uuMMM", Locale.ENGLISH);
     private static final String[] OPT_INS = {
             "kite.nifty-orb.paper.enabled=true",
             "kite.nifty-orb.paper.isolated.enabled=true",
@@ -349,9 +354,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                                           Instrument previousOption, Review priorApproval, NiftyOrbSession flat,
                                           AtomicInteger writes) {
         var day = flat.scope().tradingDay().plusDays(1);
-        var option = Instrument.create(new BrokerInstrumentId("ZERODHA", side == OptionSide.CE ? "401" : "402"),
-                "NIFTY26DEC25000" + side, "NFO", "OPTIONS", previousOption.type(),
-                Optional.of(day.plusDays(2)), previousOption.strike(), previousOption.tickSize(), previousOption.lotSize());
+        var option = nextContract(previousOption, side, day.plusDays(2), side == OptionSide.CE ? "401" : "402");
         var fixture = new Fixture(true, day, previous.store, List.of(option));
         var wire = MockKiteOrderTransport.withInstruments(List.of(option), fixture.now());
         var scope = new Scope(flat.scope().accountId(), wire.session().executionIdentity().orElseThrow(), day);
@@ -447,6 +450,7 @@ class NiftyOrbScheduledKiteBridgeTest {
         if (fresh) {
             verifyNextSessionPartialFill(runner, feed, option, market, remainderFilled, writes);
             verifyNextSessionEod(runner, feed, option, market, remainderFilled, current, writes);
+            verifyRollover(side, fixture, option, writes);
             assertThat(sends).hasValue(1);
             assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
             verify(reviews, atLeastOnce()).findCurrent(request);
@@ -456,6 +460,63 @@ class NiftyOrbScheduledKiteBridgeTest {
             verifyNoInteractions(brokerEvidence);
         }
         wire.server().verify();
+    }
+
+    private static void verifyRollover(OptionSide side, Fixture previous, Instrument previousOption, AtomicInteger writes) {
+        var eod = previous.state();
+        boolean flat = side == OptionSide.PE;
+        assertThat(eod.closed()).isEqualTo(flat);
+        assertThat(eod.ownedUnits()).isEqualTo(flat ? 0 : 13);
+        var day = eod.scope().tradingDay().plusDays(1);
+        var option = nextContract(previousOption, side, day.plusDays(2), flat ? "502" : "501");
+        var fixture = new Fixture(true, day, previous.store, List.of(option));
+        var wire = MockKiteOrderTransport.withInstruments(List.of(option), fixture.now());
+        var scope = new Scope(eod.scope().accountId(), wire.session().executionIdentity().orElseThrow(), day);
+        assertThat(scope.sessionId()).isNotEqualTo(eod.scope().sessionId());
+        var feed = new Rehearsal(fixture, Optional.empty(), scope);
+        var breakout = feed.entryEvidence(option, flat ? "24993" : "25007");
+        // Verify PE readiness with empty books, then replay a neutral market observation without a new signal.
+        var scheduledEvidence = flat ? feed.entryEvidence(option, "25000") : breakout;
+        var market = new AtomicReference<>(scheduledEvidence);
+        var request = new Request(scope, option);
+        var reviews = mock(Repository.class);
+        when(reviews.findCurrent(request)).thenReturn(Optional.of(approval(request, 1, fixture.now())));
+        var brokerEvidence = mock(EvidenceSource.class);
+        when(brokerEvidence.capture(scope, option)).thenAnswer(call ->
+                market.get().account().map(capture -> new Observation(fixture.master, capture)));
+        var runner = scheduledBridge(wire, feed, option, market, brokerEvidence, reviews);
+        var account = scheduledEvidence.account().orElseThrow();
+        int eodWrites = writes.get();
+
+        for (int restart = 0; restart < 2; restart++) {
+            runner.run(context -> {
+                var callback = registeredCallback(context);
+                assertThat(fixture.state()).isEqualTo(eod);
+                var bars = feed.feed.entryBars(scope, fixture.master, breakout.index().orElseThrow()).orElseThrow();
+                var range = fixture.strategy.openingRange(fixture.calendar, day, bars.opening(), fixture.now()).orElseThrow();
+                var confirmed = fixture.strategy.breakout(range, bars.signal(), fixture.now()).orElseThrow();
+                assertThat(NiftyOrbContractSelector.select(fixture.master, fixture.calendar, confirmed.type(),
+                        confirmed.underlyingClose(), fixture.now())).contains(option);
+                assertThat(feed.feed.optionQuote(scope, fixture.master, option, breakout.option().orElseThrow())).isPresent();
+                assertThat(feed.accounts.entryEligible(scope, account)).isTrue();
+                assertThat(feed.workflow.nextSessionReady(scope, fixture.master, account)).isEqualTo(flat);
+                var outcome = flat ? HELD : ESCALATION_REQUIRED;
+                assertThat(tick(context, callback)).isEqualTo(outcome);
+                assertThat(tick(context, callback)).isEqualTo(outcome);
+                assertThat(fixture.state()).isEqualTo(eod);
+                assertThat(writes).hasValue(eodWrites);
+                assertThat(fixture.fundingSource.captures).isZero();
+            });
+        }
+        verifyNoInteractions(reviews, brokerEvidence);
+        wire.server().verify();
+    }
+
+    private static Instrument nextContract(Instrument previous, OptionSide side, LocalDate expiry, String token) {
+        var strike = previous.strike().orElseThrow();
+        String symbol = "NIFTY" + OPTION_MONTH.format(expiry).toUpperCase(Locale.ROOT) + strike.toPlainString() + side;
+        return Instrument.create(new BrokerInstrumentId("ZERODHA", token), symbol, "NFO", "OPTIONS", previous.type(),
+                Optional.of(expiry), previous.strike(), previous.tickSize(), previous.lotSize());
     }
 
     private static void verifyNextSessionPartialFill(ApplicationContextRunner runner, Rehearsal feed,
