@@ -57,8 +57,10 @@ import static com.kitehybrid.platform.broker.domain.read.TradingReadTypes.OrderS
 import static com.kitehybrid.platform.broker.domain.read.TradingReadTypes.OrderStatus.TRIGGER_PENDING;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.CANCEL_CLAIMED;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.ENTRY_CLAIMED;
+import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.ESCALATION_REQUIRED;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.EXIT_CLAIMED;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.FLAT;
+import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.FLAT_TARGET_MISSED;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.HELD;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.RECONCILIATION_REQUIRED;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.STOP_CLAIMED;
@@ -389,6 +391,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                             assertThat(fixture.order(ENTRY).status()).isEqualTo(NiftyOrbSession.Status.FILLED);
                             protectiveSends.incrementAndGet();
                         }).andRespond(acknowledge("next-stop"));
+                expectCancellation(wire, fixture, STOP, "next-stop");
             }
         }
         var runner = scheduledBridge(wire, feed, option, market, brokerEvidence, reviews);
@@ -443,10 +446,11 @@ class NiftyOrbScheduledKiteBridgeTest {
         });
         if (fresh) {
             verifyNextSessionPartialFill(runner, feed, option, market, remainderFilled, writes);
+            verifyNextSessionEod(runner, feed, option, market, remainderFilled, current, writes);
             assertThat(sends).hasValue(1);
             assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
             verify(reviews, atLeastOnce()).findCurrent(request);
-            verify(brokerEvidence, times(remainderFilled ? 3 : 2)).capture(scope, option);
+            verify(brokerEvidence, times(remainderFilled ? 4 : 2)).capture(scope, option);
         } else {
             verify(reviews).findCurrent(request);
             verifyNoInteractions(brokerEvidence);
@@ -523,6 +527,89 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
             assertThat(fixture.state()).isEqualTo(reconciled);
             assertThat(writes).hasValue(entryWrites + 2);
+        });
+    }
+
+    private static void verifyNextSessionEod(ApplicationContextRunner runner, Rehearsal feed, Instrument option,
+                                             AtomicReference<Evidence> market, boolean protectedLot,
+                                             AtomicReference<Review> release, AtomicInteger writes) {
+        var fixture = feed.fixture;
+        int beforeEodWrites = writes.get();
+        var entryBook = market.get().account().orElseThrow().broker();
+        var eodOrders = new ArrayList<>(entryBook.orders());
+        var entryFills = entryBook.trades();
+        long owned = fixture.state().ownedUnits();
+        fixture.tick("15:05:00");
+        if (protectedLot) {
+            release.set(approval(new Request(feed.scope, option), 3, fixture.now()));
+            eodOrders.add(feed.order(fixture.order(STOP), "next-stop", TRIGGER_PENDING, "0"));
+        }
+        market.set(observe(feed, option, eodOrders, entryFills, feed.position(option, owned, 0)));
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(tick(context, callback)).isEqualTo(protectedLot ? CANCEL_CLAIMED : RECONCILIATION_REQUIRED);
+            assertThat(fixture.state().exitReason()).contains(EOD);
+            assertThat(fixture.state().ownedUnits()).isEqualTo(owned);
+            if (protectedLot) {
+                assertThat(fixture.state().cancelClaims()).containsExactlyInAnyOrder(ENTRY, STOP);
+                assertThat(fixture.order(STOP).brokerId()).contains("next-stop");
+            } else {
+                assertThat(fixture.state().orders()).containsOnlyKeys(ENTRY);
+            }
+            assertThat(writes).hasValue(beforeEodWrites + 1);
+        });
+
+        var atEod = fixture.state();
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(atEod);
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(atEod);
+            assertThat(writes).hasValue(beforeEodWrites + 1);
+
+            if (protectedLot) {
+                fixture.tick("15:14:59");
+                var stop = atEod.orders().get(STOP);
+                var filledStop = feed.order(stop, "next-stop", FILLED, "76.60");
+                var closeFill = feed.fill(filledStop, "next-eod-stop-fill", "76.60", owned);
+                var fills = new ArrayList<>(entryFills);
+                fills.add(closeFill);
+                fills.add(closeFill);
+                market.set(observe(feed, option, List.of(entryBook.orders().getFirst(), filledStop), fills,
+                        feed.position(option, owned, owned)));
+                assertThat(tick(context, callback)).isEqualTo(FLAT);
+                var flat = fixture.state();
+                assertThat(flat.closed()).isTrue();
+                assertThat(flat.confirmsFlat()).isTrue();
+                assertThat(flat.ownedUnits()).isZero();
+                assertThat(flat.exitReason()).contains(EOD);
+                assertThat(flat.orders()).containsOnlyKeys(ENTRY, STOP);
+                var reconciledStop = flat.orders().get(STOP);
+                assertThat(reconciledStop.id()).isEqualTo(stop.id());
+                assertThat(reconciledStop.correlationId()).isEqualTo(stop.correlationId());
+                assertThat(reconciledStop.fills()).singleElement().satisfies(fill -> assertThat(fill.units()).isEqualTo(owned));
+                assertThat(writes).hasValue(beforeEodWrites + 2);
+            } else {
+                fixture.tick("15:15:00");
+                market.set(observe(feed, option, eodOrders, entryFills, feed.position(option, owned, 0)));
+                assertThat(tick(context, callback)).isEqualTo(FLAT_TARGET_MISSED);
+                fixture.tick("15:20:00");
+                market.set(observe(feed, option, eodOrders, entryFills, feed.position(option, owned, 0)));
+                assertThat(tick(context, callback)).isEqualTo(ESCALATION_REQUIRED);
+                assertThat(fixture.state()).isEqualTo(atEod);
+                assertThat(fixture.state().ownedUnits()).isEqualTo(13);
+                assertThat(fixture.state().closed()).isFalse();
+                assertThat(writes).hasValue(beforeEodWrites + 1);
+            }
+        });
+
+        var finalState = fixture.state();
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(finalState);
+            assertThat(tick(context, callback)).isEqualTo(protectedLot ? FLAT : ESCALATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(finalState);
+            assertThat(writes).hasValue(beforeEodWrites + (protectedLot ? 2 : 1));
         });
     }
 
