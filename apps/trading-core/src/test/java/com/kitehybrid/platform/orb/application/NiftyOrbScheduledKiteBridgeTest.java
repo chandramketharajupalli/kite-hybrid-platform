@@ -1,6 +1,10 @@
 package com.kitehybrid.platform.orb.application;
 
+import com.kitehybrid.platform.broker.domain.read.BrokerOrder;
+import com.kitehybrid.platform.broker.domain.read.BrokerPosition;
+import com.kitehybrid.platform.broker.domain.read.BrokerTrade;
 import com.kitehybrid.platform.broker.infrastructure.kite.MockKiteOrderTransport;
+import com.kitehybrid.platform.instrument.domain.Instrument;
 import com.kitehybrid.platform.orb.application.NiftyOrbKiteExecutionBridge.EvidenceSource;
 import com.kitehybrid.platform.orb.application.NiftyOrbKiteExecutionBridge.Observation;
 import com.kitehybrid.platform.orb.application.NiftyOrbPaperWorkflow.Evidence;
@@ -12,6 +16,7 @@ import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Requireme
 import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Review;
 import com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome;
 import com.kitehybrid.platform.orb.application.NiftyOrbRuntimeTest.Fixture;
+import com.kitehybrid.platform.orb.application.NiftyOrbSession.Leg;
 import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Limits;
 import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Scope;
 import com.kitehybrid.platform.orb.infrastructure.NiftyOrbSyntheticPaperScheduler;
@@ -26,12 +31,16 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.test.web.client.ResponseActions;
+import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.util.LinkedMultiValueMap;
 
 import javax.sql.DataSource;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -39,13 +48,26 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static com.kitehybrid.platform.broker.domain.read.TradingReadTypes.OrderStatus.CANCELLED;
+import static com.kitehybrid.platform.broker.domain.read.TradingReadTypes.OrderStatus.FILLED;
 import static com.kitehybrid.platform.broker.domain.read.TradingReadTypes.OrderStatus.OPEN;
+import static com.kitehybrid.platform.broker.domain.read.TradingReadTypes.OrderStatus.PARTIALLY_FILLED;
+import static com.kitehybrid.platform.broker.domain.read.TradingReadTypes.OrderStatus.TRIGGER_PENDING;
+import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.CANCEL_CLAIMED;
+import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.ENTRY_CLAIMED;
+import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.EXIT_CLAIMED;
+import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.FLAT;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.HELD;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.RECONCILIATION_REQUIRED;
+import static com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome.STOP_CLAIMED;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntimeTest.CALL;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntimeTest.LIMITS;
+import static com.kitehybrid.platform.orb.application.NiftyOrbRuntimeTest.PUT;
 import static com.kitehybrid.platform.orb.application.NiftyOrbRuntimeTest.SCOPE;
+import static com.kitehybrid.platform.orb.application.NiftyOrbSession.ExitReason.EOD;
 import static com.kitehybrid.platform.orb.application.NiftyOrbSession.Leg.ENTRY;
+import static com.kitehybrid.platform.orb.application.NiftyOrbSession.Leg.EXIT;
+import static com.kitehybrid.platform.orb.application.NiftyOrbSession.Leg.STOP;
 import static com.kitehybrid.platform.orb.application.NiftyOrbSession.Status.AWAITING_ACK;
 import static com.kitehybrid.platform.orb.application.NiftyOrbSession.Status.WORKING;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +81,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 class NiftyOrbScheduledKiteBridgeTest {
     private static final String[] OPT_INS = {
@@ -70,6 +93,7 @@ class NiftyOrbScheduledKiteBridgeTest {
     };
 
     private enum ReleaseState { MISSING, WITHDRAWN, WITHDRAWN_DURING_CAPTURE, APPROVED }
+    private enum OptionSide { CE, PE }
 
     @ParameterizedTest
     @ValueSource(strings = {"paper", "test"})
@@ -93,10 +117,8 @@ class NiftyOrbScheduledKiteBridgeTest {
 
         var request = new Request(scope, CALL);
         var now = fixture.now();
-        var attestations = Arrays.stream(Requirement.values())
-                .map(requirement -> new Attestation(requirement, request, now, now.plusSeconds(30), true)).toList();
-        var approved = new Review(request, 1, now, Optional.empty(), attestations);
-        var withdrawn = new Review(request, 1, now, Optional.of(now), attestations);
+        var approved = approval(request, 1, now);
+        var withdrawn = new Review(request, 1, now, Optional.of(now), approved.attestations());
         var current = new AtomicReference<>(switch (releaseState) {
             case MISSING -> null;
             case WITHDRAWN -> withdrawn;
@@ -112,42 +134,15 @@ class NiftyOrbScheduledKiteBridgeTest {
 
         var sends = new AtomicInteger();
         if (releaseState == ReleaseState.APPROVED) {
-            wire.server().expect(requestTo(MockKiteOrderTransport.BASE + "/orders/regular"))
-                    .andExpect(method(HttpMethod.POST))
-                    .andExpect(http -> {
-                        var claim = fixture.order(ENTRY);
-                        assertThat(claim.status()).isEqualTo(AWAITING_ACK);
+            expectPlacement(wire, fixture, CALL, ENTRY, Map.of(
+                    "transaction_type", "BUY", "order_type", "LIMIT", "price", "100"), () -> {
                         assertThat(writes).hasValue(1);
-                        var form = new LinkedMultiValueMap<String, String>();
-                        form.setAll(Map.of("exchange", "NFO", "tradingsymbol", CALL.tradingSymbol(),
-                                "transaction_type", "BUY", "order_type", "LIMIT", "price", "100",
-                                "quantity", Integer.toString(CALL.lotSize()), "product", "MIS", "validity", "DAY",
-                                "tag", claim.correlationId().value()));
-                        content().formData(form).match(http);
                         sends.incrementAndGet();
                     })
                     .andRespond(withServerError());
         }
 
-        var runner = new ApplicationContextRunner().withUserConfiguration(NiftyOrbSyntheticPaperSchedulingConfiguration.class)
-                .withPropertyValues("spring.profiles.active=paper").withPropertyValues(OPT_INS)
-                .withBean(Limits.class, () -> LIMITS)
-                .withBean(RuntimeTradingHalt.class, () -> fixture.halt)
-                .withBean(TaskScheduler.class, () -> {
-                    var scheduler = mock(TaskScheduler.class);
-                    when(scheduler.getClock()).thenReturn(fixture.clock);
-                    return scheduler;
-                })
-                .withBean(FixtureCycle.class, () -> {
-                    var authority = new NiftyOrbReleaseAuthorization(wire.session(), scope.accountId(), () -> true,
-                            new NiftyOrbReleaseEvidence(reviews, fixture.clock), fixture.clock);
-                    var bridge = new NiftyOrbKiteExecutionBridge(wire.gateway(), wire.session(), feed.accounts,
-                            evidence, authority, fixture.clock);
-                    var runtime = new NiftyOrbRuntime(fixture.strategy, fixture.store, bridge,
-                            fixture.fundingProvider, fixture.clock, fixture.settings, fixture.halt);
-                    var run = new Rehearsal(fixture, Optional.of(runtime), scope);
-                    return limits -> run.workflow.cycle(scope, fixture.calendar, fixture.master, market.get(), limits);
-                });
+        var runner = scheduledBridge(wire, feed, CALL, market, evidence, reviews);
 
         var expectedSends = releaseState == ReleaseState.APPROVED ? 1 : 0;
         var claimed = new AtomicReference<NiftyOrbSession>();
@@ -186,7 +181,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                 assertThat(tick(context, callback)).isEqualTo(HELD);
                 assertThat(writes).hasValue(2);
             } else {
-                current.set(new Review(request, 2, now, Optional.empty(), attestations));
+                current.set(approval(request, 2, now));
                 assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
                 assertThat(fixture.state()).isEqualTo(claimed.get());
                 assertThat(writes).hasValue(1);
@@ -197,6 +192,215 @@ class NiftyOrbScheduledKiteBridgeTest {
         verify(evidence, times(releaseState == ReleaseState.WITHDRAWN_DURING_CAPTURE ? 1 : expectedSends)).capture(scope, CALL);
         wire.server().verify();
     }
+
+    @ParameterizedTest
+    @EnumSource(OptionSide.class)
+    void scheduledPartialFillAndProtectiveExitReachFlatEodAcrossRestarts(OptionSide side) {
+        var fixture = new Fixture(true);
+        boolean lateStopFill = side == OptionSide.CE;
+        var option = lateStopFill ? CALL : PUT;
+        var wire = MockKiteOrderTransport.withInstruments(List.of(option), fixture.now());
+        var scope = new Scope(SCOPE.accountId(), wire.session().executionIdentity().orElseThrow(), SCOPE.tradingDay());
+        var feed = new Rehearsal(fixture, Optional.empty(), scope);
+        var market = new AtomicReference<>(feed.entryEvidence(option, lateStopFill ? "25007" : "24993"));
+        var request = new Request(scope, option);
+        var current = new AtomicReference<>(approval(request, 1, fixture.now()));
+        var reviews = mock(Repository.class);
+        when(reviews.findCurrent(request)).thenAnswer(call -> Optional.of(current.get()));
+        var bridgeEvidence = mock(EvidenceSource.class);
+        when(bridgeEvidence.capture(scope, option)).thenAnswer(call ->
+                market.get().account().map(capture -> new Observation(fixture.master, capture)));
+        var runner = scheduledBridge(wire, feed, option, market, bridgeEvidence, reviews);
+        var sellSends = new AtomicInteger();
+        var writes = new AtomicInteger();
+        fixture.store.afterAppend = writes::incrementAndGet;
+        int lot = option.lotSize();
+
+        expectPlacement(wire, fixture, option, ENTRY, Map.of(
+                "transaction_type", "BUY", "order_type", "LIMIT", "price", "100"), () -> { })
+                .andRespond(acknowledge("entry"));
+        expectCancellation(wire, fixture, ENTRY, "entry");
+        expectPlacement(wire, fixture, option, STOP, Map.of(
+                "transaction_type", "SELL", "order_type", "SL", "price", "76.55", "trigger_price", "76.6"),
+                sellSends::incrementAndGet).andRespond(acknowledge("stop"));
+        expectCancellation(wire, fixture, STOP, "stop");
+        if (!lateStopFill) {
+            expectPlacement(wire, fixture, option, EXIT, Map.of(
+                    "transaction_type", "SELL", "order_type", "LIMIT", "price", "98"),
+                    sellSends::incrementAndGet).andRespond(acknowledge("exit"));
+        }
+
+        var protectedPosition = new AtomicReference<ProtectedPosition>();
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(tick(context, callback)).isEqualTo(ENTRY_CLAIMED);
+            var entry = fixture.order(ENTRY);
+            fixture.tick("09:35:01");
+            var partial = feed.order(entry, "entry", PARTIALLY_FILLED, "99", 13);
+            var firstFill = feed.fill(partial, "partial-buy", "99", 13);
+            market.set(observe(feed, option, List.of(partial), List.of(firstFill), feed.position(option, 13, 0)));
+            assertThat(tick(context, callback)).isEqualTo(CANCEL_CLAIMED);
+            assertThat(fixture.state().ownedUnits()).isEqualTo(13);
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(sellSends).hasValue(0);
+            assertThat(writes).hasValue(2);
+
+            fixture.tick("09:35:02");
+            var bought = feed.order(entry, "entry", FILLED, "95.80");
+            var buyFills = List.of(firstFill, feed.fill(bought, "remainder-buy", "95", lot - 13));
+            market.set(observe(feed, option, List.of(bought), buyFills, feed.position(option, lot, 0)));
+            assertThat(tick(context, callback)).isEqualTo(STOP_CLAIMED);
+            assertThat(fixture.state().ownedUnits()).isEqualTo(lot);
+            assertThat(fixture.order(ENTRY).filledValue()).isEqualByComparingTo("6227");
+            assertThat(fixture.order(STOP).status()).isEqualTo(AWAITING_ACK);
+            assertThat(fixture.order(STOP).brokerId()).isEmpty();
+            assertThat(sellSends).hasValue(1);
+            assertThat(writes).hasValue(3);
+            protectedPosition.set(new ProtectedPosition(fixture.state(), bought, buyFills));
+        });
+
+        var opened = protectedPosition.get();
+        var cancelling = new AtomicReference<NiftyOrbSession>();
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(opened.claim());
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(opened.claim());
+            assertThat(sellSends).hasValue(1);
+            assertThat(writes).hasValue(3);
+
+            fixture.tick("15:05:00");
+            current.set(approval(request, 2, fixture.now()));
+            var stop = feed.order(fixture.order(STOP), "stop", TRIGGER_PENDING, "0");
+            market.set(observe(feed, option, List.of(opened.buy(), stop), opened.fills(), feed.position(option, lot, 0)));
+            assertThat(tick(context, callback)).isEqualTo(CANCEL_CLAIMED);
+            assertThat(fixture.state().cancelClaims()).contains(STOP);
+            assertThat(fixture.order(STOP).brokerId()).contains("stop");
+            assertThat(sellSends).hasValue(1);
+            assertThat(writes).hasValue(4);
+            cancelling.set(fixture.state());
+        });
+
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(cancelling.get());
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(cancelling.get());
+            assertThat(sellSends).hasValue(1);
+            assertThat(writes).hasValue(4);
+
+            var orders = new ArrayList<>(List.of(opened.buy()));
+            if (!lateStopFill) {
+                fixture.tick("15:05:01");
+                orders.add(feed.order(fixture.order(STOP), "stop", CANCELLED, "0"));
+                market.set(observe(feed, option, orders, opened.fills(), feed.position(option, lot, 0)));
+                assertThat(tick(context, callback)).isEqualTo(EXIT_CLAIMED);
+                assertThat(fixture.order(EXIT).command().quantity()).isEqualTo(lot);
+                assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+                assertThat(sellSends).hasValue(2);
+                assertThat(writes).hasValue(5);
+            }
+            fixture.tick("15:14:59");
+            var closeLeg = lateStopFill ? STOP : EXIT;
+            String premium = lateStopFill ? "76.60" : "98";
+            var filled = feed.order(fixture.order(closeLeg), lateStopFill ? "stop" : "exit", FILLED, premium);
+            orders.add(filled);
+            var closeFill = feed.fill(filled, "eod-sell", premium);
+            var trades = new ArrayList<>(opened.fills());
+            trades.add(closeFill);
+            trades.add(closeFill);
+            market.set(observe(feed, option, orders, trades, feed.position(option, lot, lot)));
+            assertThat(tick(context, callback)).isEqualTo(FLAT);
+            var flat = fixture.state();
+            assertThat(flat.exitReason()).contains(EOD);
+            assertThat(flat.closed()).isTrue();
+            assertThat(flat.confirmsFlat()).isTrue();
+            assertThat(flat.ownedUnits()).isZero();
+            assertThat(flat.orders().get(closeLeg).fills()).hasSize(1);
+            if (lateStopFill) assertThat(flat.orders()).doesNotContainKey(EXIT);
+            assertThat(tick(context, callback)).isEqualTo(FLAT);
+            assertThat(fixture.state()).isEqualTo(flat);
+            assertThat(sellSends).hasValue(lateStopFill ? 1 : 2);
+            assertThat(writes).hasValue(lateStopFill ? 5 : 6);
+        });
+        wire.server().verify();
+    }
+
+    private static ApplicationContextRunner scheduledBridge(MockKiteOrderTransport wire, Rehearsal feed,
+            Instrument option, AtomicReference<Evidence> market, EvidenceSource evidence, Repository reviews) {
+        var fixture = feed.fixture;
+        var scope = feed.scope;
+        return new ApplicationContextRunner().withUserConfiguration(NiftyOrbSyntheticPaperSchedulingConfiguration.class)
+                .withPropertyValues("spring.profiles.active=paper").withPropertyValues(OPT_INS)
+                .withBean(Limits.class, () -> LIMITS)
+                .withBean(RuntimeTradingHalt.class, () -> fixture.halt)
+                .withBean(TaskScheduler.class, () -> {
+                    var scheduler = mock(TaskScheduler.class);
+                    when(scheduler.getClock()).thenReturn(fixture.clock);
+                    return scheduler;
+                })
+                .withBean(FixtureCycle.class, () -> {
+                    var authority = new NiftyOrbReleaseAuthorization(wire.session(), scope.accountId(), () -> true,
+                            new NiftyOrbReleaseEvidence(reviews, fixture.clock), fixture.clock);
+                    var bridge = new NiftyOrbKiteExecutionBridge(wire.gateway(), wire.session(), feed.accounts,
+                            evidence, authority, fixture.clock);
+                    var runtime = new NiftyOrbRuntime(fixture.strategy, fixture.store, bridge,
+                            fixture.fundingProvider, fixture.clock, fixture.settings, fixture.halt);
+                    var workflow = new NiftyOrbPaperWorkflow(runtime, feed.feed, feed.accounts,
+                            Optional.of((requested, contract) -> {
+                                assertThat(requested).isEqualTo(scope);
+                                assertThat(contract).isEqualTo(option);
+                                return market.get().account();
+                            }));
+                    return limits -> workflow.cycle(scope, fixture.calendar, fixture.master, market.get(), limits);
+                });
+    }
+
+    private static Review approval(Request request, long revision, Instant now) {
+        var attestations = Arrays.stream(Requirement.values())
+                .map(requirement -> new Attestation(requirement, request, now, now.plusSeconds(30), true)).toList();
+        return new Review(request, revision, now, Optional.empty(), attestations);
+    }
+
+    private static Evidence observe(Rehearsal feed, Instrument option, List<BrokerOrder> orders,
+                                    List<BrokerTrade> trades, BrokerPosition position) {
+        return new Evidence(Optional.empty(), Optional.of(feed.option(option, "98", "100")),
+                Optional.of(feed.account(feed.scope, feed.fixture.now(), true, orders, trades, List.of(position))));
+    }
+
+    private static ResponseActions expectPlacement(MockKiteOrderTransport wire, Fixture fixture, Instrument option,
+                                                   Leg leg, Map<String, String> terms, Runnable observeSend) {
+        return wire.server().expect(requestTo(MockKiteOrderTransport.BASE + "/orders/regular"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(http -> {
+                    var claim = fixture.order(leg);
+                    assertThat(claim.status()).isEqualTo(AWAITING_ACK);
+                    assertThat(claim.command().quantity()).isEqualTo(option.lotSize());
+                    var form = new LinkedMultiValueMap<String, String>();
+                    form.setAll(Map.of("exchange", "NFO", "tradingsymbol", option.tradingSymbol(),
+                            "quantity", Integer.toString(option.lotSize()), "product", "MIS", "validity", "DAY",
+                            "tag", claim.correlationId().value()));
+                    form.setAll(terms);
+                    content().formData(form).match(http);
+                    observeSend.run();
+                });
+    }
+
+    private static void expectCancellation(MockKiteOrderTransport wire, Fixture fixture, Leg leg, String brokerId) {
+        wire.server().expect(requestTo(MockKiteOrderTransport.BASE + "/orders/regular/" + brokerId))
+                .andExpect(method(HttpMethod.DELETE))
+                .andExpect(http -> {
+                    assertThat(fixture.state().cancelClaims()).contains(leg);
+                    assertThat(fixture.order(leg).brokerId()).contains(brokerId);
+                })
+                .andRespond(acknowledge(brokerId));
+    }
+
+    private static ResponseCreator acknowledge(String brokerId) {
+        return withSuccess("{\"status\":\"success\",\"data\":{\"order_id\":\"" + brokerId + "\"}}", MediaType.APPLICATION_JSON);
+    }
+
+    private record ProtectedPosition(NiftyOrbSession claim, BrokerOrder buy, List<BrokerTrade> fills) {}
 
     private static Runnable registeredCallback(AssertableApplicationContext context) {
         var callback = ArgumentCaptor.forClass(Runnable.class);
