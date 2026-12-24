@@ -460,8 +460,13 @@ class NiftyOrbScheduledKiteBridgeTest {
             var rollover = verifyRollover(side, remainderFilled, rolloverAction, fixture, option, writes);
             if (side == OptionSide.PE) {
                 boolean flatAfterRollover = rolloverAction == RolloverAction.FILLED_REMAINDER;
-                verifyRollover(side, flatAfterRollover, postRolloverAction,
+                var postRollover = verifyRollover(side, flatAfterRollover, postRolloverAction,
                         rollover, rollover.state().contract(), writes);
+                if (postRolloverAction != RolloverAction.READINESS_ONLY) {
+                    boolean flatAfterPostRollover = postRolloverAction == RolloverAction.FILLED_REMAINDER;
+                    verifyRollover(side, flatAfterPostRollover, RolloverAction.READINESS_ONLY,
+                            postRollover, postRollover.state().contract(), writes);
+                }
             }
             assertThat(sends).hasValue(1);
             assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
