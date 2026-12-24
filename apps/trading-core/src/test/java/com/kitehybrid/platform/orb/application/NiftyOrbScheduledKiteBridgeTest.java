@@ -105,6 +105,7 @@ class NiftyOrbScheduledKiteBridgeTest {
     private enum ReleaseState { MISSING, WITHDRAWN, WITHDRAWN_DURING_CAPTURE, APPROVED }
     private enum OptionSide { CE, PE }
     private enum NextReview { STALE, FRESH }
+    private enum RolloverRemainder { NO_ENTRY, CANCELLED, FILLED }
 
     @ParameterizedTest
     @ValueSource(strings = {"paper", "test"})
@@ -205,8 +206,9 @@ class NiftyOrbScheduledKiteBridgeTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"CE,STALE", "PE,STALE", "CE,FRESH", "PE,FRESH"})
-    void scheduledProtectiveExitReachesFlatAndNextSessionHonorsItsReview(OptionSide side, NextReview nextReview) {
+    @CsvSource({"CE,STALE,NO_ENTRY", "PE,STALE,NO_ENTRY", "CE,FRESH,NO_ENTRY", "PE,FRESH,CANCELLED", "PE,FRESH,FILLED"})
+    void scheduledProtectiveExitReachesFlatAndNextSessionHonorsItsReview(OptionSide side, NextReview nextReview,
+                                                                         RolloverRemainder rolloverRemainder) {
         var fixture = new Fixture(true);
         boolean lateStopFill = side == OptionSide.CE;
         var option = lateStopFill ? CALL : PUT;
@@ -347,12 +349,12 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(sellSends).hasValue(lateStopFill ? 1 : 2);
         });
         wire.server().verify();
-        verifyNextSession(side, nextReview, fixture, option, current.get(), flat, writes);
+        verifyNextSession(side, nextReview, rolloverRemainder, fixture, option, current.get(), flat, writes);
     }
 
-    private static void verifyNextSession(OptionSide side, NextReview nextReview, Fixture previous,
-                                          Instrument previousOption, Review priorApproval, NiftyOrbSession flat,
-                                          AtomicInteger writes) {
+    private static void verifyNextSession(OptionSide side, NextReview nextReview, RolloverRemainder rolloverRemainder,
+                                          Fixture previous, Instrument previousOption, Review priorApproval,
+                                          NiftyOrbSession flat, AtomicInteger writes) {
         var day = flat.scope().tradingDay().plusDays(1);
         var option = nextContract(previousOption, side, day.plusDays(2), side == OptionSide.CE ? "401" : "402");
         var fixture = new Fixture(true, day, previous.store, List.of(option));
@@ -448,9 +450,9 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(sends).hasValue(fresh ? 1 : 0);
         });
         if (fresh) {
-            verifyNextSessionPartialFill(runner, feed, option, market, remainderFilled, writes);
+            verifyPartialFillProtection(runner, feed, option, market, remainderFilled, writes);
             verifyNextSessionEod(runner, feed, option, market, remainderFilled, current, writes);
-            verifyRollover(side, fixture, option, writes);
+            verifyRollover(side, rolloverRemainder, fixture, option, writes);
             assertThat(sends).hasValue(1);
             assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
             verify(reviews, atLeastOnce()).findCurrent(request);
@@ -462,7 +464,8 @@ class NiftyOrbScheduledKiteBridgeTest {
         wire.server().verify();
     }
 
-    private static void verifyRollover(OptionSide side, Fixture previous, Instrument previousOption, AtomicInteger writes) {
+    private static void verifyRollover(OptionSide side, RolloverRemainder remainder, Fixture previous,
+                                       Instrument previousOption, AtomicInteger writes) {
         var eod = previous.state();
         boolean flat = side == OptionSide.PE;
         assertThat(eod.closed()).isEqualTo(flat);
@@ -511,22 +514,25 @@ class NiftyOrbScheduledKiteBridgeTest {
         }
         verifyNoInteractions(reviews, brokerEvidence);
         if (flat) {
+            assertThat(remainder).isNotEqualTo(RolloverRemainder.NO_ENTRY);
+            boolean remainderFilled = remainder == RolloverRemainder.FILLED;
             fixture.tick("09:35:01");
             current.set(approval(request, 2, fixture.now()));
             market.set(feed.entryEvidence(option, "24993"));
-            verifyRolloverEntry(runner, wire, feed, option, market, writes);
+            verifyRolloverEntryAndProtection(runner, wire, feed, option, market, remainderFilled, writes);
             verify(reviews, atLeastOnce()).findCurrent(request);
-            verify(brokerEvidence).capture(scope, option);
+            verify(brokerEvidence, times(remainderFilled ? 3 : 2)).capture(scope, option);
         }
         wire.server().verify();
     }
 
-    private static void verifyRolloverEntry(ApplicationContextRunner runner, MockKiteOrderTransport wire,
-                                             Rehearsal feed, Instrument option, AtomicReference<Evidence> market,
-                                             AtomicInteger writes) {
+    private static void verifyRolloverEntryAndProtection(ApplicationContextRunner runner, MockKiteOrderTransport wire,
+                                                          Rehearsal feed, Instrument option, AtomicReference<Evidence> market,
+                                                          boolean remainderFilled, AtomicInteger writes) {
         var fixture = feed.fixture;
         var eod = fixture.state();
         var sends = new AtomicInteger();
+        var protectiveSends = new AtomicInteger();
         int closedWrites = writes.get();
         expectPlacement(wire, fixture, option, ENTRY, Map.of(
                 "transaction_type", "BUY", "order_type", "LIMIT", "price", "100"), () -> {
@@ -535,6 +541,16 @@ class NiftyOrbScheduledKiteBridgeTest {
                     assertThat(writes).hasValue(closedWrites + 1);
                     sends.incrementAndGet();
                 }).andRespond(acknowledge("rollover-entry"));
+        expectCancellation(wire, fixture, ENTRY, "rollover-entry");
+        if (remainderFilled) {
+            expectPlacement(wire, fixture, option, STOP, Map.of(
+                    "transaction_type", "SELL", "order_type", "SL", "price", "76.55", "trigger_price", "76.6"),
+                    () -> {
+                        assertThat(fixture.state().ownedUnits()).isEqualTo(fixture.order(STOP).command().quantity());
+                        assertThat(fixture.order(ENTRY).status()).isEqualTo(NiftyOrbSession.Status.FILLED);
+                        protectiveSends.incrementAndGet();
+                    }).andRespond(acknowledge("rollover-stop"));
+        }
 
         runner.run(context -> {
             var callback = registeredCallback(context);
@@ -577,6 +593,9 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(writes).hasValue(closedWrites + 2);
             assertThat(sends).hasValue(1);
         });
+        verifyPartialFillProtection(runner, feed, option, market, remainderFilled, writes);
+        assertThat(sends).hasValue(1);
+        assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
     }
 
     private static Instrument nextContract(Instrument previous, OptionSide side, LocalDate expiry, String token) {
@@ -586,15 +605,16 @@ class NiftyOrbScheduledKiteBridgeTest {
                 Optional.of(expiry), previous.strike(), previous.tickSize(), previous.lotSize());
     }
 
-    private static void verifyNextSessionPartialFill(ApplicationContextRunner runner, Rehearsal feed,
+    private static void verifyPartialFillProtection(ApplicationContextRunner runner, Rehearsal feed,
                                                      Instrument option, AtomicReference<Evidence> market,
                                                      boolean remainderFilled, AtomicInteger writes) {
         var fixture = feed.fixture;
         var entry = fixture.order(ENTRY);
+        String brokerId = entry.brokerId().orElseThrow();
         int entryWrites = writes.get();
-        fixture.tick("09:35:02");
-        var partial = feed.order(entry, "next-entry", PARTIALLY_FILLED, "99", 13);
-        var firstFill = feed.fill(partial, "next-partial-buy", "99", 13);
+        fixture.clock.now = fixture.now().plusSeconds(1);
+        var partial = feed.order(entry, brokerId, PARTIALLY_FILLED, "99", 13);
+        var firstFill = feed.fill(partial, brokerId + "-partial-buy", "99", 13);
         market.set(observe(feed, option, List.of(partial), List.of(firstFill), feed.position(option, 13, 0)));
 
         var cancelling = new AtomicReference<NiftyOrbSession>();
@@ -618,11 +638,11 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(fixture.state()).isEqualTo(cancelling.get());
             assertThat(writes).hasValue(entryWrites + 1);
 
-            fixture.tick("09:35:03");
+            fixture.clock.now = fixture.now().plusSeconds(1);
             if (remainderFilled) {
                 int lot = option.lotSize();
-                var bought = feed.order(entry, "next-entry", FILLED, "95.80");
-                var fills = List.of(firstFill, feed.fill(bought, "next-remainder-buy", "95", lot - 13));
+                var bought = feed.order(entry, brokerId, FILLED, "95.80");
+                var fills = List.of(firstFill, feed.fill(bought, brokerId + "-remainder-buy", "95", lot - 13));
                 market.set(observe(feed, option, List.of(bought), fills, feed.position(option, lot, 0)));
                 assertThat(tick(context, callback)).isEqualTo(STOP_CLAIMED);
                 assertThat(fixture.state().ownedUnits()).isEqualTo(lot);
@@ -631,7 +651,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                 assertThat(fixture.order(STOP).status()).isEqualTo(AWAITING_ACK);
                 assertThat(fixture.order(STOP).brokerId()).isEmpty();
             } else {
-                var cancelled = feed.order(entry, "next-entry", CANCELLED, "99", 13);
+                var cancelled = feed.order(entry, brokerId, CANCELLED, "99", 13);
                 market.set(observe(feed, option, List.of(cancelled), List.of(firstFill, firstFill),
                         feed.position(option, 13, 0)));
                 assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
