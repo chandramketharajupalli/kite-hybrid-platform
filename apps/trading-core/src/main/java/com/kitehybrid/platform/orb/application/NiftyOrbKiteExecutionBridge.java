@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
 /** The ORB journal is authoritative. The mapped order is used only by the broker protocol adapter. */
 public final class NiftyOrbKiteExecutionBridge implements NiftyOrbRuntime.GuardedPaperBroker {
@@ -33,6 +34,11 @@ public final class NiftyOrbKiteExecutionBridge implements NiftyOrbRuntime.Guarde
     @FunctionalInterface
     public interface ReleaseGate {
         boolean allows(Scope scope, Instrument contract);
+
+        /** Capture a check for this dispatch. An authoritative source can pin the exact revision. */
+        default Optional<BooleanSupplier> bind(Scope scope, Instrument contract) {
+            return allows(scope, contract) ? Optional.of(() -> allows(scope, contract)) : Optional.empty();
+        }
     }
 
     public record Observation(InstrumentSnapshot master, Capture capture) {}
@@ -58,9 +64,9 @@ public final class NiftyOrbKiteExecutionBridge implements NiftyOrbRuntime.Guarde
     @Override public void place(Dispatch dispatch) {
         if (dispatch.cancellation() != null || dispatch.order().status() != NiftyOrbSession.Status.AWAITING_ACK
                 || dispatch.order().brokerId().isPresent()) throw NiftyOrbRuntime.dispatchDenied();
-        requireRelease(dispatch);
+        var releaseCheck = bindRelease(dispatch);
         var acknowledgment = gateway.place(protocolOrder(dispatch, OrderState.SUBMITTING),
-                dispatch.finalCheck(() -> captureEvidence(dispatch)));
+                dispatch.finalCheck(() -> captureEvidence(dispatch, releaseCheck)));
         dispatch.requireValidated();
         if (acknowledgment == null || !acknowledgment.matches("[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}")) {
             throw new OrderExecutionException(OrderExecutionException.Category.MALFORMED_RESPONSE);
@@ -70,9 +76,9 @@ public final class NiftyOrbKiteExecutionBridge implements NiftyOrbRuntime.Guarde
     @Override public void cancel(Dispatch dispatch) {
         if (dispatch.cancellation() == null || dispatch.order().status() != NiftyOrbSession.Status.WORKING
                 || dispatch.order().brokerId().isEmpty()) throw NiftyOrbRuntime.dispatchDenied();
-        requireRelease(dispatch);
+        var releaseCheck = bindRelease(dispatch);
         gateway.cancel(protocolOrder(dispatch, OrderState.CANCEL_PENDING), dispatch.cancellation(),
-                dispatch.finalCheck(() -> captureEvidence(dispatch)));
+                dispatch.finalCheck(() -> captureEvidence(dispatch, releaseCheck)));
         dispatch.requireValidated();
     }
 
@@ -82,23 +88,34 @@ public final class NiftyOrbKiteExecutionBridge implements NiftyOrbRuntime.Guarde
                 Optional.empty(), order.claimedAt(), order.claimedAt(), dispatch.claimed().version());
     }
 
-    private void requireRelease(Dispatch dispatch) {
+    private BooleanSupplier bindRelease(Dispatch dispatch) {
         var scope = dispatch.claimed().scope();
-        if (!release.allows(scope, dispatch.claimed().contract()) || !session.enabled() || !session.authenticated()
+        requireSession(scope);
+        return release.bind(scope, dispatch.claimed().contract()).orElseThrow(NiftyOrbRuntime::dispatchDenied);
+    }
+
+    private void requireSession(Scope scope) {
+        if (!session.enabled() || !session.authenticated()
                 || !session.tokenAvailable() || session.executionIdentity().filter(scope.sessionId()::equals).isEmpty()) {
             throw NiftyOrbRuntime.dispatchDenied();
         }
     }
 
-    private Runnable captureEvidence(Dispatch dispatch) {
-        requireRelease(dispatch);
+    private void requireRelease(Dispatch dispatch, BooleanSupplier releaseCheck) {
+        if (!releaseCheck.getAsBoolean()) throw NiftyOrbRuntime.dispatchDenied();
+        requireSession(dispatch.claimed().scope());
+    }
+
+    private Runnable captureEvidence(Dispatch dispatch, BooleanSupplier releaseCheck) {
+        requireRelease(dispatch, releaseCheck);
         var requestedAt = clock.instant();
         var observation = evidence.capture(dispatch.claimed().scope(), dispatch.claimed().contract())
                 .orElseThrow(NiftyOrbRuntime::dispatchDenied);
-        return () -> requireEvidence(dispatch, observation, requestedAt);
+        return () -> requireEvidence(dispatch, observation, requestedAt, releaseCheck);
     }
 
-    private void requireEvidence(Dispatch dispatch, Observation observation, Instant requestedAt) {
+    private void requireEvidence(Dispatch dispatch, Observation observation, Instant requestedAt,
+                                 BooleanSupplier releaseCheck) {
         var scope = dispatch.claimed().scope();
         var contract = dispatch.claimed().contract();
         var capture = observation.capture();
@@ -115,7 +132,7 @@ public final class NiftyOrbKiteExecutionBridge implements NiftyOrbRuntime.Guarde
                 .filter(value -> matchesReconciled(dispatch, value)).orElseThrow(NiftyOrbRuntime::dispatchDenied);
         if (dispatch.cancellation() == null && dispatch.order().command().side() == OrderSide.SELL
                 && review.ownedUnits() != dispatch.order().command().quantity()) throw NiftyOrbRuntime.dispatchDenied();
-        requireRelease(dispatch);
+        requireRelease(dispatch, releaseCheck);
     }
 
     private static boolean matchesReconciled(Dispatch dispatch, Review review) {

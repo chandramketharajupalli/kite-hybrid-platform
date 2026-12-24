@@ -6,6 +6,9 @@ import com.kitehybrid.platform.broker.domain.read.BrokerTrade;
 import com.kitehybrid.platform.orb.application.NiftyOrbAccountCapture.Capture;
 import com.kitehybrid.platform.orb.application.NiftyOrbKiteExecutionBridge.Observation;
 import com.kitehybrid.platform.orb.application.NiftyOrbPaperWorkflowTest.Rehearsal;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseAuthorization.Approval;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseAuthorization.Checks;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseAuthorization.Request;
 import com.kitehybrid.platform.orb.application.NiftyOrbRuntimeTest.Fixture;
 import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Scope;
 import com.kitehybrid.platform.order.application.OrderExecutionException;
@@ -48,6 +51,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -156,6 +160,47 @@ class NiftyOrbKiteExecutionBridgeTest {
         assertTrue(h.placements.isEmpty());
     }
 
+    @ParameterizedTest
+    @EnumSource(ReleaseChange.class)
+    void changedJavaReleaseAtTheTransportBoundaryBlocksPlacementAndReplay(ReleaseChange change) {
+        var h = new Harness(true);
+        var initial = h.releaseApproval;
+        var original = change == ReleaseChange.EXPIRED
+                ? new Approval(initial.request(), initial.revision(), initial.validFrom(), h.fixture.now().plusSeconds(1),
+                        initial.checks(), false)
+                : initial;
+        h.releaseApproval = original;
+        h.beforeFinalPlacementCheck = () -> {
+            var approved = h.releaseApproval;
+            switch (change) {
+                case EXPIRED -> {
+                    h.fixture.tick("09:35:01");
+                    h.capture = h.run.account(SCOPE, h.fixture.now(), true, List.of(), List.of(), List.of());
+                }
+                case WITHDRAWN -> h.releaseApproval = new Approval(approved.request(), approved.revision(),
+                        approved.validFrom(), approved.expiresAt(), approved.checks(), true);
+                case REPLACED -> h.releaseApproval = new Approval(approved.request(), approved.revision() + 1,
+                        approved.validFrom(), approved.expiresAt(), approved.checks(), false);
+            }
+        };
+        var signal = h.run.entryEvidence(CALL, "25007");
+
+        assertEquals(RECONCILIATION_REQUIRED, h.run.enter(signal));
+        var entry = h.fixture.order(ENTRY);
+        assertEquals(AWAITING_ACK, entry.status());
+        assertTrue(entry.brokerId().isEmpty());
+        assertTrue(h.placements.isEmpty());
+
+        h.releaseApproval = new Approval(original.request(), original.revision() + 2, original.validFrom(),
+                h.fixture.now().plusSeconds(30), original.checks(), false);
+        assertEquals(HELD, h.run.enter(signal));
+        h.restart();
+        assertEquals(HELD, h.run.enter(signal));
+        assertEquals(entry, h.fixture.order(ENTRY));
+        assertTrue(h.placements.isEmpty());
+        verify(h.gateway).place(any(OrderRecord.class), any(Runnable.class));
+    }
+
     @Test
     void transportCallbackRejectsADisplacedDurableClaim() {
         var h = new Harness();
@@ -203,6 +248,35 @@ class NiftyOrbKiteExecutionBridgeTest {
     }
 
     @Test
+    void javaReleaseWithdrawnDuringEvidenceCaptureBlocksCancellationAndReplay() {
+        var h = new Harness(true);
+        assertEquals(ENTRY_CLAIMED, h.run.enter(h.run.entryEvidence(CALL, "25007")));
+        var entry = h.fixture.order(ENTRY);
+        h.fixture.tick("09:35:01");
+        var partial = h.run.order(entry, "entry", PARTIALLY_FILLED, "99", 13);
+        var fills = List.of(h.run.fill(partial, "first-buy", "99", 13));
+        var owned = h.run.position(CALL, 13, 0);
+        var approval = h.releaseApproval;
+        h.afterEvidenceCapture = () -> h.releaseApproval = new Approval(approval.request(), approval.revision(),
+                approval.validFrom(), approval.expiresAt(), approval.checks(), true);
+
+        assertEquals(RECONCILIATION_REQUIRED, h.advance(List.of(partial), fills, owned));
+        assertTrue(h.releaseApproval.withdrawn());
+        assertTrue(h.fixture.state().cancelClaims().contains(ENTRY));
+        assertTrue(h.cancellations.isEmpty());
+
+        h.releaseApproval = new Approval(approval.request(), approval.revision() + 1, approval.validFrom(),
+                approval.expiresAt(), approval.checks(), false);
+        h.afterEvidenceCapture = () -> { };
+        h.restart();
+        assertEquals(RECONCILIATION_REQUIRED, h.advance(List.of(partial), fills, owned));
+        assertEquals(13, h.fixture.state().ownedUnits());
+        assertTrue(h.cancellations.isEmpty());
+        assertEquals(List.of(entry.id()), h.placements.stream().map(OrderRecord::id).toList());
+        verify(h.gateway).cancel(any(OrderRecord.class), any(CancelOrder.class), any(Runnable.class));
+    }
+
+    @Test
     void ambiguousPlacementReconcilesTheCorrelatedOrderAfterRestartWithoutSendingAgain() {
         var h = new Harness();
         h.losePlacementAcknowledgement = true;
@@ -236,6 +310,7 @@ class NiftyOrbKiteExecutionBridgeTest {
 
     private enum InvalidEvidence { ABSENT, STALE, WRONG_SCOPE }
     private enum InvalidCancellation { REPLACED_SESSION, STALE, WRONG_SCOPE, ALREADY_PENDING }
+    private enum ReleaseChange { EXPIRED, WITHDRAWN, REPLACED }
 
     private static final class Harness {
         final Fixture fixture = new Fixture(true);
@@ -250,21 +325,34 @@ class NiftyOrbKiteExecutionBridgeTest {
         Runnable finalCancellationCheck;
         Runnable beforeFinalPlacementCheck = () -> { };
         Runnable beforeFinalCancellationCheck = () -> { };
+        Runnable afterEvidenceCapture = () -> { };
         boolean losePlacementAcknowledgement;
         boolean released = true;
+        Approval releaseApproval = new Approval(new Request(SCOPE, CALL), 1, fixture.now().minusSeconds(1),
+                fixture.now().plusSeconds(30), new Checks(true, true, true, true), false);
 
         Harness() {
+            this(false);
+        }
+
+        Harness(boolean useJavaRelease) {
             var brokerSession = mock(ExecutionSession.class);
             when(brokerSession.enabled()).thenReturn(true);
             when(brokerSession.authenticated()).thenReturn(true);
             when(brokerSession.tokenAvailable()).thenReturn(true);
             when(brokerSession.executionIdentity()).thenAnswer(call -> Optional.of(executionIdentity));
             var accounts = new NiftyOrbAccountCapture(fixture.clock, Duration.ofSeconds(2));
+            NiftyOrbKiteExecutionBridge.ReleaseGate release = useJavaRelease
+                    ? new NiftyOrbReleaseAuthorization(brokerSession, SCOPE.accountId(), () -> true,
+                            request -> Optional.of(releaseApproval), fixture.clock)
+                    : (scope, instrument) -> released && SCOPE.equals(scope) && CALL.equals(instrument);
             bridge = new NiftyOrbKiteExecutionBridge(gateway, brokerSession, accounts, (scope, instrument) -> {
                 assertEquals(SCOPE, scope);
                 assertEquals(CALL, instrument);
-                return Optional.ofNullable(capture).map(read -> new Observation(fixture.master, read));
-            }, (scope, instrument) -> released && SCOPE.equals(scope) && CALL.equals(instrument), fixture.clock);
+                var observation = Optional.ofNullable(capture).map(read -> new Observation(fixture.master, read));
+                afterEvidenceCapture.run();
+                return observation;
+            }, release, fixture.clock);
             restart();
             capture = run.account(SCOPE, fixture.now(), true, List.of(), List.of(), List.of());
 

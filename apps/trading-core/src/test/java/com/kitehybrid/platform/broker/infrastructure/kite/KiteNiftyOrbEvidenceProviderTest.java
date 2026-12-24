@@ -103,7 +103,7 @@ class KiteNiftyOrbEvidenceProviderTest {
                 f.instruments, OWNER, (scope, contract) -> true, f.clock, MAXIMUM_AGE));
         assertThrows(IllegalArgumentException.class, () -> KiteOrderConfiguration.bindOrbBridge(f.transport,
                 differentSession, f.instruments, new OrderExecutionProperties(true), OWNER,
-                (scope, contract) -> true, f.clock, MAXIMUM_AGE));
+                request -> Optional.empty(), f.clock, MAXIMUM_AGE));
         f.server.verify();
     }
 
