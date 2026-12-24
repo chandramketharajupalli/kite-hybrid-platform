@@ -55,6 +55,17 @@ final class KiteOrderAdapter implements OrderExecutionGateway {
         try { response(transport.deleteRegularOrder(order.brokerOrderId().orElseThrow())); }
         catch (BrokerReadException failure) { throw map(failure); }
     }
+    @Override public void cancel(OrderRecord order, CancelOrder command, Runnable dispatchValidation) {
+        requireEnabled();
+        java.util.Objects.requireNonNull(dispatchValidation);
+        if (!order.id().equals(command.orderId())) throw new OrderCommandValidationException("ORDER_ID_MISMATCH");
+        String brokerId = order.brokerOrderId().orElseThrow();
+        try {
+            if (!brokerId.equals(response(transport.deleteRegularOrder(brokerId, dispatchValidation)))) {
+                throw new OrderExecutionException(OrderExecutionException.Category.MALFORMED_RESPONSE);
+            }
+        } catch (BrokerReadException failure) { throw map(failure); }
+    }
     private com.kitehybrid.platform.instrument.domain.Instrument instrument(OrderRecord order) {
         var instrument = instruments.snapshot().byId().get(order.command().instrumentId());
         if (instrument == null) throw new OrderExecutionException(OrderExecutionException.Category.MALFORMED_RESPONSE);

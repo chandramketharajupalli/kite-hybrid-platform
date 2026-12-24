@@ -29,11 +29,12 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import static com.kitehybrid.platform.orb.application.NiftyOrbSession.*;
 import static com.kitehybrid.platform.orb.domain.NiftyOrbStrategy.*;
 
-/** Narrow Java-owned PAPER harness. No production broker or background scheduler is installed. */
+/** Java-owned ORB lifecycle. Claims commit before any broker action. */
 public final class NiftyOrbRuntime {
     public enum Outcome {
         HELD, CLAIM_LOST, ENTRY_CLAIMED, STOP_CLAIMED, CANCEL_CLAIMED, EXIT_CLAIMED,
@@ -96,6 +97,69 @@ public final class NiftyOrbRuntime {
         void cancel(Scope scope, String brokerId, CancelOrder command);
     }
 
+    interface GuardedPaperBroker extends PaperBroker {
+        void place(Dispatch dispatch);
+        void cancel(Dispatch dispatch);
+
+        @Override default void place(Scope scope, OrderId id, BrokerCorrelationId correlation,
+                                     Instrument contract, PlaceOrder order) {
+            throw dispatchDenied();
+        }
+
+        @Override default void cancel(Scope scope, String brokerId, CancelOrder command) {
+            throw dispatchDenied();
+        }
+    }
+
+    /** A synchronous transport authorization that only the committing runtime can mint. */
+    static final class Dispatch implements AutoCloseable {
+        private final NiftyOrbSession claimed;
+        private final Optional<NiftyOrbSession> reconciled;
+        private final Leg leg;
+        private final CancelOrder cancellation;
+        private final BooleanSupplier current;
+        private final Thread owner = Thread.currentThread();
+        private boolean open = true;
+        private boolean issued;
+        private boolean validated;
+        private boolean approved;
+
+        private Dispatch(NiftyOrbSession claimed, Optional<NiftyOrbSession> reconciled, Leg leg,
+                         CancelOrder cancellation, BooleanSupplier current) {
+            this.claimed = claimed;
+            this.reconciled = reconciled;
+            this.leg = leg;
+            this.cancellation = cancellation;
+            this.current = current;
+        }
+
+        NiftyOrbSession claimed() { return claimed; }
+        Optional<NiftyOrbSession> reconciled() { return reconciled; }
+        Order order() { return claimed.orders().get(leg); }
+        CancelOrder cancellation() { return cancellation; }
+
+        Runnable finalCheck(Supplier<Runnable> captureEvidence) {
+            if (owner != Thread.currentThread() || !open || issued) throw dispatchDenied();
+            issued = true;
+            return () -> {
+                if (owner != Thread.currentThread() || !open || validated) throw dispatchDenied();
+                validated = true;
+                var validateEvidence = captureEvidence.get();
+                if (!current.getAsBoolean()) throw dispatchDenied();
+                validateEvidence.run();
+                approved = true;
+            };
+        }
+
+        void requireValidated() { if (!approved) throw dispatchDenied(); }
+
+        @Override public void close() { open = false; }
+    }
+
+    static OrderCommandValidationException dispatchDenied() {
+        return new OrderCommandValidationException("ORB_DISPATCH_NOT_AUTHORIZED");
+    }
+
     @FunctionalInterface
     interface EntryFundingGate {
         boolean allows(Instrument contract, PlaceOrder order, Funding funding);
@@ -129,55 +193,82 @@ public final class NiftyOrbRuntime {
     Outcome enter(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, List<Bar> opening,
                   Bar signal, Tick quote, Review review, Limits limits, BooleanSupplier halt,
                   EntryFundingGate fundingEligible) {
+        if (!settings.paperEnabled() || scope == null || limits == null) return Outcome.HELD;
+        if (!(broker instanceof GuardedPaperBroker)) {
+            return enterOwned(scope, calendar, master, opening, signal, quote, review, limits, halt, fundingEligible);
+        }
+        try {
+            return sessions.tryWithAccount(scope.accountId(),
+                    () -> enterOwned(scope, calendar, master, opening, signal, quote, review, limits, halt, fundingEligible))
+                    .orElse(Outcome.CLAIM_LOST);
+        } catch (RuntimeException unavailable) {
+            return Outcome.RECONCILIATION_REQUIRED;
+        }
+    }
+
+    private Outcome enterOwned(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, List<Bar> opening,
+                               Bar signal, Tick quote, Review review, Limits limits, BooleanSupplier halt,
+                               EntryFundingGate fundingEligible) {
         Instant now = clock.instant();
         var dispatchEpoch = tradingHalt.epoch();
-        if (!settings.paperEnabled() || limits == null || !tradingHalt.runningAt(dispatchEpoch) || halt.getAsBoolean()
-                || !validReview(scope, review, now)
+        if (!tradingHalt.runningAt(dispatchEpoch) || halt.getAsBoolean() || !validReview(scope, review, now)
                 || review.ownedUnits() != 0 || !review.orders().isEmpty()) return Outcome.HELD;
         var previous = sessions.find(scope.accountId());
         if (previous.isPresent() && (!previous.orElseThrow().closed()
                 || !previous.orElseThrow().scope().tradingDay().isBefore(scope.tradingDay()))) return Outcome.HELD;
-        var range = strategy.openingRange(calendar, scope.tradingDay(), opening, now);
-        var signalType = range.flatMap(accepted -> strategy.breakout(accepted, signal, now));
-        if (signalType.isEmpty()) return Outcome.HELD;
-        var breakout = signalType.orElseThrow();
-        var contract = NiftyOrbContractSelector.select(master, calendar, breakout.type(), breakout.underlyingClose(), now);
-        if (contract.isEmpty()) return Outcome.HELD;
-        Instrument option = contract.orElseThrow();
-        var market = prices(option, quote, now);
-        if (market.isEmpty() || quote.receivedAt().isBefore(master.refreshedAt())) return Outcome.HELD;
-        PlaceOrder order = command(scope, option, Leg.ENTRY, option.lotSize(), market.orElseThrow().ask(), null);
+        var proposed = entryTerms(scope, calendar, master, opening, signal, quote, now);
+        if (proposed.isEmpty()) return Outcome.HELD;
+        var terms = proposed.orElseThrow();
+        var request = terms.request();
+        Instrument option = request.contract();
+        PlaceOrder order = request.order();
         var fundingAge = limits.fundingMaxAge();
         var reviewedAt = review.observedAt();
-        var captured = funding.capture(new FundingRequest(scope, option, order), fundingAge, reviewedAt).orElse(null);
+        var captured = funding.capture(request, fundingAge, reviewedAt).orElse(null);
         if (captured == null || !funding.current(captured, fundingAge, reviewedAt)
                 || !fundingEligible.allows(option, order, captured.funding())) return Outcome.HELD;
         Funding acceptedFunding = captured.funding();
         Instant claimAt = clock.instant();
         if (prices(option, quote, claimAt).isEmpty()
-                || !validReview(scope, review, claimAt) || strategy.breakout(range.orElseThrow(), signal, claimAt).isEmpty()
+                || !validReview(scope, review, claimAt) || strategy.breakout(terms.range(), signal, claimAt).isEmpty()
                 || !NiftyOrbEntryRisk.assess(option, order, scope, quote, acceptedFunding, limits, claimAt,
                         halt.getAsBoolean() || !tradingHalt.runningAt(dispatchEpoch))
                         .approved()) return Outcome.HELD;
         long version = previous.map(NiftyOrbSession::version).orElse(0L);
         Order entry = claim(order, claimAt);
-        var next = new NiftyOrbSession(Math.incrementExact(version), scope, range.orElseThrow(), option,
+        var next = new NiftyOrbSession(Math.incrementExact(version), scope, terms.range(), option,
                 claimAt.plus(settings.entryTimeout()), Map.of(Leg.ENTRY, entry), Set.of(),
                 Optional.empty(), review.observedAt(), false);
         if (!sessions.compareAndSet(scope.accountId(), version, next)) return Outcome.CLAIM_LOST;
-        return funding.whileCurrent(captured, fundingAge, reviewedAt, () -> {
-            if (!fundingEligible.allows(option, order, acceptedFunding) || halt.getAsBoolean()) {
-                return Outcome.RECONCILIATION_REQUIRED;
-            }
+        BooleanSupplier entryCurrent = () -> {
             Instant dispatchAt = clock.instant();
-            if (strategy.breakout(range.orElseThrow(), signal, dispatchAt).isEmpty()
-                    || prices(option, quote, dispatchAt).isEmpty() || !validReview(scope, review, dispatchAt)
-                    || !NiftyOrbEntryRisk.assess(option, order, scope, quote, acceptedFunding, limits, dispatchAt,
-                            !tradingHalt.runningAt(dispatchEpoch)).approved()) {
+            return fundingEligible.allows(option, order, acceptedFunding) && !halt.getAsBoolean()
+                    && strategy.breakout(terms.range(), signal, dispatchAt).isPresent()
+                    && prices(option, quote, dispatchAt).isPresent() && validReview(scope, review, dispatchAt)
+                    && NiftyOrbEntryRisk.assess(option, order, scope, quote, acceptedFunding, limits, dispatchAt,
+                            !tradingHalt.runningAt(dispatchEpoch)).approved();
+        };
+        return funding.whileCurrent(captured, fundingAge, reviewedAt, () -> {
+            if (!entryCurrent.getAsBoolean()) {
                 return Outcome.RECONCILIATION_REQUIRED;
             }
-            return place(next, Leg.ENTRY, Outcome.ENTRY_CLAIMED);
+            return place(next, Optional.empty(), Leg.ENTRY, Outcome.ENTRY_CLAIMED, entryCurrent);
         }).orElse(Outcome.RECONCILIATION_REQUIRED);
+    }
+
+    private record EntryTerms(Range range, FundingRequest request) {}
+
+    private Optional<EntryTerms> entryTerms(Scope scope, TradingCalendar calendar, InstrumentSnapshot master,
+                                            List<Bar> opening, Bar signal, Tick quote, Instant now) {
+        var range = strategy.openingRange(calendar, scope.tradingDay(), opening, now);
+        var breakout = range.flatMap(accepted -> strategy.breakout(accepted, signal, now));
+        if (breakout.isEmpty()) return Optional.empty();
+        var confirmed = breakout.orElseThrow();
+        return NiftyOrbContractSelector.select(master, calendar, confirmed.type(), confirmed.underlyingClose(), now)
+                .filter(option -> !quote.receivedAt().isBefore(master.refreshedAt()))
+                .flatMap(option -> prices(option, quote, now).map(market ->
+                        new EntryTerms(range.orElseThrow(), new FundingRequest(scope, option,
+                                command(scope, option, Leg.ENTRY, option.lotSize(), market.ask(), null)))));
     }
 
     Optional<NiftyOrbSession> session(Scope scope) {
@@ -355,9 +446,15 @@ public final class NiftyOrbRuntime {
         claims.add(leg);
         var next = copy(state, state.orders(), claims, reason, state.lastReview(), false);
         if (!persist(before, next)) return Outcome.CLAIM_LOST;
+        var command = new CancelOrder(order.command().idempotencyKey() + "-cancel", order.id());
         try {
-            broker.cancel(state.scope(), order.brokerId().orElseThrow(),
-                    new CancelOrder(order.command().idempotencyKey() + "-cancel", order.id()));
+            if (broker instanceof GuardedPaperBroker guarded) {
+                try (var dispatch = dispatch(next, Optional.of(state), leg, command, () -> currentExitWindow(state))) {
+                    guarded.cancel(dispatch);
+                }
+            } else {
+                broker.cancel(state.scope(), order.brokerId().orElseThrow(), command);
+            }
             return unresolved(next, now, Outcome.CANCEL_CLAIMED);
         } catch (RuntimeException uncertain) {
             return unresolved(state, now, Outcome.RECONCILIATION_REQUIRED);
@@ -389,13 +486,35 @@ public final class NiftyOrbRuntime {
                     .flatMap(proof -> reconcile(state, proof)).isEmpty()) {
             return unresolved(next, dispatchAt, Outcome.RECONCILIATION_REQUIRED);
         }
-        return place(next, leg, leg == Leg.STOP ? Outcome.STOP_CLAIMED : Outcome.EXIT_CLAIMED);
+        return place(next, Optional.of(state), leg, leg == Leg.STOP ? Outcome.STOP_CLAIMED : Outcome.EXIT_CLAIMED,
+                () -> currentExitWindow(state)
+                        && quote.flatMap(tick -> prices(state.contract(), tick, clock.instant())).isPresent());
     }
 
-    private Outcome place(NiftyOrbSession state, Leg leg, Outcome success) {
+    private boolean currentExitWindow(NiftyOrbSession state) {
+        Instant now = clock.instant();
+        return date(now).equals(state.scope().tradingDay()) && time(now).isBefore(settings.exits().escalateAt())
+                && fresh(state.lastReview(), now, settings.reviewMaxAge());
+    }
+
+    private Dispatch dispatch(NiftyOrbSession claimed, Optional<NiftyOrbSession> reconciled, Leg leg,
+                              CancelOrder cancellation, BooleanSupplier eligible) {
+        return new Dispatch(claimed, reconciled, leg, cancellation,
+                () -> sessions.find(claimed.scope().accountId()).filter(claimed::equals).isPresent()
+                        && eligible.getAsBoolean());
+    }
+
+    private Outcome place(NiftyOrbSession state, Optional<NiftyOrbSession> reconciled, Leg leg, Outcome success,
+                          BooleanSupplier eligible) {
         Order order = state.orders().get(leg);
         try {
-            broker.place(state.scope(), order.id(), order.correlationId(), state.contract(), order.command());
+            if (broker instanceof GuardedPaperBroker guarded) {
+                try (var dispatch = dispatch(state, reconciled, leg, null, eligible)) {
+                    guarded.place(dispatch);
+                }
+            } else {
+                broker.place(state.scope(), order.id(), order.correlationId(), state.contract(), order.command());
+            }
             return unresolved(state, clock.instant(), success);
         } catch (RuntimeException failure) {
             if (failure instanceof OrderExecutionException rejection

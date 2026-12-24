@@ -10,6 +10,7 @@ import com.kitehybrid.platform.shared.domain.Identifiers.OrderId;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -91,6 +92,63 @@ class KiteOrderAdapterTest {
                 Optional.of(new BigDecimal("11")), Optional.empty(), 0, OrderValidity.DAY));
         var cancelRecord = recordWithBroker(limit(), "broker-1");
         fixture.adapter.cancel(cancelRecord, new CancelOrder("cancel", cancelRecord.id()));
+        fixture.server.verify();
+    }
+
+    @Test
+    void guardedCancelValidatesOnceBeforeDelete() {
+        var fixture = fixture(true);
+        var order = recordWithBroker(limit(), "broker-1");
+        var validations = new AtomicInteger();
+        fixture.server.expect(requestTo(LOCAL_BASE + "/orders/regular/broker-1"))
+                .andExpect(method(HttpMethod.DELETE))
+                .andExpect(request -> assertThat(validations.get()).isEqualTo(1))
+                .andRespond(withSuccess("{\"status\":\"success\",\"data\":{\"order_id\":\"broker-1\"}}",
+                        MediaType.APPLICATION_JSON));
+
+        fixture.adapter.cancel(order, new CancelOrder("cancel", order.id()), validations::incrementAndGet);
+
+        assertThat(validations.get()).isEqualTo(1);
+        fixture.server.verify();
+    }
+
+    @Test
+    void guardedCancelCannotDeleteWhenFinalValidationDenies() {
+        var fixture = fixture(true);
+        var order = recordWithBroker(limit(), "broker-1");
+        var denial = new OrderCommandValidationException("CANCELLATION_NOT_APPROVED");
+
+        assertThat(assertThrows(OrderCommandValidationException.class,
+                () -> fixture.adapter.cancel(order, new CancelOrder("cancel", order.id()), () -> { throw denial; })))
+                .isSameAs(denial);
+        fixture.server.verify();
+    }
+
+    @Test
+    void guardedCancelRejectsAnAcknowledgementForAnotherBrokerOrder() {
+        var fixture = fixture(true);
+        var order = recordWithBroker(limit(), "broker-1");
+        fixture.server.expect(requestTo(LOCAL_BASE + "/orders/regular/broker-1"))
+                .andExpect(method(HttpMethod.DELETE))
+                .andRespond(withSuccess("{\"status\":\"success\",\"data\":{\"order_id\":\"broker-2\"}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(assertThrows(OrderExecutionException.class,
+                () -> fixture.adapter.cancel(order, new CancelOrder("cancel", order.id()), () -> {})).category())
+                .isEqualTo(OrderExecutionException.Category.MALFORMED_RESPONSE);
+        fixture.server.verify();
+    }
+
+    @Test
+    void guardedCancelRejectsAForeignPlatformOrderBeforeValidationOrDelete() {
+        var fixture = fixture(true);
+        var order = recordWithBroker(limit(), "broker-1");
+        var foreign = record(limit());
+        var validations = new AtomicInteger();
+
+        assertThrows(OrderCommandValidationException.class,
+                () -> fixture.adapter.cancel(order, new CancelOrder("cancel", foreign.id()), validations::incrementAndGet));
+        assertThat(validations.get()).isZero();
         fixture.server.verify();
     }
 

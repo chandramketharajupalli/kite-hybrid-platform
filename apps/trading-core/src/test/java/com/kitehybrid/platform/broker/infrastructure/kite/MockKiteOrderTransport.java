@@ -4,6 +4,7 @@ import com.kitehybrid.platform.instrument.domain.Instrument;
 import com.kitehybrid.platform.instrument.infrastructure.InMemoryInstrumentRegistry;
 import com.kitehybrid.platform.order.application.OrderExecutionGateway;
 import com.kitehybrid.platform.order.application.OrderExecutionProperties;
+import com.kitehybrid.platform.shared.application.ExecutionSession;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
@@ -11,7 +12,8 @@ import java.time.Instant;
 import java.util.List;
 
 /** Exposes the package-private order adapter to fixture tests through an in-process transport. */
-public record MockKiteOrderTransport(MockRestServiceServer server, OrderExecutionGateway gateway) {
+public record MockKiteOrderTransport(MockRestServiceServer server, OrderExecutionGateway gateway,
+                                     ExecutionSession session) {
     public static final String BASE = "http://127.0.0.1";
 
     public static MockKiteOrderTransport withInstruments(List<Instrument> instruments, Instant observedAt) {
@@ -23,6 +25,6 @@ public record MockKiteOrderTransport(MockRestServiceServer server, OrderExecutio
         registry.replace(instruments, observedAt);
         var gateway = new KiteOrderAdapter(new KiteRestTransport(builder.build(), session), registry,
                 new OrderExecutionProperties(true));
-        return new MockKiteOrderTransport(server, gateway);
+        return new MockKiteOrderTransport(server, gateway, session);
     }
 }

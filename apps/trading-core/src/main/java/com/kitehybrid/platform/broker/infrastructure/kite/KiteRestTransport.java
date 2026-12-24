@@ -82,9 +82,12 @@ final class KiteRestTransport {
         return orderRequest("PUT", "/orders/regular/" + brokerOrderId, form);
     }
     String deleteRegularOrder(String brokerOrderId) {
+        return deleteRegularOrder(brokerOrderId, () -> { });
+    }
+    String deleteRegularOrder(String brokerOrderId, Runnable dispatchValidation) {
         if (brokerOrderId == null || !brokerOrderId.matches("[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}"))
             throw new BrokerReadException(INVALID_RESPONSE);
-        return orderRequest("DELETE", "/orders/regular/" + brokerOrderId, Map.of());
+        return orderRequest("DELETE", "/orders/regular/" + brokerOrderId, Map.of(), dispatchValidation);
     }
 
     private String orderRequest(String method, String path, Map<String, String> form) {

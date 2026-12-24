@@ -492,6 +492,7 @@ class NiftyOrbPaperWorkflowTest {
 
     static final class Rehearsal {
         final Fixture fixture;
+        final Scope scope;
         final NiftyOrbFullFeed feed;
         final NiftyOrbAccountCapture accounts;
         private Supplier<Optional<Capture>> protectiveEvidence = Optional::empty;
@@ -502,23 +503,28 @@ class NiftyOrbPaperWorkflowTest {
         }
 
         Rehearsal(Fixture fixture, Optional<NiftyOrbRuntime> runtime) {
+            this(fixture, runtime, SCOPE);
+        }
+
+        Rehearsal(Fixture fixture, Optional<NiftyOrbRuntime> runtime, Scope scope) {
             this.fixture = fixture;
+            this.scope = scope;
             feed = new NiftyOrbFullFeed(fixture.clock, Duration.ofSeconds(1),
                     Duration.ofSeconds(35), Duration.ofSeconds(2), Duration.ofSeconds(2));
             accounts = new NiftyOrbAccountCapture(fixture.clock, Duration.ofSeconds(2));
             workflow = new NiftyOrbPaperWorkflow(runtime.orElse(fixture.runtime), feed, accounts,
-                    Optional.of((scope, contract) -> protectiveEvidence.get()));
+                    Optional.of((requestedScope, contract) -> protectiveEvidence.get()));
         }
 
         NiftyOrbRuntime.Outcome enter(Evidence evidence) {
-            return workflow.enter(SCOPE, fixture.calendar, fixture.master, evidence, LIMITS);
+            return workflow.enter(scope, fixture.calendar, fixture.master, evidence, LIMITS);
         }
 
         NiftyOrbRuntime.Outcome advance(Instrument option, String bid, String ask, boolean entitled,
                                        List<BrokerOrder> orders, List<BrokerTrade> trades, BrokerPosition position) {
-            var capture = account(SCOPE, fixture.now(), entitled, orders, trades, List.of(position));
-            protectiveEvidence = () -> Optional.of(account(SCOPE, fixture.now(), entitled, orders, trades, List.of(position)));
-            return workflow.advance(SCOPE, fixture.master, new Evidence(Optional.empty(),
+            var capture = account(scope, fixture.now(), entitled, orders, trades, List.of(position));
+            protectiveEvidence = () -> Optional.of(account(scope, fixture.now(), entitled, orders, trades, List.of(position)));
+            return workflow.advance(scope, fixture.master, new Evidence(Optional.empty(),
                     Optional.of(option(option, bid, ask)), Optional.of(capture)));
         }
 
@@ -528,13 +534,13 @@ class NiftyOrbPaperWorkflowTest {
             var signal = fixture.bar("09:35", close, true);
             bars.put(signal.start(), fixture.syntheticTicks(signal));
             var coverage = new NiftyOrbIndexFeed.Coverage(INDEX.id(), at(DAY, LocalTime.of(9, 15)), fixture.now(), true);
-            var index = new IndexCapture(SCOPE, fixture.master.version(), StreamMode.FULL, fixture.now(), coverage, bars);
+            var index = new IndexCapture(scope, fixture.master.version(), StreamMode.FULL, fixture.now(), coverage, bars);
             return new Evidence(Optional.of(index), Optional.of(option(option, "98", "100")),
-                    Optional.of(account(SCOPE, fixture.now(), true, List.of(), List.of(), List.of())));
+                    Optional.of(account(scope, fixture.now(), true, List.of(), List.of(), List.of())));
         }
 
         OptionCapture option(Instrument option, String bid, String ask) {
-            return new OptionCapture(SCOPE, fixture.master.version(), StreamMode.FULL, fixture.quote(option, bid, ask));
+            return new OptionCapture(scope, fixture.master.version(), StreamMode.FULL, fixture.quote(option, bid, ask));
         }
 
         Capture account(Scope scope, Instant observed, boolean entitled, List<BrokerOrder> orders,
