@@ -480,7 +480,8 @@ class NiftyOrbScheduledKiteBridgeTest {
         var market = new AtomicReference<>(scheduledEvidence);
         var request = new Request(scope, option);
         var reviews = mock(Repository.class);
-        when(reviews.findCurrent(request)).thenReturn(Optional.of(approval(request, 1, fixture.now())));
+        var current = new AtomicReference<>(approval(request, 1, fixture.now()));
+        when(reviews.findCurrent(request)).thenAnswer(call -> Optional.of(current.get()));
         var brokerEvidence = mock(EvidenceSource.class);
         when(brokerEvidence.capture(scope, option)).thenAnswer(call ->
                 market.get().account().map(capture -> new Observation(fixture.master, capture)));
@@ -509,7 +510,73 @@ class NiftyOrbScheduledKiteBridgeTest {
             });
         }
         verifyNoInteractions(reviews, brokerEvidence);
+        if (flat) {
+            fixture.tick("09:35:01");
+            current.set(approval(request, 2, fixture.now()));
+            market.set(feed.entryEvidence(option, "24993"));
+            verifyRolloverEntry(runner, wire, feed, option, market, writes);
+            verify(reviews, atLeastOnce()).findCurrent(request);
+            verify(brokerEvidence).capture(scope, option);
+        }
         wire.server().verify();
+    }
+
+    private static void verifyRolloverEntry(ApplicationContextRunner runner, MockKiteOrderTransport wire,
+                                             Rehearsal feed, Instrument option, AtomicReference<Evidence> market,
+                                             AtomicInteger writes) {
+        var fixture = feed.fixture;
+        var eod = fixture.state();
+        var sends = new AtomicInteger();
+        int closedWrites = writes.get();
+        expectPlacement(wire, fixture, option, ENTRY, Map.of(
+                "transaction_type", "BUY", "order_type", "LIMIT", "price", "100"), () -> {
+                    assertThat(fixture.state().scope()).isEqualTo(feed.scope);
+                    assertThat(fixture.state().version()).isEqualTo(eod.version() + 1);
+                    assertThat(writes).hasValue(closedWrites + 1);
+                    sends.incrementAndGet();
+                }).andRespond(acknowledge("rollover-entry"));
+
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(eod);
+            assertThat(tick(context, callback)).isEqualTo(ENTRY_CLAIMED);
+            var pending = fixture.state();
+            assertThat(pending.orders()).containsOnlyKeys(ENTRY);
+            var entry = fixture.order(ENTRY);
+            assertThat(entry.id()).isNotEqualTo(eod.orders().get(ENTRY).id());
+            assertThat(entry.correlationId()).isNotEqualTo(eod.orders().get(ENTRY).correlationId());
+            assertThat(entry.status()).isEqualTo(AWAITING_ACK);
+            assertThat(entry.brokerId()).isEmpty();
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(pending);
+            assertThat(writes).hasValue(closedWrites + 1);
+            assertThat(sends).hasValue(1);
+        });
+
+        var pending = fixture.state();
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(pending);
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(pending);
+            assertThat(writes).hasValue(closedWrites + 1);
+
+            fixture.tick("09:35:02");
+            var claim = pending.orders().get(ENTRY);
+            var reported = feed.order(claim, "rollover-entry", OPEN, "0");
+            market.set(observe(feed, option, List.of(reported), List.of(), feed.position(option, 0, 0)));
+            assertThat(tick(context, callback)).isEqualTo(HELD);
+            var reconciled = fixture.order(ENTRY);
+            assertThat(reconciled.id()).isEqualTo(claim.id());
+            assertThat(reconciled.correlationId()).isEqualTo(claim.correlationId());
+            assertThat(reconciled.status()).isEqualTo(WORKING);
+            assertThat(reconciled.brokerId()).contains("rollover-entry");
+            var accepted = fixture.state();
+            assertThat(tick(context, callback)).isEqualTo(HELD);
+            assertThat(fixture.state()).isEqualTo(accepted);
+            assertThat(writes).hasValue(closedWrites + 2);
+            assertThat(sends).hasValue(1);
+        });
     }
 
     private static Instrument nextContract(Instrument previous, OptionSide side, LocalDate expiry, String token) {
