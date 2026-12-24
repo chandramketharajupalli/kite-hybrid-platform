@@ -230,21 +230,31 @@ class NiftyOrbRuntimeTest {
     }
 
     static class Fixture {
+        final LocalDate tradingDay;
         final MutableClock clock = new MutableClock();
         final RuntimeTradingHalt halt = new RuntimeTradingHalt(() -> false);
-        final Store store = new Store();
+        final Store store;
         final Broker broker = new Broker();
         final SyntheticFundingSource fundingSource = new SyntheticFundingSource(clock, Duration.ofSeconds(8), bd("10000"));
         final NiftyOrbFundingProvider fundingProvider = new NiftyOrbFundingProvider(clock, fundingSource);
-        final TradingCalendar calendar = new TradingCalendar("mock", "synthetic regular NSE session",
-                Map.of(DAY, regular(), DAY.plusDays(1), regular(), DAY.plusDays(2), regular()));
-        final InstrumentSnapshot master = InstrumentSnapshot.validated(List.of(INDEX, CALL, PUT), 1,
-                at(DAY, LocalTime.of(8, 0)));
+        final TradingCalendar calendar;
+        final InstrumentSnapshot master;
         final NiftyOrbStrategy strategy = new NiftyOrbStrategy(INDEX, Duration.ofSeconds(4), bd("20"));
         final Settings settings;
         final NiftyOrbRuntime runtime;
 
         Fixture(boolean enabled) {
+            this(enabled, DAY, new Store(), List.of(CALL, PUT));
+        }
+
+        Fixture(boolean enabled, LocalDate tradingDay, Store store, List<Instrument> options) {
+            this.tradingDay = tradingDay;
+            this.store = store;
+            calendar = new TradingCalendar("mock", "synthetic regular NSE session",
+                    Map.of(tradingDay, regular(), tradingDay.plusDays(1), regular(), tradingDay.plusDays(2), regular()));
+            var instruments = new ArrayList<>(options);
+            instruments.add(INDEX);
+            master = InstrumentSnapshot.validated(instruments, 1, at(tradingDay, LocalTime.of(8, 0)));
             tick("09:35:00");
             assertTrue(halt.resume(halt.epoch()));
             settings = enabled ? new Settings(true, Duration.ofSeconds(30), Duration.ofSeconds(4),
@@ -254,7 +264,7 @@ class NiftyOrbRuntimeTest {
         NiftyOrbRuntime newRuntime() {
             return new NiftyOrbRuntime(strategy, store, broker, fundingProvider, clock, settings, halt);
         }
-        void tick(String time) { clock.now = at(DAY, LocalTime.parse(time)); }
+        void tick(String time) { clock.now = at(tradingDay, LocalTime.parse(time)); }
         Instant now() { return clock.instant(); }
         NiftyOrbSession state() { return store.find(SCOPE.accountId()).orElseThrow(); }
         Order order(Leg leg) { return state().orders().get(leg); }
@@ -262,7 +272,7 @@ class NiftyOrbRuntimeTest {
             return new Review(SCOPE, now(), units, true, false, evidence);
         }
         Bar bar(String end, String price, boolean complete) {
-            Instant close = at(DAY, LocalTime.parse(end));
+            Instant close = at(tradingDay, LocalTime.parse(end));
             var value = bd(price);
             return new Bar(INDEX.id(), close.minusSeconds(300), close, value.add(BigDecimal.ONE),
                     value.subtract(BigDecimal.ONE), value, complete);

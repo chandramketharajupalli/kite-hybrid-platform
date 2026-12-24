@@ -533,7 +533,8 @@ class NiftyOrbPaperWorkflowTest {
             fixture.opening().forEach(bar -> bars.put(bar.start(), fixture.syntheticTicks(bar)));
             var signal = fixture.bar("09:35", close, true);
             bars.put(signal.start(), fixture.syntheticTicks(signal));
-            var coverage = new NiftyOrbIndexFeed.Coverage(INDEX.id(), at(DAY, LocalTime.of(9, 15)), fixture.now(), true);
+            var coverage = new NiftyOrbIndexFeed.Coverage(INDEX.id(),
+                    at(fixture.tradingDay, LocalTime.of(9, 15)), fixture.now(), true);
             var index = new IndexCapture(scope, fixture.master.version(), StreamMode.FULL, fixture.now(), coverage, bars);
             return new Evidence(Optional.of(index), Optional.of(option(option, "98", "100")),
                     Optional.of(account(scope, fixture.now(), true, List.of(), List.of(), List.of())));

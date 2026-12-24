@@ -4,6 +4,7 @@ import com.kitehybrid.platform.broker.domain.read.BrokerOrder;
 import com.kitehybrid.platform.broker.domain.read.BrokerPosition;
 import com.kitehybrid.platform.broker.domain.read.BrokerTrade;
 import com.kitehybrid.platform.broker.infrastructure.kite.MockKiteOrderTransport;
+import com.kitehybrid.platform.instrument.domain.BrokerInstrumentId;
 import com.kitehybrid.platform.instrument.domain.Instrument;
 import com.kitehybrid.platform.orb.application.NiftyOrbKiteExecutionBridge.EvidenceSource;
 import com.kitehybrid.platform.orb.application.NiftyOrbKiteExecutionBridge.Observation;
@@ -76,6 +77,7 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -323,6 +325,82 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(sellSends).hasValue(lateStopFill ? 1 : 2);
             assertThat(writes).hasValue(lateStopFill ? 5 : 6);
         });
+        wire.server().verify();
+
+        var flat = fixture.state();
+        int closedWrites = writes.get();
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(flat);
+            assertThat(tick(context, callback)).isEqualTo(FLAT);
+            assertThat(fixture.state()).isEqualTo(flat);
+            assertThat(writes).hasValue(closedWrites);
+            assertThat(sellSends).hasValue(lateStopFill ? 1 : 2);
+        });
+        wire.server().verify();
+        verifyNextSession(side, fixture, option, current.get(), flat, writes);
+    }
+
+    private static void verifyNextSession(OptionSide side, Fixture previous, Instrument previousOption,
+                                          Review priorApproval, NiftyOrbSession flat, AtomicInteger writes) {
+        var day = flat.scope().tradingDay().plusDays(1);
+        var option = Instrument.create(new BrokerInstrumentId("ZERODHA", side == OptionSide.CE ? "401" : "402"),
+                "NIFTY26DEC25000" + side, "NFO", "OPTIONS", previousOption.type(),
+                Optional.of(day.plusDays(2)), previousOption.strike(), previousOption.tickSize(), previousOption.lotSize());
+        var fixture = new Fixture(true, day, previous.store, List.of(option));
+        var wire = MockKiteOrderTransport.withInstruments(List.of(option), fixture.now());
+        var scope = new Scope(flat.scope().accountId(), wire.session().executionIdentity().orElseThrow(), day);
+        assertThat(scope.sessionId()).isNotEqualTo(flat.scope().sessionId());
+        var feed = new Rehearsal(fixture, Optional.empty(), scope);
+        var signal = feed.entryEvidence(option, side == OptionSide.CE ? "25007" : "24993");
+        var market = new AtomicReference<>(signal);
+        var currentAccount = signal.account().orElseThrow();
+        var oldScopeAccount = feed.account(flat.scope(), fixture.now(), true, List.of(), List.of(), List.of());
+        var request = new Request(scope, option);
+        // One case replays the prior session review. The other uses the exact new scope at expiry.
+        var current = new AtomicReference<>(side == OptionSide.CE
+                ? priorApproval : approval(request, 1, fixture.now().minusSeconds(30)));
+        var reviews = mock(Repository.class);
+        when(reviews.findCurrent(request)).thenAnswer(call -> Optional.of(current.get()));
+        var brokerEvidence = mock(EvidenceSource.class);
+        var runner = scheduledBridge(wire, feed, option, market, brokerEvidence, reviews);
+        int closedWrites = writes.get();
+        var pending = new AtomicReference<NiftyOrbSession>();
+
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(flat);
+            assertThat(feed.workflow.nextSessionReady(scope, fixture.master, oldScopeAccount)).isFalse();
+            assertThat(feed.workflow.nextSessionReady(scope, fixture.master, currentAccount)).isTrue();
+            assertThat(writes).hasValue(closedWrites);
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            var next = fixture.state();
+            assertThat(next.scope()).isEqualTo(scope);
+            assertThat(next.version()).isEqualTo(flat.version() + 1);
+            assertThat(next.orders()).containsOnlyKeys(ENTRY);
+            assertThat(next.ownedUnits()).isZero();
+            assertThat(fixture.order(ENTRY).id()).isNotEqualTo(flat.orders().get(ENTRY).id());
+            assertThat(fixture.order(ENTRY).status()).isEqualTo(AWAITING_ACK);
+            assertThat(fixture.order(ENTRY).brokerId()).isEmpty();
+            assertThat(writes).hasValue(closedWrites + 1);
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(next);
+            pending.set(next);
+        });
+        verify(reviews).findCurrent(request);
+        verifyNoInteractions(brokerEvidence);
+        wire.server().verify();
+
+        current.set(approval(request, 2, fixture.now()));
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(pending.get());
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(pending.get());
+            assertThat(writes).hasValue(closedWrites + 1);
+        });
+        verify(reviews).findCurrent(request);
+        verifyNoInteractions(brokerEvidence);
         wire.server().verify();
     }
 
