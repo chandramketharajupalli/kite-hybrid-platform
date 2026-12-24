@@ -66,6 +66,19 @@ public final class NiftyOrbPaperWorkflow {
                 (selected, order, funding) -> accounts.entryFunding(scope, account, selected, order, funding).isPresent());
     }
 
+    /** Advance an existing account session before considering any new entry. */
+    public Outcome cycle(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, Evidence evidence,
+                         Limits ownerLimits) {
+        if (scope == null || scope.accountId() == null || scope.sessionId() == null || scope.tradingDay() == null) {
+            return Outcome.HELD;
+        }
+        if (runtime.session(scope).filter(previous -> !previous.closed()
+                || !previous.scope().tradingDay().isBefore(scope.tradingDay())).isPresent()) {
+            return advance(scope, master, evidence);
+        }
+        return enter(scope, calendar, master, evidence, ownerLimits);
+    }
+
     public Outcome advance(Scope scope, InstrumentSnapshot master, Evidence evidence) {
         var current = runtime.session(scope);
         if (current.isEmpty()) return Outcome.HELD;
