@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import static com.kitehybrid.platform.broker.application.BrokerReadException.Category.*;
@@ -58,22 +59,40 @@ public final class KiteTradingReadMapper {
     }
 
     public List<BrokerOrder> orders(String body) {
+        return orders(body, instruments::snapshot);
+    }
+    List<BrokerOrder> orders(String body, InstrumentSnapshot snapshot) {
+        return orders(body, () -> Objects.requireNonNull(snapshot));
+    }
+    private List<BrokerOrder> orders(String body, Supplier<InstrumentSnapshot> snapshots) {
         return map(body, data -> {
-            var snapshot = instruments.snapshot();
+            var snapshot = snapshots.get();
             return distinct(rows(data, row -> order(row, snapshot)), BrokerOrder::brokerOrderId);
         });
     }
     public List<BrokerTrade> trades(String body) {
+        return trades(body, instruments::snapshot);
+    }
+    List<BrokerTrade> trades(String body, InstrumentSnapshot snapshot) {
+        return trades(body, () -> Objects.requireNonNull(snapshot));
+    }
+    private List<BrokerTrade> trades(String body, Supplier<InstrumentSnapshot> snapshots) {
         return map(body, data -> {
-            var snapshot = instruments.snapshot();
+            var snapshot = snapshots.get();
             return distinct(rows(data, row -> trade(row, snapshot)),
                     trade -> List.of(trade.brokerOrderId(), trade.brokerTradeId()));
         });
     }
     public BrokerPositions positions(String body) {
+        return positions(body, instruments::snapshot);
+    }
+    BrokerPositions positions(String body, InstrumentSnapshot snapshot) {
+        return positions(body, () -> Objects.requireNonNull(snapshot));
+    }
+    private BrokerPositions positions(String body, Supplier<InstrumentSnapshot> snapshots) {
         return map(body, data -> {
             object(data);
-            var snapshot = instruments.snapshot();
+            var snapshot = snapshots.get();
             return new BrokerPositions(distinct(rows(required(data, "net"), row -> position(row, snapshot)),
                     row -> List.of(row.instrumentId(), row.product())),
                     distinct(rows(required(data, "day"), row -> position(row, snapshot)),
