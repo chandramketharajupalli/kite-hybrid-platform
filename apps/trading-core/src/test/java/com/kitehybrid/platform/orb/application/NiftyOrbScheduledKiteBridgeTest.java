@@ -451,7 +451,8 @@ class NiftyOrbScheduledKiteBridgeTest {
         });
         if (fresh) {
             verifyPartialFillProtection(runner, feed, option, market, remainderFilled, writes);
-            verifyNextSessionEod(runner, feed, option, market, remainderFilled, current, writes);
+            verifyEodProtection(runner, feed, option, market,
+                    remainderFilled ? Optional.of("next-stop") : Optional.empty(), current, writes);
             verifyRollover(side, rolloverRemainder, fixture, option, writes);
             assertThat(sends).hasValue(1);
             assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
@@ -520,8 +521,10 @@ class NiftyOrbScheduledKiteBridgeTest {
             current.set(approval(request, 2, fixture.now()));
             market.set(feed.entryEvidence(option, "24993"));
             verifyRolloverEntryAndProtection(runner, wire, feed, option, market, remainderFilled, writes);
+            verifyEodProtection(runner, feed, option, market,
+                    remainderFilled ? Optional.of("rollover-stop") : Optional.empty(), current, writes);
             verify(reviews, atLeastOnce()).findCurrent(request);
-            verify(brokerEvidence, times(remainderFilled ? 3 : 2)).capture(scope, option);
+            verify(brokerEvidence, times(remainderFilled ? 4 : 2)).capture(scope, option);
         }
         wire.server().verify();
     }
@@ -550,6 +553,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                         assertThat(fixture.order(ENTRY).status()).isEqualTo(NiftyOrbSession.Status.FILLED);
                         protectiveSends.incrementAndGet();
                     }).andRespond(acknowledge("rollover-stop"));
+            expectCancellation(wire, fixture, STOP, "rollover-stop");
         }
 
         runner.run(context -> {
@@ -678,8 +682,8 @@ class NiftyOrbScheduledKiteBridgeTest {
         });
     }
 
-    private static void verifyNextSessionEod(ApplicationContextRunner runner, Rehearsal feed, Instrument option,
-                                             AtomicReference<Evidence> market, boolean protectedLot,
+    private static void verifyEodProtection(ApplicationContextRunner runner, Rehearsal feed, Instrument option,
+                                             AtomicReference<Evidence> market, Optional<String> stopBrokerId,
                                              AtomicReference<Review> release, AtomicInteger writes) {
         var fixture = feed.fixture;
         int beforeEodWrites = writes.get();
@@ -687,10 +691,11 @@ class NiftyOrbScheduledKiteBridgeTest {
         var eodOrders = new ArrayList<>(entryBook.orders());
         var entryFills = entryBook.trades();
         long owned = fixture.state().ownedUnits();
+        boolean protectedLot = stopBrokerId.isPresent();
         fixture.tick("15:05:00");
         if (protectedLot) {
-            release.set(approval(new Request(feed.scope, option), 3, fixture.now()));
-            eodOrders.add(feed.order(fixture.order(STOP), "next-stop", TRIGGER_PENDING, "0"));
+            release.set(approval(new Request(feed.scope, option), release.get().revision() + 1, fixture.now()));
+            eodOrders.add(feed.order(fixture.order(STOP), stopBrokerId.orElseThrow(), TRIGGER_PENDING, "0"));
         }
         market.set(observe(feed, option, eodOrders, entryFills, feed.position(option, owned, 0)));
         runner.run(context -> {
@@ -700,7 +705,7 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(fixture.state().ownedUnits()).isEqualTo(owned);
             if (protectedLot) {
                 assertThat(fixture.state().cancelClaims()).containsExactlyInAnyOrder(ENTRY, STOP);
-                assertThat(fixture.order(STOP).brokerId()).contains("next-stop");
+                assertThat(fixture.order(STOP).brokerId()).isEqualTo(stopBrokerId);
             } else {
                 assertThat(fixture.state().orders()).containsOnlyKeys(ENTRY);
             }
@@ -718,8 +723,9 @@ class NiftyOrbScheduledKiteBridgeTest {
             if (protectedLot) {
                 fixture.tick("15:14:59");
                 var stop = atEod.orders().get(STOP);
-                var filledStop = feed.order(stop, "next-stop", FILLED, "76.60");
-                var closeFill = feed.fill(filledStop, "next-eod-stop-fill", "76.60", owned);
+                String brokerId = stopBrokerId.orElseThrow();
+                var filledStop = feed.order(stop, brokerId, FILLED, "76.60");
+                var closeFill = feed.fill(filledStop, brokerId + "-eod-fill", "76.60", owned);
                 var fills = new ArrayList<>(entryFills);
                 fills.add(closeFill);
                 fills.add(closeFill);
@@ -735,6 +741,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                 var reconciledStop = flat.orders().get(STOP);
                 assertThat(reconciledStop.id()).isEqualTo(stop.id());
                 assertThat(reconciledStop.correlationId()).isEqualTo(stop.correlationId());
+                assertThat(reconciledStop.status()).isEqualTo(NiftyOrbSession.Status.FILLED);
                 assertThat(reconciledStop.fills()).singleElement().satisfies(fill -> assertThat(fill.units()).isEqualTo(owned));
                 assertThat(writes).hasValue(beforeEodWrites + 2);
             } else {
