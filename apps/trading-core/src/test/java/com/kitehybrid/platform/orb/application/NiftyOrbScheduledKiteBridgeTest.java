@@ -466,18 +466,18 @@ class NiftyOrbScheduledKiteBridgeTest {
             verifyPartialFillProtection(runner, feed, option, market, remainderFilled, writes);
             verifyEodProtection(runner, feed, option, market,
                     remainderFilled ? Optional.of("next-stop") : Optional.empty(), current, writes);
-            var rollover = verifyRollover(side, remainderFilled, rolloverAction, true, fixture, option, writes);
+            var rollover = verifyRollover(side, remainderFilled, rolloverAction, fixture, option, writes);
             if (side == OptionSide.PE) {
                 boolean flatAfterRollover = rolloverAction == RolloverAction.FILLED_REMAINDER;
-                var postRollover = verifyRollover(side, flatAfterRollover, postRolloverAction, true,
+                var postRollover = verifyRollover(side, flatAfterRollover, postRolloverAction,
                         rollover, rollover.state().contract(), writes);
                 if (postRolloverAction != RolloverAction.READINESS_ONLY) {
                     boolean flatAfterPostRollover = postRolloverAction == RolloverAction.FILLED_REMAINDER;
-                    var latest = verifyRollover(side, flatAfterPostRollover, latestRolloverAction, true,
+                    var latest = verifyRollover(side, flatAfterPostRollover, latestRolloverAction,
                             postRollover, postRollover.state().contract(), writes);
                     if (latestRolloverAction != RolloverAction.READINESS_ONLY) {
                         boolean flatAfterLatest = latestRolloverAction == RolloverAction.FILLED_REMAINDER;
-                        verifyRollover(side, flatAfterLatest, nextRemainderAction, false,
+                        verifyRollover(side, flatAfterLatest, nextRemainderAction,
                                 latest, latest.state().contract(), writes);
                     }
                 }
@@ -493,7 +493,7 @@ class NiftyOrbScheduledKiteBridgeTest {
         wire.server().verify();
     }
 
-    private static Fixture verifyRollover(OptionSide side, boolean flat, RolloverAction action, boolean throughEod,
+    private static Fixture verifyRollover(OptionSide side, boolean flat, RolloverAction action,
                                           Fixture previous, Instrument previousOption, AtomicInteger writes) {
         var eod = previous.state();
         assertThat(eod.closed()).isEqualTo(flat);
@@ -550,14 +550,10 @@ class NiftyOrbScheduledKiteBridgeTest {
             market.set(feed.entryEvidence(option, "24993"));
             boolean remainderFilled = action == RolloverAction.FILLED_REMAINDER;
             var stopBrokerId = verifyRolloverEntryAndProtection(runner, wire, feed, option, market,
-                    remainderFilled, throughEod, writes);
-            int expectedCaptures = remainderFilled ? 3 : 2;
-            if (throughEod) {
-                verifyEodProtection(runner, feed, option, market, stopBrokerId, current, writes);
-                if (remainderFilled) expectedCaptures++;
-            }
+                    remainderFilled, writes);
+            verifyEodProtection(runner, feed, option, market, stopBrokerId, current, writes);
             verify(reviews, atLeastOnce()).findCurrent(request);
-            verify(brokerEvidence, times(expectedCaptures)).capture(scope, option);
+            verify(brokerEvidence, times(remainderFilled ? 4 : 2)).capture(scope, option);
         }
         wire.server().verify();
         return fixture;
@@ -565,7 +561,7 @@ class NiftyOrbScheduledKiteBridgeTest {
 
     private static Optional<String> verifyRolloverEntryAndProtection(ApplicationContextRunner runner,
             MockKiteOrderTransport wire, Rehearsal feed, Instrument option, AtomicReference<Evidence> market,
-            boolean remainderFilled, boolean throughEod, AtomicInteger writes) {
+            boolean remainderFilled, AtomicInteger writes) {
         var fixture = feed.fixture;
         var eod = fixture.state();
         var sends = new AtomicInteger();
@@ -589,7 +585,7 @@ class NiftyOrbScheduledKiteBridgeTest {
                         assertThat(fixture.order(ENTRY).status()).isEqualTo(NiftyOrbSession.Status.FILLED);
                         protectiveSends.incrementAndGet();
                     }).andRespond(acknowledge(stopBrokerId));
-            if (throughEod) expectCancellation(wire, fixture, STOP, stopBrokerId);
+            expectCancellation(wire, fixture, STOP, stopBrokerId);
         }
 
         runner.run(context -> {
