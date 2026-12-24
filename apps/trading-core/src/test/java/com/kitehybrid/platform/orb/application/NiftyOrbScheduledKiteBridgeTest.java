@@ -371,6 +371,8 @@ class NiftyOrbScheduledKiteBridgeTest {
                 market.get().account().map(capture -> new Observation(fixture.master, capture)));
         int closedWrites = writes.get();
         var sends = new AtomicInteger();
+        var protectiveSends = new AtomicInteger();
+        boolean remainderFilled = side == OptionSide.PE;
         if (fresh) {
             expectPlacement(wire, fixture, option, ENTRY, Map.of(
                     "transaction_type", "BUY", "order_type", "LIMIT", "price", "100"), () -> {
@@ -378,6 +380,16 @@ class NiftyOrbScheduledKiteBridgeTest {
                         assertThat(fixture.state().scope()).isEqualTo(scope);
                         sends.incrementAndGet();
                     }).andRespond(acknowledge("next-entry"));
+            expectCancellation(wire, fixture, ENTRY, "next-entry");
+            if (remainderFilled) {
+                expectPlacement(wire, fixture, option, STOP, Map.of(
+                        "transaction_type", "SELL", "order_type", "SL", "price", "76.55", "trigger_price", "76.6"),
+                        () -> {
+                            assertThat(fixture.state().ownedUnits()).isEqualTo(fixture.order(STOP).command().quantity());
+                            assertThat(fixture.order(ENTRY).status()).isEqualTo(NiftyOrbSession.Status.FILLED);
+                            protectiveSends.incrementAndGet();
+                        }).andRespond(acknowledge("next-stop"));
+            }
         }
         var runner = scheduledBridge(wire, feed, option, market, brokerEvidence, reviews);
         var pending = new AtomicReference<NiftyOrbSession>();
@@ -404,8 +416,6 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(sends).hasValue(fresh ? 1 : 0);
             pending.set(next);
         });
-        wire.server().verify();
-
         if (!fresh) current.set(freshApproval);
         runner.run(context -> {
             var callback = registeredCallback(context);
@@ -432,13 +442,88 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(sends).hasValue(fresh ? 1 : 0);
         });
         if (fresh) {
+            verifyNextSessionPartialFill(runner, feed, option, market, remainderFilled, writes);
+            assertThat(sends).hasValue(1);
+            assertThat(protectiveSends).hasValue(remainderFilled ? 1 : 0);
             verify(reviews, atLeastOnce()).findCurrent(request);
-            verify(brokerEvidence).capture(scope, option);
+            verify(brokerEvidence, times(remainderFilled ? 3 : 2)).capture(scope, option);
         } else {
             verify(reviews).findCurrent(request);
             verifyNoInteractions(brokerEvidence);
         }
         wire.server().verify();
+    }
+
+    private static void verifyNextSessionPartialFill(ApplicationContextRunner runner, Rehearsal feed,
+                                                     Instrument option, AtomicReference<Evidence> market,
+                                                     boolean remainderFilled, AtomicInteger writes) {
+        var fixture = feed.fixture;
+        var entry = fixture.order(ENTRY);
+        int entryWrites = writes.get();
+        fixture.tick("09:35:02");
+        var partial = feed.order(entry, "next-entry", PARTIALLY_FILLED, "99", 13);
+        var firstFill = feed.fill(partial, "next-partial-buy", "99", 13);
+        market.set(observe(feed, option, List.of(partial), List.of(firstFill), feed.position(option, 13, 0)));
+
+        var cancelling = new AtomicReference<NiftyOrbSession>();
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(tick(context, callback)).isEqualTo(CANCEL_CLAIMED);
+            var state = fixture.state();
+            assertThat(state.cancelClaims()).containsExactly(ENTRY);
+            assertThat(state.ownedUnits()).isEqualTo(13);
+            assertThat(state.orders()).containsOnlyKeys(ENTRY);
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(state);
+            assertThat(writes).hasValue(entryWrites + 1);
+            cancelling.set(state);
+        });
+
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(cancelling.get());
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(cancelling.get());
+            assertThat(writes).hasValue(entryWrites + 1);
+
+            fixture.tick("09:35:03");
+            if (remainderFilled) {
+                int lot = option.lotSize();
+                var bought = feed.order(entry, "next-entry", FILLED, "95.80");
+                var fills = List.of(firstFill, feed.fill(bought, "next-remainder-buy", "95", lot - 13));
+                market.set(observe(feed, option, List.of(bought), fills, feed.position(option, lot, 0)));
+                assertThat(tick(context, callback)).isEqualTo(STOP_CLAIMED);
+                assertThat(fixture.state().ownedUnits()).isEqualTo(lot);
+                assertThat(fixture.order(ENTRY).fills()).hasSize(2);
+                assertThat(fixture.order(STOP).command().quantity()).isEqualTo(lot);
+                assertThat(fixture.order(STOP).status()).isEqualTo(AWAITING_ACK);
+                assertThat(fixture.order(STOP).brokerId()).isEmpty();
+            } else {
+                var cancelled = feed.order(entry, "next-entry", CANCELLED, "99", 13);
+                market.set(observe(feed, option, List.of(cancelled), List.of(firstFill, firstFill),
+                        feed.position(option, 13, 0)));
+                assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+                assertThat(fixture.order(ENTRY).status()).isEqualTo(NiftyOrbSession.Status.CANCELLED);
+                assertThat(fixture.order(ENTRY).fills()).hasSize(1);
+                assertThat(fixture.state().ownedUnits()).isEqualTo(13);
+                assertThat(fixture.state().orders()).containsOnlyKeys(ENTRY);
+                assertThat(fixture.state().closed()).isFalse();
+            }
+
+            var reconciled = fixture.state();
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(reconciled);
+            assertThat(writes).hasValue(entryWrites + 2);
+        });
+
+        var reconciled = fixture.state();
+        runner.run(context -> {
+            var callback = registeredCallback(context);
+            assertThat(fixture.state()).isEqualTo(reconciled);
+            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(fixture.state()).isEqualTo(reconciled);
+            assertThat(writes).hasValue(entryWrites + 2);
+        });
     }
 
     private static ApplicationContextRunner scheduledBridge(MockKiteOrderTransport wire, Rehearsal feed,
