@@ -17,6 +17,7 @@ import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Attestati
 import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Repository;
 import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Review;
 import com.kitehybrid.platform.orb.domain.NiftyOrbContractSelector;
+import com.kitehybrid.platform.orb.infrastructure.PostgresNiftyOrbReleaseReviewGrantProvisioner.Scope;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.sql.DataSource;
@@ -33,10 +34,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** Committed release review history for one configured ORB account. Runtime wiring is explicit. */
 public final class PostgresNiftyOrbReleaseReviewStore implements Repository {
     public enum Mutation { APPLIED, REPLAY, DENIED }
+
+    public interface Writer {
+        Mutation publish(Request request, Review review);
+        Mutation withdraw(Request request, Review expected);
+    }
 
     private static final int MAX_PAYLOAD_BYTES = 32_768;
     private static final int QUERY_TIMEOUT_SECONDS = 5;
@@ -82,6 +89,16 @@ public final class PostgresNiftyOrbReleaseReviewStore implements Repository {
 
     private record Payload(int version, Request request, List<Attestation> attestations) {}
 
+    private record ScopedWriter(PostgresNiftyOrbReleaseReviewStore store) implements Writer {
+        @Override public Mutation publish(Request request, Review review) {
+            return store.publish(request, review);
+        }
+
+        @Override public Mutation withdraw(Request request, Review expected) {
+            return store.withdraw(request, expected);
+        }
+    }
+
     @FunctionalInterface
     private interface JdbcWork<T> {
         T run(Connection connection) throws SQLException;
@@ -90,10 +107,17 @@ public final class PostgresNiftyOrbReleaseReviewStore implements Repository {
     private final DataSource dataSource;
     private final String accountId;
     private final Clock clock;
+    private final Optional<Scope> grantScope;
 
     public PostgresNiftyOrbReleaseReviewStore(DataSource dataSource, String accountId, Clock clock) {
+        this(dataSource, accountId, clock, Optional.empty());
+    }
+
+    private PostgresNiftyOrbReleaseReviewStore(DataSource dataSource, String accountId, Clock clock,
+                                              Optional<Scope> grantScope) {
         this.dataSource = Objects.requireNonNull(dataSource);
         this.clock = Objects.requireNonNull(clock);
+        this.grantScope = grantScope;
         if (accountId == null || accountId.isBlank() || accountId.length() > 128 || !accountId.equals(accountId.strip())
                 || accountId.chars().anyMatch(Character::isISOControl)) {
             throw new IllegalArgumentException("ORB_RELEASE_REVIEW_ACCOUNT_INVALID");
@@ -101,11 +125,23 @@ public final class PostgresNiftyOrbReleaseReviewStore implements Repository {
         this.accountId = accountId;
     }
 
+    static Repository reader(DataSource dataSource, Scope grantScope, String accountId, Clock clock) {
+        return new PostgresNiftyOrbReleaseReviewStore(dataSource, accountId, clock, Optional.of(grantScope))::findCurrent;
+    }
+
+    static Writer writer(DataSource dataSource, Scope grantScope, String accountId, Clock clock) {
+        return new ScopedWriter(new PostgresNiftyOrbReleaseReviewStore(dataSource, accountId, clock,
+                Optional.of(grantScope)));
+    }
+
     @Override public Optional<Review> findCurrent(Request request) {
         var key = key(request);
         if (key == null) return Optional.empty();
         // Select the head before checking full terms, expiry or withdrawal. A newer receipt supersedes older terms.
-        return standalone(connection -> read(connection, key, null).filter(review -> request.equals(review.request())));
+        JdbcWork<Optional<Review>> select = connection -> read(connection, key, null)
+                .filter(review -> request.equals(review.request()));
+        return standalone(connection -> grantScope.isPresent()
+                ? transaction(connection, true, select, ignored -> true) : select.run(connection));
     }
 
     public Mutation publish(Request request, Review proposed) {
@@ -171,24 +207,37 @@ public final class PostgresNiftyOrbReleaseReviewStore implements Repository {
     }
 
     private Mutation write(Key key, JdbcWork<Mutation> operation) {
-        return standalone(connection -> {
-            connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
-            connection.setAutoCommit(false);
-            try {
-                // Serialize mutations even for an empty scope and read the head in a separate statement.
-                var result = tryLock(connection, key) ? operation.run(connection) : Mutation.DENIED;
-                if (result == Mutation.APPLIED) connection.commit();
-                else connection.rollback();
-                return result;
-            } catch (SQLException | RuntimeException failure) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackFailure) {
-                    throw unavailable();
-                }
-                throw failure;
+        // Serialize mutations even for an empty scope and read the head in a separate statement.
+        return standalone(connection -> transaction(connection, false,
+                locked -> tryLock(locked, key) ? operation.run(locked) : Mutation.DENIED,
+                result -> result == Mutation.APPLIED));
+    }
+
+    private <T> T transaction(Connection connection, boolean readOnly, JdbcWork<T> operation, Predicate<T> commit)
+            throws SQLException {
+        connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+        if (readOnly) connection.setReadOnly(true);
+        connection.setAutoCommit(false);
+        try {
+            if (grantScope.isPresent()) {
+                var scope = grantScope.orElseThrow();
+                boolean verified = readOnly
+                        ? PostgresNiftyOrbReleaseReviewGrantProvisioner.verifyReader(connection, scope)
+                        : PostgresNiftyOrbReleaseReviewGrantProvisioner.verifyWriter(connection, scope);
+                if (!verified) throw unavailable();
             }
-        });
+            var result = operation.run(connection);
+            if (commit.test(result)) connection.commit();
+            else connection.rollback();
+            return result;
+        } catch (SQLException | RuntimeException failure) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackFailure) {
+                throw unavailable();
+            }
+            throw failure;
+        }
     }
 
     private <T> T standalone(JdbcWork<T> work) {

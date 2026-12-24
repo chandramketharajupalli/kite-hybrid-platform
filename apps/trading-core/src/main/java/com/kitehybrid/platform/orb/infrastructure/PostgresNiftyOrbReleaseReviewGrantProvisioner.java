@@ -31,6 +31,7 @@ public final class PostgresNiftyOrbReleaseReviewGrantProvisioner {
     private static final String TARGET = "/* V31_ORB_RELEASE_TARGET */\n" + TARGET_SCOPE;
     private static final String RUNTIME_TARGET = "/* V31_ORB_RELEASE_RUNTIME_TARGET */\n" + TARGET_SCOPE + """
               AND session_user=current_user
+              AND NOT pg_catalog.pg_is_in_recovery()
               AND (pg_catalog.current_setting('transaction_read_only')='on')=?
             """;
     private static final String ROLE_SCOPE = """
