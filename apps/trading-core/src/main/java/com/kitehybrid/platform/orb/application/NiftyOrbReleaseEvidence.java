@@ -55,16 +55,25 @@ public final class NiftyOrbReleaseEvidence implements Source {
             var review = repository.findCurrent(request);
             var now = clock.instant();
             if (now.isBefore(startedAt) || !validScope(request, now)) return Optional.empty();
-            return review.flatMap(value -> approve(request, value, now));
+            return review.flatMap(value -> evidenceExpiry(request, value, now)
+                    .filter(expiry -> value.attestations().stream().allMatch(Attestation::verified))
+                    .map(expiry -> new Approval(request, value.revision(), value.publishedAt(), expiry,
+                            VERIFIED_CHECKS, false)));
         } catch (RuntimeException unavailable) {
             return Optional.empty();
         }
     }
 
-    private static Optional<Approval> approve(Request request, Review review, Instant now) {
+    /** A complete review can be recorded with a held attestation, which denies release. */
+    public static boolean validForPublication(Request request, Review review, Instant now) {
+        return review != null && now != null && validScope(request, now) && evidenceExpiry(request, review, now).isPresent();
+    }
+
+    private static Optional<Instant> evidenceExpiry(Request request, Review review, Instant now) {
         var day = request.scope().tradingDay();
         var publishedAt = review.publishedAt();
-        if (!request.equals(review.request()) || review.revision() <= 0 || review.withdrawnAt().isPresent()
+        if (!request.equals(review.request()) || review.revision() <= 0
+                || review.withdrawnAt() == null || review.withdrawnAt().isPresent()
                 || publishedAt == null || publishedAt.isAfter(now) || !day.equals(NiftyOrbStrategy.date(publishedAt))) {
             return Optional.empty();
         }
@@ -74,16 +83,14 @@ public final class NiftyOrbReleaseEvidence implements Source {
         for (var attestation : review.attestations()) {
             var reviewedAt = attestation.reviewedAt();
             var expiry = attestation.expiresAt();
-            if (!outstanding.remove(attestation.requirement()) || !attestation.verified()
+            if (!outstanding.remove(attestation.requirement())
                     || !request.equals(attestation.request()) || reviewedAt == null || reviewedAt.isAfter(publishedAt)
                     || !day.equals(NiftyOrbStrategy.date(reviewedAt)) || expiry == null || !now.isBefore(expiry)) {
                 return Optional.empty();
             }
             if (expiry.isBefore(expiresAt)) expiresAt = expiry;
         }
-        return outstanding.isEmpty()
-                ? Optional.of(new Approval(request, review.revision(), publishedAt, expiresAt, VERIFIED_CHECKS, false))
-                : Optional.empty();
+        return outstanding.isEmpty() ? Optional.of(expiresAt) : Optional.empty();
     }
 
     private static boolean validScope(Request request, Instant now) {
