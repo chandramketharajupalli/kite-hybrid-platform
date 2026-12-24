@@ -26,6 +26,7 @@ import com.kitehybrid.platform.orb.infrastructure.NiftyOrbSyntheticPaperScheduli
 import com.kitehybrid.platform.order.application.OrderExecutionGateway;
 import com.kitehybrid.platform.shared.application.RuntimeTradingHalt;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -96,6 +97,7 @@ class NiftyOrbScheduledKiteBridgeTest {
 
     private enum ReleaseState { MISSING, WITHDRAWN, WITHDRAWN_DURING_CAPTURE, APPROVED }
     private enum OptionSide { CE, PE }
+    private enum NextReview { STALE, FRESH }
 
     @ParameterizedTest
     @ValueSource(strings = {"paper", "test"})
@@ -196,8 +198,8 @@ class NiftyOrbScheduledKiteBridgeTest {
     }
 
     @ParameterizedTest
-    @EnumSource(OptionSide.class)
-    void scheduledPartialFillAndProtectiveExitReachFlatEodAcrossRestarts(OptionSide side) {
+    @CsvSource({"CE,STALE", "PE,STALE", "CE,FRESH", "PE,FRESH"})
+    void scheduledProtectiveExitReachesFlatAndNextSessionHonorsItsReview(OptionSide side, NextReview nextReview) {
         var fixture = new Fixture(true);
         boolean lateStopFill = side == OptionSide.CE;
         var option = lateStopFill ? CALL : PUT;
@@ -338,11 +340,12 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(sellSends).hasValue(lateStopFill ? 1 : 2);
         });
         wire.server().verify();
-        verifyNextSession(side, fixture, option, current.get(), flat, writes);
+        verifyNextSession(side, nextReview, fixture, option, current.get(), flat, writes);
     }
 
-    private static void verifyNextSession(OptionSide side, Fixture previous, Instrument previousOption,
-                                          Review priorApproval, NiftyOrbSession flat, AtomicInteger writes) {
+    private static void verifyNextSession(OptionSide side, NextReview nextReview, Fixture previous,
+                                          Instrument previousOption, Review priorApproval, NiftyOrbSession flat,
+                                          AtomicInteger writes) {
         var day = flat.scope().tradingDay().plusDays(1);
         var option = Instrument.create(new BrokerInstrumentId("ZERODHA", side == OptionSide.CE ? "401" : "402"),
                 "NIFTY26DEC25000" + side, "NFO", "OPTIONS", previousOption.type(),
@@ -357,14 +360,26 @@ class NiftyOrbScheduledKiteBridgeTest {
         var currentAccount = signal.account().orElseThrow();
         var oldScopeAccount = feed.account(flat.scope(), fixture.now(), true, List.of(), List.of(), List.of());
         var request = new Request(scope, option);
-        // One case replays the prior session review. The other uses the exact new scope at expiry.
-        var current = new AtomicReference<>(side == OptionSide.CE
-                ? priorApproval : approval(request, 1, fixture.now().minusSeconds(30)));
+        boolean fresh = nextReview == NextReview.FRESH;
+        var freshApproval = approval(request, 2, fixture.now());
+        var staleApproval = side == OptionSide.CE ? priorApproval : approval(request, 1, fixture.now().minusSeconds(30));
+        var current = new AtomicReference<>(fresh ? freshApproval : staleApproval);
         var reviews = mock(Repository.class);
         when(reviews.findCurrent(request)).thenAnswer(call -> Optional.of(current.get()));
         var brokerEvidence = mock(EvidenceSource.class);
-        var runner = scheduledBridge(wire, feed, option, market, brokerEvidence, reviews);
+        when(brokerEvidence.capture(scope, option)).thenAnswer(call ->
+                market.get().account().map(capture -> new Observation(fixture.master, capture)));
         int closedWrites = writes.get();
+        var sends = new AtomicInteger();
+        if (fresh) {
+            expectPlacement(wire, fixture, option, ENTRY, Map.of(
+                    "transaction_type", "BUY", "order_type", "LIMIT", "price", "100"), () -> {
+                        assertThat(writes).hasValue(closedWrites + 1);
+                        assertThat(fixture.state().scope()).isEqualTo(scope);
+                        sends.incrementAndGet();
+                    }).andRespond(acknowledge("next-entry"));
+        }
+        var runner = scheduledBridge(wire, feed, option, market, brokerEvidence, reviews);
         var pending = new AtomicReference<NiftyOrbSession>();
 
         runner.run(context -> {
@@ -373,34 +388,56 @@ class NiftyOrbScheduledKiteBridgeTest {
             assertThat(feed.workflow.nextSessionReady(scope, fixture.master, oldScopeAccount)).isFalse();
             assertThat(feed.workflow.nextSessionReady(scope, fixture.master, currentAccount)).isTrue();
             assertThat(writes).hasValue(closedWrites);
-            assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
+            assertThat(tick(context, callback)).isEqualTo(fresh ? ENTRY_CLAIMED : RECONCILIATION_REQUIRED);
             var next = fixture.state();
             assertThat(next.scope()).isEqualTo(scope);
             assertThat(next.version()).isEqualTo(flat.version() + 1);
             assertThat(next.orders()).containsOnlyKeys(ENTRY);
             assertThat(next.ownedUnits()).isZero();
             assertThat(fixture.order(ENTRY).id()).isNotEqualTo(flat.orders().get(ENTRY).id());
+            assertThat(fixture.order(ENTRY).correlationId()).isNotEqualTo(flat.orders().get(ENTRY).correlationId());
             assertThat(fixture.order(ENTRY).status()).isEqualTo(AWAITING_ACK);
             assertThat(fixture.order(ENTRY).brokerId()).isEmpty();
             assertThat(writes).hasValue(closedWrites + 1);
             assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
             assertThat(fixture.state()).isEqualTo(next);
+            assertThat(sends).hasValue(fresh ? 1 : 0);
             pending.set(next);
         });
-        verify(reviews).findCurrent(request);
-        verifyNoInteractions(brokerEvidence);
         wire.server().verify();
 
-        current.set(approval(request, 2, fixture.now()));
+        if (!fresh) current.set(freshApproval);
         runner.run(context -> {
             var callback = registeredCallback(context);
             assertThat(fixture.state()).isEqualTo(pending.get());
             assertThat(tick(context, callback)).isEqualTo(RECONCILIATION_REQUIRED);
             assertThat(fixture.state()).isEqualTo(pending.get());
             assertThat(writes).hasValue(closedWrites + 1);
+            if (fresh) {
+                fixture.tick("09:35:01");
+                var claim = pending.get().orders().get(ENTRY);
+                var reported = feed.order(claim, "next-entry", OPEN, "0");
+                market.set(observe(feed, option, List.of(reported), List.of(), feed.position(option, 0, 0)));
+                assertThat(tick(context, callback)).isEqualTo(HELD);
+                var reconciled = fixture.order(ENTRY);
+                assertThat(reconciled.id()).isEqualTo(claim.id());
+                assertThat(reconciled.correlationId()).isEqualTo(claim.correlationId());
+                assertThat(reconciled.status()).isEqualTo(WORKING);
+                assertThat(reconciled.brokerId()).contains("next-entry");
+                var accepted = fixture.state();
+                assertThat(tick(context, callback)).isEqualTo(HELD);
+                assertThat(fixture.state()).isEqualTo(accepted);
+                assertThat(writes).hasValue(closedWrites + 2);
+            }
+            assertThat(sends).hasValue(fresh ? 1 : 0);
         });
-        verify(reviews).findCurrent(request);
-        verifyNoInteractions(brokerEvidence);
+        if (fresh) {
+            verify(reviews, atLeastOnce()).findCurrent(request);
+            verify(brokerEvidence).capture(scope, option);
+        } else {
+            verify(reviews).findCurrent(request);
+            verifyNoInteractions(brokerEvidence);
+        }
         wire.server().verify();
     }
 
