@@ -7,6 +7,12 @@ import com.kitehybrid.platform.instrument.domain.InstrumentType;
 import com.kitehybrid.platform.instrument.infrastructure.InMemoryInstrumentRegistry;
 import com.kitehybrid.platform.orb.application.NiftyOrbAccountCapture;
 import com.kitehybrid.platform.orb.application.NiftyOrbKiteExecutionBridge;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseAuthorization;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseAuthorization.Request;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Attestation;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Requirement;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence.Review;
 import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Scope;
 import com.kitehybrid.platform.order.application.OrderExecutionGateway;
 import com.kitehybrid.platform.order.application.OrderExecutionProperties;
@@ -24,6 +30,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -171,13 +178,15 @@ class KiteNiftyOrbEvidenceProviderTest {
     @Test
     void anAbsentReleaseDeniesBeforeHttpAndWithdrawalStopsTheSequence() {
         var f = new Fixture();
-        f.released = false;
+        var approved = f.review;
+        f.review = null;
         assertTrue(f.provider.capture(f.scope, NIFTY).isEmpty());
         f.server.verify();
 
-        f.released = true;
+        f.review = approved;
         f.expect("/user/profile", PROFILE);
-        f.expect("/orders", EMPTY_ROWS, () -> f.released = false);
+        f.expect("/orders", EMPTY_ROWS, () -> f.review = new Review(approved.request(), approved.revision(),
+                approved.publishedAt(), Optional.of(f.clock.instant()), approved.attestations()));
         assertTrue(f.provider.capture(f.scope, NIFTY).isEmpty());
         f.server.verify();
     }
@@ -246,18 +255,22 @@ class KiteNiftyOrbEvidenceProviderTest {
         final InMemoryInstrumentRegistry instruments = new InMemoryInstrumentRegistry();
         final Scope scope;
         final KiteNiftyOrbEvidenceProvider provider;
-        boolean released = true;
+        Review review;
         boolean releaseUnavailable;
 
         Fixture() {
             install(TOKEN);
             scope = new Scope(OWNER, session.executionIdentity().orElseThrow(), DAY);
             instruments.replace(List.of(NIFTY, CASH), NOW.minusSeconds(1));
+            var request = new Request(scope, NIFTY);
+            review = new Review(request, 1, NOW, Optional.empty(), Arrays.stream(Requirement.values())
+                    .map(requirement -> new Attestation(requirement, request, NOW, NOW.plusSeconds(10), true)).toList());
+            var approvals = new NiftyOrbReleaseEvidence(requested -> {
+                if (releaseUnavailable) throw new IllegalStateException("synthetic review unavailable");
+                return Optional.ofNullable(review);
+            }, clock);
             provider = new KiteNiftyOrbEvidenceProvider(transport, session, instruments, OWNER,
-                    (requested, contract) -> {
-                        if (releaseUnavailable) throw new IllegalStateException("synthetic review unavailable");
-                        return released;
-                    }, clock, MAXIMUM_AGE);
+                    new NiftyOrbReleaseAuthorization(session, OWNER, () -> true, approvals, clock), clock, MAXIMUM_AGE);
         }
 
         void install(String token) {

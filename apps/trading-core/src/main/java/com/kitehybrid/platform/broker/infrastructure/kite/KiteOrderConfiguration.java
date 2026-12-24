@@ -4,6 +4,7 @@ import com.kitehybrid.platform.instrument.application.InstrumentRegistry;
 import com.kitehybrid.platform.orb.application.NiftyOrbAccountCapture;
 import com.kitehybrid.platform.orb.application.NiftyOrbKiteExecutionBridge;
 import com.kitehybrid.platform.orb.application.NiftyOrbReleaseAuthorization;
+import com.kitehybrid.platform.orb.application.NiftyOrbReleaseEvidence;
 import com.kitehybrid.platform.order.application.OrderExecutionGateway;
 import com.kitehybrid.platform.order.application.OrderExecutionProperties;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -24,8 +25,9 @@ public class KiteOrderConfiguration {
     /** Explicit composition keeps the ORB gateway, evidence and identity on one session. */
     static NiftyOrbKiteExecutionBridge bindOrbBridge(KiteRestTransport transport, KiteSession session,
                                                      InstrumentRegistry instruments, OrderExecutionProperties properties,
-                                                     String approvedAccount, NiftyOrbReleaseAuthorization.Source approvals,
+                                                     String approvedAccount, NiftyOrbReleaseEvidence.Repository reviews,
                                                      Clock clock, Duration maximumAge) {
+        var approvals = new NiftyOrbReleaseEvidence(reviews, clock);
         var release = new NiftyOrbReleaseAuthorization(session, approvedAccount, properties::enabled, approvals, clock);
         var evidence = new KiteNiftyOrbEvidenceProvider(transport, session, instruments, approvedAccount, release,
                 clock, maximumAge);
