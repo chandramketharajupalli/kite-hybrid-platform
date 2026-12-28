@@ -50,6 +50,20 @@ class NiftyOrbRuntimeTest {
             bd("10000"), bd("12000"));
 
     @Test
+    void aFundingReviewForADifferentJournalVersionCannotClaimEntry() {
+        var fixture = new Fixture(true);
+        var simulator = new NiftyOrbPaperExecution(fixture.store, fixture.clock, SCOPE.accountId(), Duration.ofSeconds(5));
+        var runtime = new NiftyOrbRuntime(fixture.strategy, fixture.store, simulator, fixture.fundingProvider,
+                fixture.clock, fixture.settings, fixture.halt);
+        var outcome = runtime.enter(SCOPE, fixture.calendar, fixture.master,
+                fixture.opening().stream().map(fixture::capture).toList(), fixture.capture(fixture.bar("09:35", "24993", true)),
+                fixture.quote(PUT, "98", "100"), fixture.review(0, Map.of()), LIMITS, () -> false,
+                (contract, order, funding) -> true, OptionalLong.of(1));
+        assertEquals(Outcome.CLAIM_LOST, outcome);
+        assertTrue(fixture.store.find(SCOPE.accountId()).isEmpty());
+    }
+
+    @Test
     void callTargetCancelsTheStopBeforeExactSellAndSurvivesNextSessionRestart() {
         var f = new Fixture(true);
         assertEquals(Outcome.ENTRY_CLAIMED, f.enter(CALL, "25007", () -> false));

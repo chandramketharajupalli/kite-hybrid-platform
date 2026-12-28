@@ -193,14 +193,21 @@ public final class NiftyOrbRuntime {
     Outcome enter(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, List<Bar> opening,
                   Bar signal, Tick quote, Review review, Limits limits, BooleanSupplier halt,
                   EntryFundingGate fundingEligible) {
+        return enter(scope, calendar, master, opening, signal, quote, review, limits, halt, fundingEligible,
+                OptionalLong.empty());
+    }
+
+    Outcome enter(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, List<Bar> opening,
+                  Bar signal, Tick quote, Review review, Limits limits, BooleanSupplier halt,
+                  EntryFundingGate fundingEligible, OptionalLong expectedEntryVersion) {
         if (!settings.paperEnabled() || scope == null || limits == null) return Outcome.HELD;
-        if (!(broker instanceof GuardedPaperBroker)) {
-            return enterOwned(scope, calendar, master, opening, signal, quote, review, limits, halt, fundingEligible);
+        if (!(broker instanceof GuardedPaperBroker) && expectedEntryVersion.isEmpty()) {
+            return enterOwned(scope, calendar, master, opening, signal, quote, review, limits, halt, fundingEligible,
+                    expectedEntryVersion);
         }
         try {
-            return sessions.tryWithAccount(scope.accountId(),
-                    () -> enterOwned(scope, calendar, master, opening, signal, quote, review, limits, halt, fundingEligible))
-                    .orElse(Outcome.CLAIM_LOST);
+            return sessions.tryWithAccount(scope.accountId(), () -> enterOwned(scope, calendar, master, opening, signal,
+                    quote, review, limits, halt, fundingEligible, expectedEntryVersion)).orElse(Outcome.CLAIM_LOST);
         } catch (RuntimeException unavailable) {
             return Outcome.RECONCILIATION_REQUIRED;
         }
@@ -208,12 +215,14 @@ public final class NiftyOrbRuntime {
 
     private Outcome enterOwned(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, List<Bar> opening,
                                Bar signal, Tick quote, Review review, Limits limits, BooleanSupplier halt,
-                               EntryFundingGate fundingEligible) {
+                               EntryFundingGate fundingEligible, OptionalLong expectedEntryVersion) {
         Instant now = clock.instant();
         var dispatchEpoch = tradingHalt.epoch();
         if (!tradingHalt.runningAt(dispatchEpoch) || halt.getAsBoolean() || !validReview(scope, review, now)
                 || review.ownedUnits() != 0 || !review.orders().isEmpty()) return Outcome.HELD;
         var previous = sessions.find(scope.accountId());
+        long version = previous.map(NiftyOrbSession::version).orElse(0L);
+        if (expectedEntryVersion.isPresent() && expectedEntryVersion.getAsLong() != version) return Outcome.CLAIM_LOST;
         if (previous.isPresent() && (!previous.orElseThrow().closed()
                 || !previous.orElseThrow().scope().tradingDay().isBefore(scope.tradingDay()))) return Outcome.HELD;
         var proposed = entryTerms(scope, calendar, master, opening, signal, quote, now);
@@ -234,7 +243,6 @@ public final class NiftyOrbRuntime {
                 || !NiftyOrbEntryRisk.assess(option, order, scope, quote, acceptedFunding, limits, claimAt,
                         halt.getAsBoolean() || !tradingHalt.runningAt(dispatchEpoch))
                         .approved()) return Outcome.HELD;
-        long version = previous.map(NiftyOrbSession::version).orElse(0L);
         Order entry = claim(order, claimAt);
         var next = new NiftyOrbSession(Math.incrementExact(version), scope, terms.range(), option,
                 claimAt.plus(settings.entryTimeout()), Map.of(Leg.ENTRY, entry), Set.of(),

@@ -6,10 +6,8 @@ import com.kitehybrid.platform.marketdata.application.PublicationPermit;
 import com.kitehybrid.platform.marketdata.domain.StreamMode;
 import com.kitehybrid.platform.marketdata.domain.Tick;
 import com.kitehybrid.platform.orb.application.NiftyOrbAccountCapture.Entitlement;
-import com.kitehybrid.platform.orb.application.NiftyOrbPaperWorkflow.Evidence;
 import com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome;
 import com.kitehybrid.platform.orb.application.NiftyOrbRuntimeTest.Fixture;
-import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.FundingRequest;
 import com.kitehybrid.platform.orb.infrastructure.NiftyOrbOperationalPaperScheduler;
 import com.kitehybrid.platform.orb.infrastructure.NiftyOrbOperationalPaperScheduler.Inputs;
 import com.kitehybrid.platform.orb.infrastructure.NiftyOrbOperationalPaperScheduler.Session;
@@ -58,15 +56,16 @@ class NiftyOrbOperationalPaperBootTest {
         var store = fixture.store;
         var writes = new AtomicInteger();
         store.afterAppend = writes::incrementAndGet;
-        var approved = new AtomicReference<FundingRequest>();
-        var funding = new NiftyOrbFundingProvider(fixture.clock, request -> request.equals(approved.get())
-                ? fixture.fundingSource.current(request) : Optional.empty());
+        var approved = new AtomicReference<NiftyOrbFundingProvider.Approval>();
+        var funding = new NiftyOrbFundingProvider(fixture.clock, request -> Optional.ofNullable(approved.get())
+                .filter(approval -> request.equals(approval.funding().eligibleFunds().evidence().request())));
         var taskScheduler = mock(TaskScheduler.class);
         when(taskScheduler.getClock()).thenReturn(fixture.clock);
         var selected = new ArrayList<Instrument>();
+        var reviewedEntitlement = new AtomicReference<>(entitlement(fixture.now()));
         var inputs = new Inputs(SCOPE.accountId(), INDEX, LIMITS,
                 () -> Optional.of(new Session(SCOPE, fixture.calendar, fixture.master, STREAM_GENERATION,
-                        Optional.of(entitlement(fixture.now())))),
+                        Optional.ofNullable(reviewedEntitlement.get()))),
                 (session, option) -> {
                     assertThat(session.scope()).isEqualTo(SCOPE);
                     selected.add(option);
@@ -103,9 +102,9 @@ class NiftyOrbOperationalPaperBootTest {
             verify(taskScheduler).scheduleWithFixedDelay(callback.capture(), any(Instant.class), any(Duration.class));
             var tick = callback.getValue();
             var market = context.getBean(NiftyOrbMarketCapture.class);
-            var execution = context.getBean(NiftyOrbPaperExecution.class);
             assertThat(run(tick, scheduler)).isEqualTo(HELD);
             assertThat(store.find(SCOPE.accountId())).isEmpty();
+            assertThat(scheduler.fundingDraft()).isEmpty();
 
             var opened = at(SCOPE.tradingDay(), LocalTime.of(9, 15));
             var continuity = new PublicationPermit();
@@ -113,26 +112,54 @@ class NiftyOrbOperationalPaperBootTest {
             assertThat(run(tick, scheduler)).isEqualTo(HELD);
             assertThat(selected).containsExactly(PUT);
             assertThat(writes.get()).isZero();
+            assertThat(scheduler.fundingDraft()).isEmpty();
 
             var optionSubscription = new PublicationPermit();
+            fixture.tick("09:35:00.200");
+            reviewedEntitlement.set(entitlement(fixture.now()));
+            publish(market, fixture, fixture.quote(PUT, "99", "101"), opened, optionSubscription, continuity);
+            assertThat(run(tick, scheduler)).isEqualTo(HELD);
+            var originalDraft = scheduler.fundingDraft().orElseThrow();
+            assertThat(originalDraft.request().order().limitPrice()).hasValueSatisfying(price ->
+                    assertThat(price).isEqualByComparingTo("101"));
+
+            fixture.tick("09:35:00.400");
+            publish(market, fixture, fixture.quote(PUT, "98", "100"), opened, optionSubscription, continuity);
+            assertThat(run(tick, scheduler)).isEqualTo(HELD);
+            var repricedDraft = scheduler.fundingDraft().orElseThrow();
+            assertThat(repricedDraft.accountReviewedAt()).isAfter(originalDraft.accountReviewedAt());
+            assertThat(repricedDraft.request().order().limitPrice()).hasValueSatisfying(price ->
+                    assertThat(price).isEqualByComparingTo("100"));
+
+            fixture.tick("09:35:00.600");
+            reviewedEntitlement.set(null);
+            assertThat(run(tick, scheduler)).isEqualTo(HELD);
+            assertThat(scheduler.fundingDraft()).isEmpty();
+
             fixture.tick("09:35:01");
+            reviewedEntitlement.set(entitlement(fixture.now()));
             publish(market, fixture, fixture.quote(PUT, "98", "100"), opened, optionSubscription, continuity);
             assertThat(run(tick, scheduler)).isEqualTo(HELD);
             assertThat(writes.get()).isZero();
-            var evidence = new Evidence(market.indexCapture(SCOPE, fixture.master),
-                    market.optionCapture(SCOPE, fixture.master, PUT),
-                    execution.capture(SCOPE, fixture.master, Optional.empty(), entitlement(fixture.now())));
-            var request = context.getBean(NiftyOrbPaperWorkflow.class)
-                    .prepareFundingRequest(SCOPE, fixture.calendar, fixture.master, evidence).orElseThrow();
+            var draft = scheduler.fundingDraft().orElseThrow();
+            assertThat(draft.accountReviewedAt()).isEqualTo(fixture.now()).isAfter(repricedDraft.accountReviewedAt());
+            assertThat(draft.expiresAt()).isEqualTo(draft.accountReviewedAt().plusSeconds(5));
+            var request = draft.request();
             assertThat(request.scope()).isEqualTo(SCOPE);
             assertThat(request.contract()).isEqualTo(PUT);
             assertThat(request.order().side()).isEqualTo(OrderSide.BUY);
             assertThat(request.order().quantity()).isEqualTo(PUT.lotSize());
             assertThat(request.order().limitPrice()).hasValueSatisfying(price ->
                     assertThat(price).isEqualByComparingTo("100"));
-            approved.set(request);
+            fixture.tick("09:35:02");
+            assertThat(fixture.now()).isAfter(draft.accountReviewedAt());
+            approved.set(fixture.fundingSource.current(request).orElseThrow());
 
+            fixture.tick("09:35:03");
+            reviewedEntitlement.set(entitlement(fixture.now()));
+            publish(market, fixture, fixture.quote(PUT, "98", "100"), opened, optionSubscription, continuity);
             assertThat(run(tick, scheduler)).isEqualTo(ENTRY_CLAIMED);
+            assertThat(scheduler.fundingDraft()).isEmpty();
             var entry = state(store);
             assertThat(entry.scope()).isEqualTo(SCOPE);
             assertThat(entry.contract()).isEqualTo(PUT);
@@ -146,7 +173,7 @@ class NiftyOrbOperationalPaperBootTest {
             assertThat(state(store)).isEqualTo(entry);
             assertThat(writes.get()).isEqualTo(2);
 
-            fixture.tick("09:35:02");
+            fixture.tick("09:35:04");
             publish(market, fixture, fixture.quote(PUT, "98", "100"), opened, optionSubscription, continuity);
             assertThat(run(tick, scheduler)).isEqualTo(STOP_CLAIMED);
             var protectedPosition = state(store);
@@ -169,6 +196,7 @@ class NiftyOrbOperationalPaperBootTest {
             assertThat(writes.get()).isEqualTo(5);
 
             fixture.tick("15:05:00");
+            reviewedEntitlement.set(entitlement(fixture.now()));
             publish(market, fixture, fixture.quote(PUT, "98", "100"), opened, optionSubscription, continuity);
             assertThat(run(tick, scheduler)).isEqualTo(CANCEL_CLAIMED);
             assertThat(state(store).cancelClaims()).containsExactly(STOP);

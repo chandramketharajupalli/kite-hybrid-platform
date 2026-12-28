@@ -15,6 +15,7 @@ import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Scope;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 
 /** Explicit PAPER entry point for reviewed market and account observations. */
 public final class NiftyOrbPaperWorkflow {
@@ -51,6 +52,11 @@ public final class NiftyOrbPaperWorkflow {
 
     public Outcome enter(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, Evidence evidence,
                          Limits ownerLimits) {
+        return enter(scope, calendar, master, evidence, ownerLimits, OptionalLong.empty());
+    }
+
+    private Outcome enter(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, Evidence evidence,
+                          Limits ownerLimits, OptionalLong expectedEntryVersion) {
         if (calendar == null || ownerLimits == null) return Outcome.HELD;
         var prepared = entryEvidence(scope, master, evidence);
         if (prepared.isEmpty()) return Outcome.HELD;
@@ -63,7 +69,7 @@ public final class NiftyOrbPaperWorkflow {
                         || feed.optionQuote(scope, master, entry.contract(), entry.option()).isEmpty()
                         || !accounts.entryEligible(scope, entry.account()),
                 (selected, order, funding) ->
-                        accounts.entryFunding(scope, entry.account(), selected, order, funding).isPresent());
+                        accounts.entryFunding(scope, entry.account(), selected, order, funding).isPresent(), expectedEntryVersion);
     }
 
     /** Select the contract to observe. The order path rechecks selection, quote, funding and risk. */
@@ -100,6 +106,17 @@ public final class NiftyOrbPaperWorkflow {
     /** Advance an existing account session before considering any new entry. */
     public Outcome cycle(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, Evidence evidence,
                          Limits ownerLimits) {
+        return cycle(scope, calendar, master, evidence, ownerLimits, OptionalLong.empty());
+    }
+
+    /** A reviewed PAPER entry may claim only against the journal version it observed. */
+    public Outcome cycle(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, Evidence evidence,
+                         Limits ownerLimits, long expectedEntryVersion) {
+        return cycle(scope, calendar, master, evidence, ownerLimits, OptionalLong.of(expectedEntryVersion));
+    }
+
+    private Outcome cycle(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, Evidence evidence,
+                          Limits ownerLimits, OptionalLong expectedEntryVersion) {
         if (scope == null || scope.accountId() == null || scope.sessionId() == null || scope.tradingDay() == null) {
             return Outcome.HELD;
         }
@@ -107,7 +124,7 @@ public final class NiftyOrbPaperWorkflow {
                 || !previous.scope().tradingDay().isBefore(scope.tradingDay())).isPresent()) {
             return advance(scope, master, evidence);
         }
-        return enter(scope, calendar, master, evidence, ownerLimits);
+        return enter(scope, calendar, master, evidence, ownerLimits, expectedEntryVersion);
     }
 
     public Outcome advance(Scope scope, InstrumentSnapshot master, Evidence evidence) {
