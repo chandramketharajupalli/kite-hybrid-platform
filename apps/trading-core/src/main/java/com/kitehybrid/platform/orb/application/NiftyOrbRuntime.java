@@ -256,19 +256,38 @@ public final class NiftyOrbRuntime {
         }).orElse(Outcome.RECONCILIATION_REQUIRED);
     }
 
+    Optional<FundingRequest> prepareFundingRequest(Scope scope, TradingCalendar calendar, InstrumentSnapshot master,
+                                                  List<Bar> opening, Bar signal, Tick quote, Review review) {
+        Instant now = clock.instant();
+        if (!settings.paperEnabled() || !validReview(scope, review, now)
+                || review.ownedUnits() != 0 || !review.orders().isEmpty()) return Optional.empty();
+        return entryTerms(scope, calendar, master, opening, signal, quote, now).map(EntryTerms::request);
+    }
+
     private record EntryTerms(Range range, FundingRequest request) {}
+    private record EntrySelection(Range range, Instrument contract) {}
+
+    Optional<Instrument> entryContract(Scope scope, TradingCalendar calendar, InstrumentSnapshot master,
+                                       List<Bar> opening, Bar signal) {
+        return entrySelection(scope, calendar, master, opening, signal, clock.instant()).map(EntrySelection::contract);
+    }
+
+    private Optional<EntrySelection> entrySelection(Scope scope, TradingCalendar calendar, InstrumentSnapshot master,
+                                                    List<Bar> opening, Bar signal, Instant now) {
+        return strategy.openingRange(calendar, scope.tradingDay(), opening, now).flatMap(range ->
+                strategy.breakout(range, signal, now).flatMap(breakout ->
+                        NiftyOrbContractSelector.select(master, calendar, breakout.type(), breakout.underlyingClose(), now)
+                                .map(option -> new EntrySelection(range, option))));
+    }
 
     private Optional<EntryTerms> entryTerms(Scope scope, TradingCalendar calendar, InstrumentSnapshot master,
                                             List<Bar> opening, Bar signal, Tick quote, Instant now) {
-        var range = strategy.openingRange(calendar, scope.tradingDay(), opening, now);
-        var breakout = range.flatMap(accepted -> strategy.breakout(accepted, signal, now));
-        if (breakout.isEmpty()) return Optional.empty();
-        var confirmed = breakout.orElseThrow();
-        return NiftyOrbContractSelector.select(master, calendar, confirmed.type(), confirmed.underlyingClose(), now)
-                .filter(option -> !quote.receivedAt().isBefore(master.refreshedAt()))
-                .flatMap(option -> prices(option, quote, now).map(market ->
-                        new EntryTerms(range.orElseThrow(), new FundingRequest(scope, option,
-                                command(scope, option, Leg.ENTRY, option.lotSize(), market.ask(), null)))));
+        return entrySelection(scope, calendar, master, opening, signal, now).flatMap(selection -> {
+            var option = selection.contract();
+            if (quote.receivedAt().isBefore(master.refreshedAt())) return Optional.empty();
+            return prices(option, quote, now).map(market -> new EntryTerms(selection.range(),
+                    new FundingRequest(scope, option, command(scope, option, Leg.ENTRY, option.lotSize(), market.ask(), null))));
+        });
     }
 
     Optional<NiftyOrbSession> session(Scope scope) {

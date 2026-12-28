@@ -3,9 +3,13 @@ package com.kitehybrid.platform.orb.application;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import com.kitehybrid.platform.instrument.domain.Instrument;
 import com.kitehybrid.platform.instrument.domain.InstrumentSnapshot;
+import com.kitehybrid.platform.marketdata.domain.Tick;
+import com.kitehybrid.platform.orb.application.NiftyOrbAccountCapture.Capture;
+import com.kitehybrid.platform.orb.application.NiftyOrbFullFeed.EntryBars;
 import com.kitehybrid.platform.orb.application.NiftyOrbFullFeed.IndexCapture;
 import com.kitehybrid.platform.orb.application.NiftyOrbFullFeed.OptionCapture;
 import com.kitehybrid.platform.orb.application.NiftyOrbRuntime.Outcome;
+import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.FundingRequest;
 import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Limits;
 import com.kitehybrid.platform.orb.domain.NiftyOrbEntryRisk.Scope;
 
@@ -34,6 +38,9 @@ public final class NiftyOrbPaperWorkflow {
     private final NiftyOrbAccountCapture accounts;
     private final Optional<ProtectiveSellCapture> protectiveSellCapture;
 
+    private record EntryEvidence(IndexCapture index, OptionCapture option, Capture account, Instrument contract,
+                                 EntryBars bars, Tick quote) {}
+
     public NiftyOrbPaperWorkflow(NiftyOrbRuntime runtime, NiftyOrbFullFeed feed, NiftyOrbAccountCapture accounts,
                                  Optional<ProtectiveSellCapture> protectiveSellCapture) {
         this.runtime = Objects.requireNonNull(runtime);
@@ -44,26 +51,50 @@ public final class NiftyOrbPaperWorkflow {
 
     public Outcome enter(Scope scope, TradingCalendar calendar, InstrumentSnapshot master, Evidence evidence,
                          Limits ownerLimits) {
-        if (protectiveSellCapture.isEmpty() || calendar == null || evidence == null
-                || evidence.index().isEmpty() || evidence.option().isEmpty()
-                || evidence.account().isEmpty()
-                || ownerLimits == null) return Outcome.HELD;
+        if (calendar == null || ownerLimits == null) return Outcome.HELD;
+        var prepared = entryEvidence(scope, master, evidence);
+        if (prepared.isEmpty()) return Outcome.HELD;
+        var entry = prepared.orElseThrow();
+        var review = accounts.review(scope, runtime.session(scope), master, entry.account());
+        if (review.isEmpty()) return Outcome.HELD;
+        return runtime.enter(scope, calendar, master, entry.bars().opening(), entry.bars().signal(), entry.quote(),
+                review.orElseThrow(), ownerLimits,
+                () -> !feed.current(scope, master, entry.index())
+                        || feed.optionQuote(scope, master, entry.contract(), entry.option()).isEmpty()
+                        || !accounts.entryEligible(scope, entry.account()),
+                (selected, order, funding) ->
+                        accounts.entryFunding(scope, entry.account(), selected, order, funding).isPresent());
+    }
+
+    /** Select the contract to observe. The order path rechecks selection, quote, funding and risk. */
+    public Optional<Instrument> entryContract(Scope scope, TradingCalendar calendar, InstrumentSnapshot master,
+                                              IndexCapture index) {
+        if (calendar == null || scope == null || master == null) return Optional.empty();
+        return feed.entryBars(scope, master, index).flatMap(bars ->
+                runtime.entryContract(scope, calendar, master, bars.opening(), bars.signal()));
+    }
+
+    /** Derive the exact market terms for independent V30 review without accessing either store. */
+    public Optional<FundingRequest> prepareFundingRequest(Scope scope, TradingCalendar calendar,
+                                                          InstrumentSnapshot master, Evidence evidence) {
+        if (calendar == null) return Optional.empty();
+        return entryEvidence(scope, master, evidence).flatMap(entry ->
+                accounts.review(scope, Optional.empty(), master, entry.account()).flatMap(review ->
+                        runtime.prepareFundingRequest(scope, calendar, master, entry.bars().opening(),
+                                entry.bars().signal(), entry.quote(), review)));
+    }
+
+    private Optional<EntryEvidence> entryEvidence(Scope scope, InstrumentSnapshot master, Evidence evidence) {
+        if (protectiveSellCapture.isEmpty() || evidence == null || evidence.index().isEmpty()
+                || evidence.option().isEmpty() || evidence.account().isEmpty()) return Optional.empty();
         var index = evidence.index().orElseThrow();
         var option = evidence.option().orElseThrow();
         var account = evidence.account().orElseThrow();
-        if (option.tick() == null || master == null || !accounts.entryEligible(scope, account)) return Outcome.HELD;
+        if (option.tick() == null || master == null || !accounts.entryEligible(scope, account)) return Optional.empty();
         var bars = feed.entryBars(scope, master, index);
         var contract = master.byId().get(option.tick().instrumentId());
-        var quote = feed.optionQuote(scope, master, contract, option);
-        if (bars.isEmpty() || quote.isEmpty()) return Outcome.HELD;
-        var review = accounts.review(scope, runtime.session(scope), master, account);
-        if (review.isEmpty()) return Outcome.HELD;
-        var entry = bars.orElseThrow();
-        return runtime.enter(scope, calendar, master, entry.opening(), entry.signal(), quote.orElseThrow(),
-                review.orElseThrow(), ownerLimits,
-                () -> !feed.current(scope, master, index) || feed.optionQuote(scope, master, contract, option).isEmpty()
-                        || !accounts.entryEligible(scope, account),
-                (selected, order, funding) -> accounts.entryFunding(scope, account, selected, order, funding).isPresent());
+        return bars.flatMap(entryBars -> feed.optionQuote(scope, master, contract, option).map(quote ->
+                new EntryEvidence(index, option, account, contract, entryBars, quote)));
     }
 
     /** Advance an existing account session before considering any new entry. */

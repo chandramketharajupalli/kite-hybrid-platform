@@ -13,6 +13,82 @@ import static com.kitehybrid.platform.marketdata.application.MarketDataGateway.S
 import static org.assertj.core.api.Assertions.*;
 
 class KiteMarketDataAdapterTest {
+    @Test void passiveObservationFollowsAcceptedValuesAndRevokesOnModeChangeAndDisconnect() {
+        var observed = new ArrayList<AcceptedMarketDataObserver.Observation>();
+        try (var rig = new TestRig(properties(true, 16, 3), null, observed::add)) {
+            rig.gateway.subscribe(Set.of(A.id()), StreamMode.FULL);
+            rig.gateway.start();
+            var pending = new CompletableFuture<Void>();
+            rig.transport.latest().socket.nextSend = pending;
+            rig.transport.open();
+            rig.frame(full(408065, 10_000, rig.clock.instant()));
+            pending.complete(null);
+            rig.worker.runAll();
+            assertThat(observed).isEmpty();
+
+            rig.advance(Duration.ofSeconds(1));
+            byte[] tick = full(408065, 10_025, rig.clock.instant());
+            rig.frame(tick);
+            rig.frame(tick);
+            rig.worker.runAll();
+            assertThat(observed).hasSize(1);
+            var full = observed.getFirst();
+            assertThat(full.mode()).isEqualTo(StreamMode.FULL);
+            assertThat(full.current()).isTrue();
+            assertThat(full.masterVersion()).isEqualTo(rig.registry.snapshot().version());
+            assertThat(rig.store.latest(A.id())).contains(full.tick());
+
+            rig.gateway.subscribe(Set.of(A.id()), StreamMode.LTP);
+            assertThat(full.current()).isFalse();
+            rig.advance(Duration.ofSeconds(1));
+            rig.tick(408065, 10_030);
+            rig.worker.runAll();
+            assertThat(observed).hasSize(2);
+            var ltp = observed.getLast();
+            assertThat(ltp.mode()).isEqualTo(StreamMode.LTP);
+            assertThat(ltp.current()).isTrue();
+            rig.transport.failure(KiteWebSocketTransport.Failure.CONNECTION);
+            assertThat(ltp.current()).isFalse();
+        }
+    }
+
+    @Test void passiveObservationRevokesOnQualityLossWithoutChangingLatestStore() {
+        var observed = new ArrayList<AcceptedMarketDataObserver.Observation>();
+        try (var rig = new TestRig(properties(true, 16, 3), null, observed::add)) {
+            rig.connect();
+            rig.tick(408065, 10_000);
+            rig.worker.runAll();
+            var first = observed.getFirst();
+            assertThat(first.current()).isTrue();
+            rig.frame(new byte[]{0, 1, 0});
+            assertThat(first.current()).isFalse();
+            assertThat(rig.store.latest(A.id())).contains(first.tick());
+
+            rig.advance(Duration.ofSeconds(1));
+            rig.tick(408065, 10_050);
+            rig.worker.runAll();
+            assertThat(observed).containsExactly(first);
+            assertThat(rig.store.latest(A.id())).get().isNotEqualTo(first.tick());
+            assertThat(rig.gateway.health().reason()).isEqualTo(MarketDataHealth.Reason.MALFORMED_DATA);
+        }
+    }
+
+    @Test void passiveObservationRevokesImmediatelyOnMasterOrSessionReplacement() {
+        for (boolean replaceMaster : List.of(true, false)) {
+            var observed = new ArrayList<AcceptedMarketDataObserver.Observation>();
+            try (var rig = new TestRig(properties(true, 16, 3), null, observed::add)) {
+                rig.connect();
+                rig.tick(408065, 10_000);
+                rig.worker.runAll();
+                var old = observed.getFirst();
+                assertThat(old.current()).isTrue();
+                if (replaceMaster) rig.registry.replace(List.of(A, B), rig.clock.instant());
+                else rig.authenticate("replacement");
+                assertThat(old.current()).isFalse();
+            }
+        }
+    }
+
     @Test void lifecycleAndDuplicateStartUseOneConnectionAndDefaultToLtp() {
         try (var rig = new TestRig()) {
             assertThat(rig.gateway.state()).isEqualTo(STOPPED);

@@ -5,26 +5,49 @@ import com.kitehybrid.platform.paper.domain.PaperAccount;
 import com.kitehybrid.platform.paper.infrastructure.PostgresPaperLedgerRepository;
 import com.kitehybrid.platform.historical.domain.TradingCalendar;
 import java.time.Clock;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanFactoryPostProcessor;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 @Configuration(proxyBeanMethods=false) @Profile("paper")
 @EnableConfigurationProperties(PaperRuntimeProperties.class)
 public class PaperRuntimeConfiguration{
+    private static final String READINESS_INCLUDE = "management.endpoint.health.group.readiness.include";
+
     @Bean static BeanFactoryPostProcessor paperRuntimeGuard(ConfigurableEnvironment environment){return factory->{
         PaperRuntimeGuard.validate(environment);
+        configureDisabledRuntimeReadiness(environment);
         for(String name:factory.getBeanNamesForType(DataSource.class,true,false))
             if(!name.equals("paperLedgerDataSource")&&!name.equals("operatorSessionRegistryDataSource"))
                 throw new IllegalArgumentException("Unexpected datasource in paper runtime");
     };}
+
+    private static void configureDisabledRuntimeReadiness(ConfigurableEnvironment environment) {
+        var binder = Binder.get(environment);
+        if (binder.bind("paper.runtime.enabled", Boolean.class).orElse(false)) return;
+
+        // Actuator validates readiness membership even when the PAPER ledger is disabled.
+        var members = binder.bind(READINESS_INCLUDE, Bindable.listOf(String.class)).orElse(List.of());
+        var available = members.stream().filter(name -> !name.equals("db") && !name.startsWith("db/")).toList();
+        if (available.equals(members)) return;
+
+        String include = available.isEmpty() ? "readinessState" : String.join(",", available);
+        environment.getPropertySources().addFirst(new MapPropertySource("disabledPaperReadiness",
+                Map.of(READINESS_INCLUDE, include)));
+    }
+
     @Configuration(proxyBeanMethods=false) @ConditionalOnProperty(prefix="paper.runtime",name="enabled",havingValue="true")
     static class Enabled{
         @Bean("paperClock") Clock paperClock(){return Clock.systemUTC();}

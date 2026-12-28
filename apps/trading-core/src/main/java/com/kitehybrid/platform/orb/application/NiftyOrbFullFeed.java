@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import static com.kitehybrid.platform.orb.domain.NiftyOrbStrategy.OPEN;
@@ -35,14 +36,30 @@ public final class NiftyOrbFullFeed {
      * The capture producer must invalidate coverage across a disconnect, mode change or observed loss.
      */
     public record IndexCapture(Scope scope, long masterVersion, StreamMode mode, Instant capturedAt,
-                               NiftyOrbIndexFeed.Coverage coverage, Map<Instant, List<Tick>> bars) {
+                               NiftyOrbIndexFeed.Coverage coverage, Map<Instant, List<Tick>> bars,
+                               BooleanSupplier sourceCurrent) {
         public IndexCapture {
+            Objects.requireNonNull(sourceCurrent);
             bars = Map.copyOf(bars).entrySet().stream().collect(Collectors.toUnmodifiableMap(
                     Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
         }
+
+        public IndexCapture(Scope scope, long masterVersion, StreamMode mode, Instant capturedAt,
+                            NiftyOrbIndexFeed.Coverage coverage, Map<Instant, List<Tick>> bars) {
+            this(scope, masterVersion, mode, capturedAt, coverage, bars, () -> true);
+        }
     }
 
-    public record OptionCapture(Scope scope, long masterVersion, StreamMode mode, Tick tick) {}
+    public record OptionCapture(Scope scope, long masterVersion, StreamMode mode, Tick tick,
+                                BooleanSupplier sourceCurrent) {
+        public OptionCapture {
+            Objects.requireNonNull(sourceCurrent);
+        }
+
+        public OptionCapture(Scope scope, long masterVersion, StreamMode mode, Tick tick) {
+            this(scope, masterVersion, mode, tick, () -> true);
+        }
+    }
 
     public record EntryBars(List<Bar> opening, Bar signal) {
         public EntryBars {
@@ -96,7 +113,7 @@ public final class NiftyOrbFullFeed {
 
     public Optional<Tick> optionQuote(Scope scope, InstrumentSnapshot master, Instrument option, OptionCapture capture) {
         Instant now = clock.instant();
-        if (capture == null || capture.mode() != StreamMode.FULL
+        if (capture == null || capture.mode() != StreamMode.FULL || !sourceCurrent(capture.sourceCurrent())
                 || !validScope(scope, capture.scope(), master, capture.masterVersion(), now)
                 || !NiftyOrbContractSelector.isNiftyOption(option) || !option.equals(master.byId().get(option.id()))) {
             return Optional.empty();
@@ -111,7 +128,7 @@ public final class NiftyOrbFullFeed {
     }
 
     private Optional<Instrument> coveredIndex(Scope scope, InstrumentSnapshot master, IndexCapture capture, Instant now) {
-        if (capture == null || capture.mode() != StreamMode.FULL
+        if (capture == null || capture.mode() != StreamMode.FULL || !sourceCurrent(capture.sourceCurrent())
                 || !validScope(scope, capture.scope(), master, capture.masterVersion(), now)) return Optional.empty();
         var index = master.byExchangeAndSymbol().get(NIFTY);
         var coverage = capture.coverage();
@@ -140,6 +157,14 @@ public final class NiftyOrbFullFeed {
                 && date(now).equals(expected.tradingDay()) && master != null && version > 0
                 && version == master.version() && date(master.refreshedAt()).equals(expected.tradingDay())
                 && !master.refreshedAt().isAfter(now);
+    }
+
+    private static boolean sourceCurrent(BooleanSupplier source) {
+        try {
+            return source.getAsBoolean();
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private static Instant completedEnd(Instant now) {

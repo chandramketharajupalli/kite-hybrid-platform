@@ -3,6 +3,7 @@ package com.kitehybrid.platform.broker.infrastructure.kite;
 import com.kitehybrid.platform.broker.application.auth.KiteAccessToken;
 import com.kitehybrid.platform.instrument.domain.*;
 import com.kitehybrid.platform.instrument.infrastructure.InMemoryInstrumentRegistry;
+import com.kitehybrid.platform.marketdata.application.AcceptedMarketDataObserver;
 import com.kitehybrid.platform.marketdata.application.LatestMarketDataStore;
 import com.kitehybrid.platform.marketdata.infrastructure.InMemoryLatestMarketDataStore;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -52,11 +53,14 @@ final class KiteMarketDataTestSupport {
         TestRig() { this(16, 3, null); }
         TestRig(int capacity, int attempts, LatestMarketDataStore override) { this(properties(true, capacity, attempts), override); }
         TestRig(KiteMarketDataProperties settings, LatestMarketDataStore override) {
+            this(settings, override, null);
+        }
+        TestRig(KiteMarketDataProperties settings, LatestMarketDataStore override, AcceptedMarketDataObserver observer) {
             store = override == null ? new InMemoryLatestMarketDataStore() : override;
             registry.replace(List.of(A, B), clock.instant());
             authenticate("runtime");
             gateway = new KiteMarketDataAdapter(session, registry, store, transport, settings, clock, metrics,
-                    scheduler, worker, () -> 0.0);
+                    scheduler, worker, () -> 0.0, observer);
         }
         void authenticate(String token) {
             session.install(new KiteAccessToken(token, clock.instant(), clock.instant().plusSeconds(86400)));

@@ -23,7 +23,7 @@ import static com.kitehybrid.platform.broker.infrastructure.kite.KiteBrokerIdent
 /**
  * One socket per instance. The monitor serializes lifecycle/desired state, never blocking network I/O.
  * Receive callbacks only decode, normalize and offer to a bounded queue. One worker updates local state.
- * No strategies, database writes, REST calls or user callbacks run on either path.
+ * An explicitly attached passive observer may retain accepted local observations on the worker.
  */
 public final class KiteMarketDataAdapter implements MarketDataGateway {
     private static final Logger LOG = LoggerFactory.getLogger(KiteMarketDataAdapter.class);
@@ -38,12 +38,14 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
     private final ScheduledExecutorService scheduler;
     private final ExecutorService worker;
     private final KiteReconnectPolicy reconnectPolicy;
+    private final AcceptedMarketDataObserver observer;
     private final KiteMarketDataDecoder decoder = new KiteMarketDataDecoder();
     private final KiteMarketDataNormalizer normalizer = new KiteMarketDataNormalizer();
     private final ArrayBlockingQueue<PendingTick> queue;
     private final AtomicBoolean draining = new AtomicBoolean();
     private final Map<InstrumentId, StreamMode> desired = new HashMap<>();
     private final Map<InstrumentId, PublicationPermit> publicationPermits = new HashMap<>();
+    private final Map<InstrumentId, ObservationStart> observationStarts = new HashMap<>();
     private final Map<InstrumentId, Long> subscriptionRevisions = new HashMap<>();
     private final Map<InstrumentId, Tick> freshness = new HashMap<>();
     private Map<InstrumentId, StreamMode> active = Map.of();
@@ -54,7 +56,9 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
     private boolean running, closed, synchronizing;
     private long epoch, sessionGeneration;
     private long subscriptionSequence;
+    private long observationSequence;
     private InstrumentSnapshot mapping = InstrumentSnapshot.empty();
+    private PublicationPermit observationContinuity = new PublicationPermit();
     private KiteWebSocketTransport.Connection connection;
     private KiteWebSocketTransport.Connection retiringConnection;
     private CompletableFuture<KiteWebSocketTransport.Connection> connecting;
@@ -65,17 +69,31 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
 
     public KiteMarketDataAdapter(KiteSession session, InstrumentRegistry instruments, LatestMarketDataStore store,
             KiteWebSocketTransport transport, KiteMarketDataProperties settings, Clock clock, MeterRegistry metrics) {
+        this(session, instruments, store, transport, settings, clock, metrics, null);
+    }
+
+    public KiteMarketDataAdapter(KiteSession session, InstrumentRegistry instruments, LatestMarketDataStore store,
+            KiteWebSocketTransport transport, KiteMarketDataProperties settings, Clock clock, MeterRegistry metrics,
+            AcceptedMarketDataObserver observer) {
         this(session, instruments, store, transport, settings, clock, metrics, scheduler(),
                 Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("marketdata-worker").factory()),
-                () -> ThreadLocalRandom.current().nextDouble());
+                () -> ThreadLocalRandom.current().nextDouble(), observer);
     }
 
     KiteMarketDataAdapter(KiteSession session, InstrumentRegistry instruments, LatestMarketDataStore store,
             KiteWebSocketTransport transport, KiteMarketDataProperties settings, Clock clock, MeterRegistry metrics,
             ScheduledExecutorService scheduler, ExecutorService worker, DoubleSupplier random) {
+        this(session, instruments, store, transport, settings, clock, metrics, scheduler, worker, random, null);
+    }
+
+    KiteMarketDataAdapter(KiteSession session, InstrumentRegistry instruments, LatestMarketDataStore store,
+            KiteWebSocketTransport transport, KiteMarketDataProperties settings, Clock clock, MeterRegistry metrics,
+            ScheduledExecutorService scheduler, ExecutorService worker, DoubleSupplier random,
+            AcceptedMarketDataObserver observer) {
         this.session = session; this.instruments = instruments; this.store = store; this.transport = transport;
         this.settings = settings; this.clock = clock; this.metrics = metrics;
         this.scheduler = scheduler; this.worker = worker;
+        this.observer = observer;
         this.reconnectPolicy = new KiteReconnectPolicy(settings.reconnect(), random);
         this.queue = new ArrayBlockingQueue<>(settings.queueCapacity());
         if (!settings.enabled()) reason = DISABLED;
@@ -95,6 +113,10 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
                 Thread.ofPlatform().daemon().name("marketdata-lifecycle").factory());
         scheduler.setRemoveOnCancelPolicy(true);
         return scheduler;
+    }
+
+    boolean uses(KiteSession expectedSession, InstrumentRegistry expectedRegistry) {
+        return session == expectedSession && instruments == expectedRegistry;
     }
 
     @Override public synchronized void start() {
@@ -137,6 +159,7 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
         boolean changed = false;
         for (var id : Set.copyOf(ids)) {
             changed |= desired.remove(id) != null; freshness.remove(id); subscriptionRevisions.remove(id);
+            observationStarts.remove(id);
             var permit = publicationPermits.remove(id);
             if (permit != null) permit.revoke();
         }
@@ -183,6 +206,7 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
         }
         sessionGeneration = sessionStatus.generation();
         revokePublications();
+        observationContinuity = new PublicationPermit();
         desired.keySet().forEach(this::replacePermit);
         long attempt = ++epoch;
         LOG.info("Market data connect state={} attempt={}", state, reconnectAttempts);
@@ -246,6 +270,12 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
                 cancel(timeoutTask); timeoutTask = null;
                 if (failure != null) { connectionFailed(attempt, classify(failure)); return; }
                 active = target;
+                if (observer != null) {
+                    var acknowledged = new ObservationStart(clock.instant(), ++observationSequence);
+                    target.forEach((id, mode) -> {
+                        if (desired.get(id) == mode) observationStarts.putIfAbsent(id, acknowledged);
+                    });
+                }
                 if (!desired.equals(target)) { synchronizeSubscriptions(); return; }
                 if (state != State.CONNECTED) {
                     connectedAt = clock.instant();
@@ -282,6 +312,7 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
     private void receive(long attempt, byte[] frame) {
         InstrumentSnapshot snapshot;
         long receivedSubscriptionSequence;
+        long receivedObservationSequence;
         Instant receivedAt = clock.instant();
         synchronized (this) {
             if (!running || attempt != epoch) return;
@@ -291,6 +322,7 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
             framesReceived++; metrics.counter("marketdata.frames.received").increment();
             snapshot = mapping;
             receivedSubscriptionSequence = subscriptionSequence;
+            receivedObservationSequence = observationSequence;
         }
         try {
             // Whole-frame validation precedes publishing any ticks.
@@ -307,7 +339,10 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
                     if (desired.get(tick.instrumentId()) != value.mode
                             || subscriptionRevisions.get(tick.instrumentId()) > receivedSubscriptionSequence) continue;
                     ticksReceived++; metrics.counter("marketdata.ticks.received").increment();
-                    if (!queue.offer(new PendingTick(attempt, subscriptionRevisions.get(tick.instrumentId()), tick, publicationPermits.get(tick.instrumentId())))) {
+                    var permit = publicationPermits.get(tick.instrumentId());
+                    var observation = observation(tick, value.mode, permit, receivedObservationSequence);
+                    if (!queue.offer(new PendingTick(attempt, subscriptionRevisions.get(tick.instrumentId()),
+                            tick, permit, observation))) {
                         eventsDropped++; metrics.counter("marketdata.events.dropped").increment();
                         latchQuality(BACKPRESSURE);
                     }
@@ -355,13 +390,16 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
                 // The store is in-process, but even a delayed consumer must never hold the I/O monitor.
                 try {
                     boolean updated = store.update(event.tick, event.permit);
+                    AcceptedMarketDataObserver.Observation accepted = null;
                     synchronized (this) {
                         if (!accepts(event)) continue;
                         if (updated) {
                             freshness.put(event.tick.instrumentId(), event.tick);
                             lastTickAt = event.tick.receivedAt();
+                            accepted = event.observation;
                         } else metrics.counter("marketdata.ticks.rejected").increment();
                     }
+                    if (accepted != null) notifyObserver(accepted);
                 } catch (RuntimeException failure) {
                     synchronized (this) { if (accepts(event)) latchQuality(PROCESSING_FAILURE); }
                 }
@@ -375,6 +413,37 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
     private boolean accepts(PendingTick event) {
         return running && event.epoch == epoch && validSession() && currentMapping()
                 && Objects.equals(subscriptionRevisions.get(event.tick.instrumentId()), event.revision);
+    }
+
+    /** Pin the active mode and generation before enqueueing; publishing still requires store acceptance. */
+    private AcceptedMarketDataObserver.Observation observation(Tick tick, StreamMode mode, PublicationPermit permit,
+                                                               long receivedObservationSequence) {
+        if (observer == null || state != State.CONNECTED || quality != NONE || !observationContinuity.valid()) {
+            return null;
+        }
+        var id = tick.instrumentId();
+        var from = observationStarts.get(id);
+        if (from == null || active.get(id) != mode || from.sequence() > receivedObservationSequence
+                || tick.receivedAt().isBefore(from.at())) {
+            return null;
+        }
+        long generation = sessionGeneration;
+        long version = mapping.version();
+        return new AcceptedMarketDataObserver.Observation(tick, mode, version, generation,
+                from.at(), permit, observationContinuity, () -> {
+                    var status = session.marketDataStatus();
+                    return status.authenticated() && status.generation() == generation
+                            && instruments.snapshot().version() == version;
+                });
+    }
+
+    private void notifyObserver(AcceptedMarketDataObserver.Observation accepted) {
+        try {
+            if (accepted.current()) observer.onAccepted(accepted);
+        } catch (RuntimeException failure) {
+            // A failed optional observer cannot prove continuity. Ordinary latest-value processing is unaffected.
+            accepted.continuity().revoke();
+        }
     }
 
     private synchronized void connectionFailed(long attempt, KiteWebSocketTransport.Failure failure) {
@@ -439,6 +508,7 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
     }
 
     private void latchQuality(MarketDataHealth.Reason cause) {
+        observationContinuity.revoke();
         if (quality == NONE) { quality = cause; LOG.warn("Market data quality degraded reason={}", cause); }
     }
 
@@ -555,14 +625,19 @@ public final class KiteMarketDataAdapter implements MarketDataGateway {
     }
 
     private void replacePermit(InstrumentId id) {
+        observationStarts.remove(id);
         var old = publicationPermits.put(id, new PublicationPermit());
         if (old != null) old.revoke();
     }
     private void revokePublications() {
+        observationContinuity.revoke();
+        observationStarts.clear();
         publicationPermits.values().forEach(PublicationPermit::revoke);
         publicationPermits.clear();
     }
 
     private record Normalized(StreamMode mode, Tick tick) {}
-    private record PendingTick(long epoch, long revision, Tick tick, PublicationPermit permit) {}
+    private record ObservationStart(Instant at, long sequence) {}
+    private record PendingTick(long epoch, long revision, Tick tick, PublicationPermit permit,
+                               AcceptedMarketDataObserver.Observation observation) {}
 }
